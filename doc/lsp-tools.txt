@@ -952,6 +952,11 @@ current `vim.ui.input`. The global provider is never replaced. Vim-mode inputs
 can open independently of the global command-line renderer; native inputs use
 their documented native-display fallback when that renderer is disabled.
 
+Built-in rename inputs reject empty/multiline names in place, show mode hints
+and keep session history scoped by filetype and working directory. Custom
+rename.input providers still receive string defaults. Plain vim.ui.input
+fallback removes advanced input options instead of passing callback metadata.
+
 `rename.input` still accepts an explicit `function(opts, on_confirm)` override
 with the `vim.ui.input` callback contract (`nil` cancels) and a string default;
 only the built-in provider composes a selected fragment. `false` restores

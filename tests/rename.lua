@@ -102,6 +102,14 @@ package.loaded["input-tools"] = {
         and opts.prompt == nil,
       "rename requests a left-aligned title without an inline label"
     )
+    check(
+      opts.hints and type(opts.history) == "string",
+      "built-in rename enables hints and isolated history"
+    )
+    check(
+      opts.validate("bar") == true and type(opts.validate("")) == "string",
+      "rename rejects empty drafts in place"
+    )
     general_callback = callback
   end,
 }

@@ -59,6 +59,9 @@ vim.ui.input = function(options, confirm)
       and options.position == nil
       and options.width == nil
       and options.vim_mode == nil
+      and options.validate == nil
+      and options.history == nil
+      and options.hints == nil
       and confirm == callback,
     "fallback strips presentation-only fields"
   )
