@@ -129,8 +129,8 @@ local function run()
         return layout
           and layout.kind == "input"
           and layout.vim_mode
-          and vim.api.nvim_get_mode().mode:sub(1, 1) == "i"
-      end, "input-tools rename input opens")
+          and vim.api.nvim_get_mode().mode == "s"
+      end, "input-tools rename selection opens")
       assert(vim.api.nvim_get_current_line() == "foo", "prepareRename prefills Vim-mode input")
       assert(
         vim.ui.input == input_provider_before,
@@ -162,14 +162,11 @@ local function run()
           "rename opened a competing input"
         )
       end
-      vim.api.nvim_input("<Esc>")
-      wait(function()
-        return vim.api.nvim_get_mode().mode == "n"
-      end, "Escape enters Normal mode")
-      vim.api.nvim_input("ciwbar<Esc>")
+      assert(vim.api.nvim_win_get_cursor(0)[2] == 0, "selected rename cursor starts at the front")
+      vim.api.nvim_input("bar<Esc>")
       wait(function()
         return vim.api.nvim_get_mode().mode == "n" and vim.api.nvim_get_current_line() == "bar"
-      end, "native Vim change-word edits the name")
+      end, "typing replaces the selected name")
       vim.api.nvim_input("u")
       wait(function()
         return vim.api.nvim_get_current_line() == "foo"

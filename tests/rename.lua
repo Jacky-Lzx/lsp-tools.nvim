@@ -89,7 +89,10 @@ local original_input_tools = package.loaded["input-tools"]
 local general_callback
 package.loaded["input-tools"] = {
   input = function(opts, callback)
-    check(opts.default == "foo", "general API receives prepared/default name")
+    check(
+      vim.deep_equal(opts.default, { { text = "foo", selected = true } }),
+      "general API selects prepared/default name"
+    )
     check(
       opts.title == "Rename"
         and opts.title_pos == "left"

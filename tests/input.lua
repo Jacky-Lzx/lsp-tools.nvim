@@ -68,6 +68,15 @@ check(
   title_options.prompt == nil and title_options.title == "Rename",
   "fallback never mutates caller options"
 )
+input.rename(title_options, callback)
+check(title_options.default == "foo", "rename adapter keeps caller default unchanged")
+local fragments = { default = { "pre/", { text = "name", selected = true }, ".lua" } }
+vim.ui.input = function(options)
+  check(options.default == "pre/name.lua", "fallback joins text and ignores cursor markers")
+end
+input.input(fragments, callback)
+input.input({ default = { "pre/", { cursor = true }, "name.lua" } }, callback)
+check(type(fragments.default) == "table", "fallback keeps caller fragment tables")
 package.loaded["input-tools"], package.preload["input-tools"] = nil, nil
 vim.ui.input = original_global
 print(("general input: %d assertions passed"):format(count))

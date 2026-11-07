@@ -282,7 +282,7 @@ local function input(token, default, new_name)
     rename(token, new_name)
   else
     token.stage = "input"
-    local provider = config.input or require("lsp-tools.input").input
+    local provider = config.input or require("lsp-tools.input").rename
     local answered = false
     local ok, result = pcall(provider, {
       title = "Rename",
