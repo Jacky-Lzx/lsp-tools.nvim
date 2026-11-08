@@ -1492,6 +1492,26 @@
       "timeout": 180
     },
     {
+      "name": "outline-tui",
+      "suite": "acceptance",
+      "command": [
+        "{python}",
+        "tests/terminal.py",
+        "outline_integration.lua"
+      ],
+      "files": [
+        "tests/terminal.py",
+        "tests/outline_integration.lua"
+      ],
+      "requires": [
+        "exe:lua-language-server"
+      ],
+      "timeout": 90,
+      "env": {
+        "LSP_TOOLS_TEST_TMP": "{tmp}"
+      }
+    },
+    {
       "name": "outline_beamer",
       "suite": "acceptance",
       "command": [

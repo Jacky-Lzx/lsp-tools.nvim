@@ -17,6 +17,8 @@ local function run()
   local directory = assert(vim.env.LSP_TOOLS_TEST_TMP)
   vim.cmd("enew!")
   local buf, source = api.nvim_get_current_buf(), api.nvim_get_current_win()
+  local source_statuscolumn = "%#LineNr#      "
+  vim.o.statuscolumn = source_statuscolumn
   api.nvim_buf_set_name(buf, directory .. (tex and "/main.tex" or "/main.lua"))
   local lines = tex
       and {
@@ -77,6 +79,18 @@ local function run()
     return text():find(title) and text():find(child)
   end, "real LSP returns nested symbols")
   assert(api.nvim_get_current_win() == source, "initial focus preserved")
+  local function check_gutter()
+    assert(vim.wo[win].statuscolumn == "", "outline clears inherited statuscolumn")
+    assert(vim.wo[source].statuscolumn == source_statuscolumn, "source retains statuscolumn")
+    if tui then
+      vim.cmd("redraw!")
+      local left = api.nvim_win_get_position(win)[2] + 1
+      local cell = vim.fn.screenpos(win, 1, 1)
+      assert(cell.col == left, "outline starts at the left edge without empty gutter columns")
+      assert(vim.fn.getwininfo(win)[1].textoff == 0, "outline gutter occupies no screen columns")
+    end
+  end
+  check_gutter()
   assert(not vim.wo[win].winbar:find("Invalid"), "successful response has no error status")
   local child_row
   for row, line in ipairs(api.nvim_buf_get_lines(out, 0, -1, false)) do
@@ -122,6 +136,7 @@ local function run()
   wait(function()
     return api.nvim_buf_line_count(out) == before
   end, "real key expands subtree")
+  check_gutter()
   if tex then
     key("m")
     wait(function()
@@ -141,6 +156,7 @@ local function run()
   wait(function()
     return text():find(tex and "Updated" or "updated") ~= nil
   end, "editing refreshes actual LSP symbols")
+  check_gutter()
   local cursor = api.nvim_win_get_cursor(source)
   api.nvim_set_current_win(win)
   key("q")
@@ -153,12 +169,15 @@ local function run()
   )
   tools.setup({ code_actions = false, references = false, rename = false, outline = false })
   client:stop(true)
-  io.stdout:write(
-    ("outline %s: real %s hierarchy, keys, focus, filtering and live updates passed\n"):format(
-      tui and "TUI" or "headless",
-      tex and "TeXquill" or "LuaLS"
-    )
+  local result = ("outline %s: real %s hierarchy, gutter, keys, focus, filtering and live updates passed"):format(
+    tui and "TUI" or "headless",
+    tex and "TeXquill" or "LuaLS"
   )
+  if tui then
+    vim.fn.writefile({ result }, directory .. "/result")
+  else
+    io.stdout:write(result .. "\n")
+  end
   vim.cmd("qa!")
 end
 if vim.env.LSP_TOOLS_TUI == "1" then

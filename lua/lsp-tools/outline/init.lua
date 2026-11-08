@@ -29,6 +29,7 @@ local window_options = {
   list = false,
   signcolumn = "no",
   foldcolumn = "0",
+  statuscolumn = "",
   foldmethod = "manual",
   foldenable = false,
   cursorline = true,

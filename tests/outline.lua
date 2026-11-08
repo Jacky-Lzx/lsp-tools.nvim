@@ -147,6 +147,8 @@ vim.lsp.buf_is_attached = function()
   return #clients > 0
 end
 local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
+local source_statuscolumn = "%#LineNr#      "
+vim.o.statuscolumn = source_statuscolumn
 api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".tex")
 api.nvim_buf_set_lines(buf, 0, -1, false, lines)
 vim.bo[buf].filetype = "tex"
@@ -165,6 +167,8 @@ local outwin = tools.open_outline()
 local out = api.nvim_win_get_buf(outwin)
 check(api.nvim_get_current_win() == win, "opening keeps source focus")
 check(vim.bo[out].filetype == "lsp-tools-outline" and not vim.bo[out].modifiable, "scratch sidebar")
+check(vim.wo[outwin].statuscolumn == "", "sidebar clears inherited custom statuscolumn")
+check(vim.wo[win].statuscolumn == source_statuscolumn, "source keeps its custom statuscolumn")
 check(calls[1].method == "textDocument/documentSymbol", "requests document symbols")
 calls[1].callback(nil, symbols)
 flush()
@@ -323,10 +327,18 @@ check(
   "jump recreates closed source window"
 )
 local recovered = api.nvim_get_current_win()
+check(
+  vim.wo[recovered].statuscolumn == source_statuscolumn,
+  "recreated source restores its custom statuscolumn"
+)
 api.nvim_set_current_win(first)
 api.nvim_win_close(recovered, true)
 feed("<LocalLeader>q")
 check(vim.bo.filetype ~= "lsp-tools-outline", "closing the last sidebar restores a normal buffer")
+check(
+  vim.wo.statuscolumn == source_statuscolumn,
+  "closing the last sidebar restores the source statuscolumn"
+)
 check(
   not api.nvim_buf_is_valid(api.nvim_win_get_buf(first)) or api.nvim_win_get_buf(first) == other,
   "last-window close preserves source buffer"
