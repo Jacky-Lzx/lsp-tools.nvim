@@ -83,6 +83,18 @@ key("h", 6)
 check(not n.expanded, "collapse keeps child state")
 key("l", 6)
 check(n.expanded and #calls == total, "expand reuses cached children")
+vim.wo[s.win][0].colorcolumn = "3"
+vim.wo[s.win][0].statuscolumn = " SOURCE "
+key("p", 6)
+check(
+  s.preview and vim.wo[s.preview].statuscolumn == "" and vim.wo[s.preview].colorcolumn == "",
+  "hierarchy preview clears inherited window decorations"
+)
+check(
+  vim.wo[s.preview].winfixbuf and not vim.wo[s.preview].foldenable,
+  "hierarchy preview stays protected and unfolded"
+)
+vim.api.nvim_win_close(s.preview, true)
 key("<LocalLeader>d")
 check(calls[#calls].method == "callHierarchy/outgoingCalls", "direction switches lazily")
 calls[#calls].callback(nil, { { to = child, fromRanges = { root.range } } })

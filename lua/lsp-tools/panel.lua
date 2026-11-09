@@ -1,6 +1,8 @@
 -- Owned scratch side windows. Opening a tool never reuses another tool's window.
 local M = {}
 local sessions = {}
+local window = require("lsp-tools.window")
+local window_options = window.options({ winfixwidth = true })
 
 function M.alive(s)
   return s
@@ -59,9 +61,7 @@ function M.close(s, wiping)
         or vim.api.nvim_create_buf(true, false)
       vim.wo[s.win].winfixbuf = false
       vim.api.nvim_win_set_buf(s.win, buf)
-      for name, value in pairs(s.source_options or {}) do
-        vim.wo[s.win][name] = value
-      end
+      window.set(s.win, s.source_options or {})
     end
   end
   if vim.api.nvim_buf_is_valid(s.out) then
@@ -90,29 +90,15 @@ function M.open(name, ctx, opts)
   vim.bo[out].filetype = opts.filetype or "lsp-tools-" .. name
   local source_options = {}
   for _, name in ipairs({
-    "number",
-    "relativenumber",
-    "wrap",
-    "spell",
-    "signcolumn",
-    "foldcolumn",
-    "winfixwidth",
-    "winfixheight",
-    "winfixbuf",
-    "winbar",
-    "winhighlight",
-    "cursorline",
-    "cursorlineopt",
-    "list",
-    "fillchars",
-    "foldenable",
-    "foldmethod",
     "foldexpr",
     "foldtext",
     "foldlevel",
     "foldminlines",
     "foldnestmax",
   }) do
+    source_options[name] = vim.wo[original][name]
+  end
+  for name in pairs(window_options) do
     source_options[name] = vim.wo[original][name]
   end
   local bottom = opts.position == "bottom"
@@ -125,18 +111,7 @@ function M.open(name, ctx, opts)
   }
   layout[bottom and "height" or "width"] = size
   local win = vim.api.nvim_open_win(out, opts.focus ~= false, layout)
-  for option, value in pairs({
-    number = false,
-    relativenumber = false,
-    wrap = true,
-    spell = false,
-    signcolumn = "no",
-    foldcolumn = "0",
-    winfixwidth = true,
-    winfixbuf = true,
-  }) do
-    vim.wo[win][option] = value
-  end
+  window.set(win, window_options)
   local key = name .. ":" .. vim.api.nvim_get_current_tabpage()
   local s = { key = key, out = out, win = win, ctx = ctx, source_options = source_options }
   sessions[key] = s

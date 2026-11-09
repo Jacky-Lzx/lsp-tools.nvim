@@ -1,6 +1,7 @@
 local M = {}
 local api = vim.api
 local model = require("lsp-tools.outline.model")
+local window = require("lsp-tools.window")
 local method = "textDocument/documentSymbol"
 local ns = api.nvim_create_namespace("lsp-tools.outline")
 local current_ns = api.nvim_create_namespace("lsp-tools.outline.current")
@@ -21,21 +22,11 @@ local config = vim.deepcopy(defaults)
 local sessions = {}
 local group, watch
 local enabled = false
-local window_options = {
-  number = false,
-  relativenumber = false,
+local window_options = window.options({
   wrap = false,
-  spell = false,
-  list = false,
-  signcolumn = "no",
-  foldcolumn = "0",
-  statuscolumn = "",
-  foldmethod = "manual",
-  foldenable = false,
   cursorline = true,
   winfixwidth = true,
-  winfixbuf = true,
-}
+})
 local function source_options(win)
   local options = { winbar = vim.wo[win].winbar }
   for key in pairs(window_options) do
@@ -43,11 +34,7 @@ local function source_options(win)
   end
   return options
 end
-local function set_options(win, options)
-  for key, value in pairs(options) do
-    vim.wo[win][key] = value
-  end
-end
+local set_options = window.set
 local render, refresh, update_current, close
 local function valid(win)
   return win and api.nvim_win_is_valid(win)

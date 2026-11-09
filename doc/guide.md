@@ -114,6 +114,12 @@ See [server configuration and lifecycle](lsp-tools.txt)
 for custom configs, disabling, ownership and status inspection.
 
 The keys above are suggestions; lsp-tools installs no global editor mappings.
+Tool-owned panels, help popups and previews use local window defaults: no inherited
+status column, signs, fold gutter, column guides, list characters or spell checking.
+Source previews add source line numbers, results retain native folds, and hover
+floats conceal Markdown. Source editor and global window options are preserved.
+Windows delegated to selection-tools or input-tools use those providers' defaults.
+
 The diagnostic overview opens with focus in your source window. Use `<C-w>j` to
 enter a bottom results panel, or pass `focus = true` to `diagnostics()`.
 

@@ -65,17 +65,11 @@ local function highlights(c)
 end
 
 local function render(buf, win, markdown, opts)
-  for name, value in pairs({
-    list = false,
-    spell = false,
+  require("lsp-tools.window").apply(win, {
     conceallevel = 2,
     concealcursor = "nvic",
-    winblend = 0,
-    winfixbuf = true,
     winhighlight = "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder",
-  }) do
-    vim.wo[win][name] = value
-  end
+  })
   if markdown then
     vim.bo[buf].filetype = "markdown"
     if not pcall(vim.treesitter.start, buf, "markdown") then

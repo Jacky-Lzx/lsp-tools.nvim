@@ -281,6 +281,7 @@ local function preview(s, n)
     max_height = 16,
     close_events = { "CursorMoved", "BufLeave" },
   })
+  require("lsp-tools.window").apply(win)
   s.preview, s.preview_buf = win, preview_buf
 end
 prepare = function(s)

@@ -24,6 +24,68 @@ local function run()
     assert(value, message)
     count = count + 1
   end
+  local inherited = {
+    number = true,
+    relativenumber = true,
+    statuscolumn = " SOURCE ",
+    signcolumn = "yes:2",
+    foldcolumn = "2",
+    colorcolumn = "3,8",
+    cursorcolumn = true,
+    list = true,
+    spell = true,
+    foldenable = true,
+    foldmethod = "marker",
+    conceallevel = 2,
+    scrolloff = 7,
+    sidescrolloff = 9,
+    winbar = "Source bar",
+    winhighlight = "Normal:ErrorMsg",
+    winblend = 12,
+  }
+  local global_options = {}
+  for name, value in pairs(inherited) do
+    -- An empty local winbar uses the global value; test a source-local bar.
+    if name ~= "winbar" then
+      api.nvim_set_option_value(name, value, { scope = "global" })
+    end
+    global_options[name] = api.nvim_get_option_value(name, { scope = "global" })
+    vim.wo[owner][0][name] = value
+  end
+  local function source_options(win)
+    for name, value in pairs(inherited) do
+      check(vim.wo[win][name] == value, "source retains " .. name)
+      check(
+        api.nvim_get_option_value(name, { scope = "global" }) == global_options[name],
+        "global retains " .. name
+      )
+    end
+  end
+  local function defaults(win, label, numbered)
+    local wo = vim.wo[win]
+    check(not wo.relativenumber and wo.number == (numbered == true), label .. " line numbers")
+    check(wo.signcolumn == "no" and wo.foldcolumn == "0", label .. " hides gutters")
+    check(wo.colorcolumn == "" and not wo.cursorcolumn, label .. " clears source guides")
+    check(not wo.list and not wo.spell and wo.winblend == 0, label .. " clean display")
+    check(wo.scrolloff == 0 and wo.sidescrolloff == 0, label .. " independent scrolling")
+    if numbered then
+      check(wo.statuscolumn:find("line_number", 1, true), label .. " owns source numbering")
+    else
+      check(wo.statuscolumn == "", label .. " clears inherited statuscolumn")
+      vim.cmd("redraw!")
+      check(vim.fn.getwininfo(win)[1].textoff == 0, label .. " has no rendered gutter")
+      if vim.env.LSP_TOOLS_TUI == "1" then
+        local row = api.nvim_win_get_cursor(win)[1]
+        local cell = vim.fn.screenpos(win, row, 1)
+        local border = api.nvim_win_get_config(win).relative ~= "" and 1 or 0
+        check(
+          cell.row > 0 and cell.col == vim.fn.getwininfo(win)[1].wincol + border,
+          label .. " text begins at the first terminal column inside its border"
+        )
+      end
+    end
+    source_options(owner)
+  end
   local function protected(win, buf, label)
     check(vim.wo[win].winfixbuf, label .. " locks its buffer")
     api.nvim_win_call(win, function()
@@ -51,9 +113,16 @@ local function run()
   local s = panel.open("protection", ctx)
   panel.write(s, { "Shared diagnostic / hierarchy / inspection panel" })
   protected(s.win, s.out, "shared panel")
+  defaults(s.win, "shared panel")
+  check(not vim.wo[s.win].foldenable and vim.wo[s.win].winbar == "", "panel clears folds and bar")
+  check(
+    vim.wo[s.win].winhighlight == "" and vim.wo[s.win].conceallevel == 0,
+    "panel clears source styling"
+  )
   s.bindings:show_help(s.win)
   local help = s.bindings.help
   protected(help, api.nvim_win_get_buf(help), "shared panel help")
+  defaults(help, "shared panel help")
   key("<Esc>", function()
     return not api.nvim_win_is_valid(help) and api.nvim_get_current_win() == s.win
   end)
@@ -72,16 +141,27 @@ local function run()
     group_by = {},
   })
   protected(v.win, v.out, "results")
+  defaults(v.win, "results")
+  check(
+    vim.wo[v.win].foldmethod == "expr" and vim.wo[v.win].foldenable,
+    "results retain native folds"
+  )
   key("<LocalLeader>?", function()
     return v.help ~= nil
   end)
   protected(v.help.win, v.help.buf, "results help")
+  defaults(v.help.win, "results help")
   key("<Esc>", function()
     return not v.help and api.nvim_get_current_win() == v.win
   end)
   for _, layout in ipairs({ "float", "right", "bottom" }) do
-    results.preview(v, { layout = layout })
+    -- Open from the editor so split previews must clear editor-local options too.
+    api.nvim_set_current_win(owner)
+    v.preview_options = { layout = layout }
+    results.preview(v)
     protected(v.preview.win, v.preview.buf, layout .. " source preview")
+    defaults(v.preview.win, layout .. " source preview", true)
+    check(not vim.wo[v.preview.win].foldenable, layout .. " source preview disables folds")
   end
 
   -- Neither the original editor nor other protected/temporary editors may be replaced.
@@ -107,6 +187,7 @@ local function run()
   )
   check(#api.nvim_list_wins() == before, "jump replaces the preview with one source split")
   check(not vim.wo[target].winfixbuf, "new source editor is replaceable")
+  source_options(target)
   check(
     api.nvim_win_get_buf(owner) == source and vim.wo[owner].winfixbuf,
     "locked source survives jump"
@@ -125,12 +206,14 @@ local function run()
 
   local hover = tools.hover()
   protected(hover.win, hover.out, "pinned documentation")
+  defaults(hover.win, "pinned documentation")
   panel.close(hover)
   api.nvim_set_current_win(owner)
   local buf, win = vim.lsp.util.open_floating_preview({ "Documentation" }, "plaintext", {
     focus_id = "textDocument/hover",
   })
   protected(win, buf, "native hover")
+  defaults(win, "native hover")
   api.nvim_win_close(win, true)
 
   -- A panel left as the tab's last window must unlock only during its own teardown.
@@ -146,6 +229,7 @@ local function run()
     not vim.wo[s.win].winfixbuf and not api.nvim_buf_is_valid(s.out),
     "last panel restores unlocked editor options"
   )
+  source_options(s.win)
   print(("window protection: %d assertions passed"):format(count))
 end
 

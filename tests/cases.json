@@ -409,6 +409,17 @@
       }
     },
     {
+      "name": "window-options-tui",
+      "suite": "integration",
+      "command": [
+        "{python}",
+        "tests/terminal.py",
+        "window_protection.lua"
+      ],
+      "files": [],
+      "timeout": 60
+    },
+    {
       "name": "health",
       "suite": "unit",
       "command": [

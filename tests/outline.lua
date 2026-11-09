@@ -149,6 +149,8 @@ end
 local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
 local source_statuscolumn = "%#LineNr#      "
 vim.o.statuscolumn = source_statuscolumn
+vim.wo[win][0].colorcolumn = "40,80"
+vim.wo[win][0].cursorcolumn = true
 api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".tex")
 api.nvim_buf_set_lines(buf, 0, -1, false, lines)
 vim.bo[buf].filetype = "tex"
@@ -168,6 +170,10 @@ local out = api.nvim_win_get_buf(outwin)
 check(api.nvim_get_current_win() == win, "opening keeps source focus")
 check(vim.bo[out].filetype == "lsp-tools-outline" and not vim.bo[out].modifiable, "scratch sidebar")
 check(vim.wo[outwin].statuscolumn == "", "sidebar clears inherited custom statuscolumn")
+check(
+  vim.wo[outwin].colorcolumn == "" and not vim.wo[outwin].cursorcolumn,
+  "sidebar clears source guides"
+)
 check(vim.wo[win].statuscolumn == source_statuscolumn, "source keeps its custom statuscolumn")
 check(calls[1].method == "textDocument/documentSymbol", "requests document symbols")
 calls[1].callback(nil, symbols)
@@ -300,6 +306,8 @@ tools.close_outline()
 clients = { c }
 local first_tab = api.nvim_get_current_tabpage()
 local first_source = api.nvim_get_current_win()
+vim.wo[first_source][0].colorcolumn = "40,80"
+vim.wo[first_source][0].cursorcolumn = true
 local first = tools.open_outline()
 calls[#calls].callback(nil, { { name = "first", kind = 12, range = range(0, 0, 0, 5) } })
 flush()
@@ -330,6 +338,10 @@ local recovered = api.nvim_get_current_win()
 check(
   vim.wo[recovered].statuscolumn == source_statuscolumn,
   "recreated source restores its custom statuscolumn"
+)
+check(
+  vim.wo[recovered].colorcolumn == "40,80" and vim.wo[recovered].cursorcolumn,
+  "recreated source restores guides"
 )
 api.nvim_set_current_win(first)
 api.nvim_win_close(recovered, true)

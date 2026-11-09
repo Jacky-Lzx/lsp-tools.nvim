@@ -249,16 +249,13 @@ function M.open(item, opts, owner)
       or height
   end
   local win = api.nvim_open_win(buf, false, window)
-  vim.wo[win].winfixbuf = true
-  vim.wo[win][0].wrap, vim.wo[win][0].foldenable = true, false
-  vim.wo[win][0].scrolloff, vim.wo[win][0].sidescrolloff = 0, 0
-  vim.wo[win][0].winhighlight =
-    "Normal:LspToolsResultsPreviewNormal,NormalFloat:LspToolsResultsPreviewNormal,FloatBorder:LspToolsResultsPreviewBorder,FloatFooter:LspToolsResultsPreviewMeta"
+  require("lsp-tools.window").apply(win, {
+    number = true,
+    statuscolumn = "  %#LineNr#%4{v:lua.require'lsp-tools.results.preview'.line_number()}  ",
+    winhighlight = "Normal:LspToolsResultsPreviewNormal,NormalFloat:LspToolsResultsPreviewNormal,FloatBorder:LspToolsResultsPreviewBorder,FloatFooter:LspToolsResultsPreviewMeta",
+  })
   vim.b[buf].lsp_tools_preview =
     { start = offset + 1, finish = offset + (code and #code or 0), first = first or 1 }
-  vim.wo[win][0].number, vim.wo[win][0].relativenumber = true, false
-  vim.wo[win][0].statuscolumn =
-    "  %#LineNr#%4{v:lua.require'lsp-tools.results.preview'.line_number()}  "
   if owner then
     local bindings = require("lsp-tools.keymaps").new(buf, owner.options)
     bindings:map("return_list", { "<Esc>", "<prefix>b" }, owner.return_list, "Return to results")

@@ -106,7 +106,7 @@ local function help(v)
     border = "rounded",
     title = " Result keys ",
   })
-  vim.wo[win].winfixbuf = true
+  require("lsp-tools.window").apply(win)
   v.help = { win = win, buf = buf }
   for i in ipairs(lines) do
     api.nvim_buf_set_extmark(
@@ -174,7 +174,9 @@ local function target_window(v)
     end
     local buf = api.nvim_buf_is_valid(v.ctx.buf) and v.ctx.buf or api.nvim_create_buf(true, false)
     v.ctx.win = api.nvim_open_win(buf, true, { split = "above", win = v.win })
-    return v.ctx.win
+    require("lsp-tools.window").set(v.ctx.win, v.source_options)
+    vim.wo[v.ctx.win][0].winfixbuf = false
+    return v.ctx.win, true
   end
 end
 local function location(item)
@@ -211,7 +213,7 @@ function M.jump(v, keep_focus, destination)
     render(v)
     return false
   end
-  local win = target_window(v)
+  local win, restore_options = target_window(v)
   if not win then
     return false
   end
@@ -232,6 +234,13 @@ function M.jump(v, keep_focus, destination)
     end
     return vim.lsp.util.show_document(loc, "utf-8", { focus = true })
   end)
+  local target = created or win
+  if restore_options and api.nvim_win_is_valid(target) then
+    -- Buffer switches restore per-buffer window options; apply editor defaults
+    -- after the jump so this replacement editor never inherits the result UI.
+    require("lsp-tools.window").set(target, v.source_options)
+    vim.wo[target][0].winfixbuf = false
+  end
   if not ok or not handled then
     if created and api.nvim_win_is_valid(created) then
       pcall(api.nvim_win_close, created, true)
