@@ -142,11 +142,29 @@ local function run()
     "preview uses actual Lua highlight queries"
   )
   vim.cmd("redraw!")
+  local target = vim.fn.screenpos(p.win, p.target_row, 1)
+  assert(target.row > 0 and target.col > 0, "preview initially shows the target source line")
+  local function preview_cell(row, byte)
+    -- Long paths and messages can wrap beyond the viewport. Inspect each
+    -- segment after scrolling it into view, keeping focus in the results list.
+    api.nvim_win_set_cursor(p.win, { row, byte - 1 })
+    vim.cmd("redraw!")
+    local cell = vim.fn.screenpos(p.win, row, byte)
+    assert(
+      cell.row > 0 and cell.col > 0,
+      ("preview segment at %d:%d is visible: %s"):format(
+        row,
+        byte,
+        vim.inspect(api.nvim_win_call(p.win, vim.fn.winsaveview))
+      )
+    )
+    assert(api.nvim_get_current_win() == v.win, "preview inspection preserves result focus")
+    return cell
+  end
   local function preview_attr(row, needle)
     local text = api.nvim_buf_get_lines(p.buf, row - 1, row, false)[1]
     local byte = assert(text:find(needle, 1, true))
-    local cell = vim.fn.screenpos(p.win, row, byte)
-    assert(cell.row > 0 and cell.col > 0, "preview segment is visible")
+    local cell = preview_cell(row, byte)
     return vim.fn.screenattr(cell.row, cell.col)
   end
   assert(
@@ -162,7 +180,7 @@ local function run()
     "path and diagnostic message have distinct preview colors"
   )
   api.nvim_win_set_cursor(v.win, { first + 1, 0 })
-  local gutter = vim.fn.screenpos(p.win, p.code_start, 1)
+  local gutter = preview_cell(p.code_start, 1)
   local numbers = ""
   for col = gutter.col - 5, gutter.col - 1 do
     numbers = numbers .. vim.fn.screenstring(gutter.row, col)
