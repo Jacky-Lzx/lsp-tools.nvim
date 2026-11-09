@@ -9,18 +9,28 @@ function M.open(actions, opts, on_choice, config, on_applied)
   local picker
   local stop_render = function() end
   local items, pending = {}, {}
-  for i, entry in ipairs(actions) do
-    local buf = entry.ctx.bufnr
-    items[i] = {
-      text = opts.format_item(entry),
-      entry = entry,
-      root = require("lsp-tools.code_actions.preview").root(
-        buf,
-        vim.lsp.get_client_by_id(entry.ctx.client_id)
-      ),
-      tick = vim.api.nvim_buf_get_changedtick(buf),
-    }
+  local by_action = {}
+  local function collect(entries, format)
+    for _, entry in ipairs(entries) do
+      local client_actions = by_action[entry.ctx.client_id] or {}
+      by_action[entry.ctx.client_id] = client_actions
+      if not client_actions[entry.action] then
+        local buf = entry.ctx.bufnr
+        local item = {
+          text = format(entry),
+          entry = entry,
+          root = require("lsp-tools.code_actions.preview").root(
+            buf,
+            vim.lsp.get_client_by_id(entry.ctx.client_id)
+          ),
+          tick = vim.api.nvim_buf_get_changedtick(buf),
+        }
+        client_actions[entry.action] = item
+        items[#items + 1] = item
+      end
+    end
   end
+  collect(actions, opts.format_item)
 
   local function resolve(item, callback)
     if item.resolved then
@@ -235,7 +245,22 @@ function M.open(actions, opts, on_choice, config, on_applied)
       picker:close()
     end
   end
-  return picker
+  return picker,
+    function(entries, next_opts)
+      if closed then
+        return
+      end
+      local count = #items
+      collect(entries, next_opts.format_item)
+      if #items == count then
+        return
+      end
+      local _, index = picker:current()
+      local saved = { index = index, offset = picker.offset, marks = {} }
+      -- Appending preserves source order and item identity, including resolve caches.
+      picker:set_items(items)
+      picker:restore(saved)
+    end
 end
 
 function M.disable()

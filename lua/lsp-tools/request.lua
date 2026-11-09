@@ -77,7 +77,7 @@ function M.start(opts, callback)
       end
     end
   end
-  local function finish(call, err, result)
+  local function finish(call, err, result, ctx)
     if not token.active or call.done then
       return
     end
@@ -98,9 +98,13 @@ function M.start(opts, callback)
     if #history > 80 then
       table.remove(history, 1)
     end
-    token.results[#token.results + 1] = { client = call.client, error = err, result = result }
+    local response = { client = call.client, error = err, result = result, context = ctx }
+    token.results[#token.results + 1] = response
     remaining = remaining - 1
-    if remaining == 0 then
+    if opts.on_result then
+      opts.on_result(response)
+    end
+    if remaining == 0 and token.active then
       token.active = false
       stop_timer()
       callback(token.results)
@@ -131,6 +135,9 @@ function M.start(opts, callback)
     end)
   )
   for _, call in ipairs(token.requests) do
+    if not token.active then
+      break
+    end
     local ok, params = pcall(function()
       return type(opts.params) == "function" and opts.params(call.client) or opts.params
     end)
@@ -143,8 +150,8 @@ function M.start(opts, callback)
         call.client,
         opts.method,
         params,
-        function(err, result)
-          finish(call, err, result)
+        function(err, result, ctx)
+          finish(call, err, result, ctx)
         end,
         opts.buf
       )

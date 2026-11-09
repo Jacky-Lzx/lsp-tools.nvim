@@ -1,5 +1,6 @@
 local M = {}
 local config = {
+  request_timeout = 3000,
   resolve_timeout = 3000,
   backend = "vim",
   delta = { command = "delta", args = {}, timeout = 2000 },
@@ -43,6 +44,10 @@ function M.setup(opts)
   assert(
     type(next_config.resolve_timeout) == "number" and next_config.resolve_timeout > 0,
     "resolve_timeout must be positive"
+  )
+  assert(
+    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
+    "request_timeout must be positive"
   )
   config = next_config
   enabled = true
@@ -94,6 +99,10 @@ end
 ---Disable the adapter without replacing a UI provider installed by another plugin.
 function M.disable()
   enabled = false
+  local requests = package.loaded["lsp-tools.code_actions.request"]
+  if requests then
+    requests.cancel()
+  end
   if setup_group then
     vim.api.nvim_clear_autocmds({ group = setup_group })
   end
@@ -107,7 +116,10 @@ function M.disable()
 end
 
 function M.code_action(opts)
-  return vim.lsp.buf.code_action(opts)
+  if not enabled then
+    return vim.lsp.buf.code_action(opts)
+  end
+  return require("lsp-tools.code_actions.request").start(opts, config, select)
 end
 
 return M

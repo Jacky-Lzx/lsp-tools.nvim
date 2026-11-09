@@ -60,7 +60,11 @@ vim.lsp.buf.code_action = function(opts)
 end
 local options = { context = { only = { "quickfix" } }, apply = true }
 check(tools.code_action(options) == "native-result", "public action returns native results")
-check(forwarded == options, "public action preserves native options")
+check(vim.deep_equal(forwarded, options), "public action preserves native option values")
+check(
+  options.context.only[1] == "quickfix" and options.apply == true,
+  "public action leaves caller options unchanged"
+)
 tools.setup({ code_actions = { enabled = false } })
 check(vim.ui.select == original, "disable restores the previous select provider")
 vim.api.nvim_exec_autocmds("UIEnter", {})

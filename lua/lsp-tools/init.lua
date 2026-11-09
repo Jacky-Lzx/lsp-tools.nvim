@@ -343,6 +343,9 @@ end
 ---Request code actions using Neovim's native range, context, and filter handling.
 ---@param opts? table
 function M.code_action(opts)
+  if enabled.code_actions then
+    return load("code_actions").code_action(opts)
+  end
   return vim.lsp.buf.code_action(opts)
 end
 

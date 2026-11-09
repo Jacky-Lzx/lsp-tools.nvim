@@ -46,7 +46,7 @@ LUA API                                                        *lsp-tools-api*
 
 require("lsp-tools") exposes the following entry points. Routed optional-feature calls
 return false when disabled; enabled calls retain their feature's result.
-code_action() always forwards the native LSP API. Interactive request results are not synchronous LSP responses.
+code_action() preserves native LSP options while collecting replies incrementally. Interactive request results are not synchronous LSP responses.
 
   setup(opts?)              Configure from fresh feature defaults.
   update(opts)              Apply a partial feature change.
@@ -60,7 +60,7 @@ code_action() always forwards the native LSP API. Interactive request results ar
   rename(new_name?, opts?)   Request/preview edits; nil name opens a prompt.
   cancel_rename()           Cancel the active rename or preview.
   jump_reference(count?, opts?)  Navigate references; negative count goes back.
-  code_action(opts?)        Forward native context/range/filter/apply options.
+  code_action(opts?)        Collect actions incrementally; preserve native options.
   diagnostic(opts?)         Open diagnostic details and fixes.
   hover(opts?)              Pin hover documentation.
   open_link(opts?)          Open the current semantic link.
@@ -146,6 +146,7 @@ error before changing live tools.
     require("lsp-tools").setup({
       code_actions = {
         enabled = true,
+        request_timeout = 3000, -- cancel clients that do not reply
         resolve_timeout = 3000, -- milliseconds; no synchronous waits
         backend = "vim", -- "vim" (default) or "delta"
         delta = {
@@ -196,7 +197,12 @@ these checks opens a UI.
 
 `require("lsp-tools").code_action(opts)` forwards native code action options
 such as `context`, `filter`, `range`, and `apply` to
-`vim.lsp.buf.code_action()`.
+`vim.lsp.buf.code_action()`. The first available actions open immediately; later
+client replies append to that picker without replacing its query or selection.
+`request_timeout` bounds collection. Closing, repeating or disabling actions
+cancels pending requests; stale buffer replies are ignored. The enabled API
+returns a cancellation function. `apply = true` waits
+for collection to finish before deciding whether exactly one action can apply.
 
 `picker` accepts selection-tools picker options, such as `layout.width`,
 `layout.height`, `layout.preview_height`, `layout.input_position` and
