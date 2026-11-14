@@ -233,6 +233,46 @@ check(
   not p.highlight_backend and not p.target_row,
   "missing source retains the readable plain-text fallback"
 )
+local editor = assert(vim.fn.bufwinid(buf))
+v.auto_preview = true
+api.nvim_set_current_win(editor)
+check(
+  vim.wait(500, function()
+    return v.preview == nil
+  end),
+  "entering the editor hides the preview without cursor movement"
+)
+check(not api.nvim_win_is_valid(p.win), "hidden preview releases its window")
+results.preview(v)
+check(not v.preview, "background refresh cannot reopen a preview over the editor")
+api.nvim_set_current_win(v.win)
+check(
+  vim.wait(500, function()
+    return v.preview ~= nil
+  end),
+  "returning to results restores automatic preview without cursor movement"
+)
+p = v.preview
+api.nvim_set_current_win(p.win)
+vim.wait(120, function()
+  return false
+end)
+check(v.preview == p, "entering the preview retains it")
+api.nvim_set_current_win(editor)
+api.nvim_set_current_win(v.win)
+api.nvim_set_current_win(editor)
+vim.wait(150, function()
+  return false
+end)
+check(not v.preview, "rapid focus changes leave no preview over the editor")
+api.nvim_set_current_win(v.win)
+check(
+  vim.wait(500, function()
+    return v.preview ~= nil
+  end),
+  "preview recovers after rapid focus changes"
+)
+p = v.preview
 results.close()
 check(not api.nvim_buf_is_valid(p.buf), "closing the result view releases its preview")
 vim.fn.delete(root, "rf")

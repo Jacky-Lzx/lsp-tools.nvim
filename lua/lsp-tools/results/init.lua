@@ -257,6 +257,11 @@ preview = function(v, changes)
   if not panel.alive(v) then
     return
   end
+  local current = api.nvim_get_current_win()
+  if current ~= v.win and (not v.preview or current ~= v.preview.win) then
+    close_preview(v)
+    return
+  end
   local item = selected(v)
   if not item then
     close_preview(v)
@@ -717,6 +722,26 @@ function M.open(items, opts)
   end
   extra(options.actions, true)
   extra(options.keys, false)
+  api.nvim_create_autocmd({ "WinEnter", "TabEnter" }, {
+    group = v.group,
+    callback = function()
+      -- Preview replacement can briefly enter the editor while closing a split.
+      -- Inspect the settled focus so expansion and layout changes retain focus.
+      vim.schedule(function()
+        if not panel.alive(v) then
+          return
+        end
+        local current = api.nvim_get_current_win()
+        if current == v.win then
+          schedule_preview(v)
+        elseif not v.preview or current ~= v.preview.win then
+          stop(v.preview_timer)
+          v.preview_timer = nil
+          close_preview(v)
+        end
+      end)
+    end,
+  })
   api.nvim_create_autocmd("CursorMoved", {
     group = v.group,
     buffer = v.out,
