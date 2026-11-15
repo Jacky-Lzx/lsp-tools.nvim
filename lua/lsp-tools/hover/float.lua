@@ -159,6 +159,7 @@ local function highlights(c)
   local groups = {
     Normal = { fg = c and c.ui.float_fg or normal.fg or editor.fg, bg = bg },
     Border = { fg = c and c.ui.border or definition("FloatBorder").fg, bg = bg },
+    ScrollThumb = c and { fg = c.ui.accent, bg = bg } or { link = "Title" },
     Title = c and { fg = c.ui.accent, bold = true } or { link = "Title" },
   }
   for suffix, value in pairs(groups) do
@@ -242,6 +243,7 @@ function M.disable()
     return
   end
   installed.enabled = false
+  require("lsp-tools.hover.scroll").close()
   if installed.stop then
     installed.stop()
   end
@@ -300,6 +302,7 @@ function M.setup(opts)
         end
       end
     end
+    require("lsp-tools.hover.scroll").attach(win)
     return buf, win
   end
   state.group = api.nvim_create_augroup("LspToolsHoverFloat", { clear = true })

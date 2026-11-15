@@ -127,6 +127,35 @@ try:
     lua("vim.api.nvim_win_close(win,true);h.disable()")
     lua("""
       h.setup({})
+      local content={}
+      for i=1,80 do content[i]='Documentation row '..i end
+      buf,win=vim.lsp.util.open_floating_preview(content,'plaintext',
+        {focus_id='textDocument/hover',max_width=40,max_height=8})
+      vim.cmd('redraw!')
+    """)
+    lua("return true")
+    assert '0%' in str(lua("return vim.api.nvim_win_get_config(win).footer"))
+    lua("vim.api.nvim_win_call(win,function() vim.cmd('normal! Gzb') end);vim.cmd('redraw!')")
+    lua("return true")
+    assert '100%' in str(lua("return vim.api.nvim_win_get_config(win).footer"))
+    position = lua("return vim.api.nvim_win_get_position(win)")
+    width = lua("return vim.api.nvim_win_get_width(win)")
+    height = lua("return vim.api.nvim_win_get_height(win)")
+    bar = [ui.grid[position[0]+1+r][position[1]+width+1][0] for r in range(height)]
+    assert '┃' in bar and '│' in bar, bar
+    thumb_fg = lua("return vim.api.nvim_get_hl(0,{name='LspToolsHoverScrollThumb',link=false}).fg")
+    assert thumb_fg == lua("return vim.api.nvim_get_hl(0,{name='LspToolsHoverTitle',link=false}).fg")
+    for r, char in enumerate(bar):
+        if char == '┃':
+            cell = ui.grid[position[0]+1+r][position[1]+width+1]
+            assert ui.attrs[cell[1]].get('foreground') == thumb_fg
+
+    lua("vim.api.nvim_win_close(win,true);vim.cmd('redraw!')")
+    lua("return true")
+    assert lua("return #vim.api.nvim_list_wins()") == 1
+    lua("h.disable()")
+    lua("""
+      h.setup({})
       buf,win=vim.lsp.util.open_floating_preview({
         'See the [CPU-bound tasks and blocking',
         'code](https://docs.rs/tokio/latest/tokio/index.html#cpu-bound-tasks-and-blocking-code) section for more information.'
