@@ -62,6 +62,10 @@ check(
 )
 local raw = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
 check(
+  vim.deep_equal(vim.b[buf].lsp_tools_hover_source, lines),
+  "original Markdown is retained separately"
+)
+check(
   raw:find("```rust", 1, true) and raw:find("https://example.com", 1, true),
   "raw Markdown and URLs survive for copying and links"
 )
@@ -149,6 +153,95 @@ check(
   "headings and rules are rendered outside fenced code"
 )
 api.nvim_win_close(win, true)
+buf, win = open({
+  "See [`BTreeMap`](https://example.com/a/very/long/documentation/path)'s documentation",
+  "for performance benefits.",
+  "",
+  "hard break  ",
+  "next line\\",
+  "another line",
+  "",
+  "- list item",
+  "  continuation",
+  "  - nested item",
+  "    continued",
+  "",
+  "  second paragraph",
+  "  continued separately",
+  "",
+  "```rust",
+  "let first = 1;",
+  "let second = 2;",
+  "```",
+})
+local prose = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+check(vim.wo[win].linebreak, "hover wraps at word boundaries")
+check(prose:find("'s documentation for performance benefits.", 1, true), "prose soft breaks join")
+check(prose:find("hard break   \n next line\\ \n another line", 1, true), "explicit breaks survive")
+check(prose:find("- list item continuation", 1, true), "list soft breaks join")
+check(prose:find("   - nested item continued", 1, true), "nested list structure survives")
+check(
+  prose:find("\n  \n   second paragraph continued separately", 1, true),
+  "separate paragraphs in list items survive"
+)
+check(
+  vim.wo[win].breakindent and vim.wo[win].breakindentopt == "list:-1",
+  "wrapped list text is indented"
+)
+check(prose:find("let first = 1; \n let second = 2;", 1, true), "code lines survive")
+check(
+  prose:find("[lsp-hover-1]: https://example.com", 1, true),
+  "link destinations remain available"
+)
+api.nvim_win_close(win, true)
+local blocking = {
+  "In general, issuing a blocking call is problematic. See the [CPU-bound tasks and blocking",
+  "code](https://docs.rs/tokio/latest/tokio/index.html#cpu-bound-tasks-and-blocking-code) section for more information.",
+}
+buf, win = open(blocking)
+local blocking_text = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+check(
+  blocking_text:find(
+    "See the CPU-bound tasks and blocking code section for more information.",
+    1,
+    true
+  ),
+  "multiline inline link labels and following prose reflow together"
+)
+check(
+  blocking_text:find("[lsp-hover-1]: https://docs.rs/tokio", 1, true),
+  "multiline link destinations are retained outside visible prose"
+)
+check(vim.deep_equal(vim.b[buf].lsp_tools_hover_source, blocking), "multiline link source survives")
+api.nvim_win_close(win, true)
+local compact, styles = require("lsp-tools.hover.inline").layout({
+  "中文 `a/b` and **bold** [`CurDir`][ref] component.",
+  "",
+  "`**literal**` stays literal.",
+  "",
+  "```rust",
+  "let raw = `untouched`;",
+  "```",
+})
+check(
+  compact[1] == "中文 a/b and bold CurDir component.",
+  "inline syntax no longer consumes wrap width"
+)
+check(
+  compact[3] == "`**literal**` stays literal.",
+  "complex code retains literal Markdown punctuation"
+)
+check(compact[6] == "let raw = `untouched`;", "inline compaction does not touch fenced code")
+local code_style
+for _, style in ipairs(styles) do
+  if style.group == "@markup.raw.markdown_inline" and style.row == 1 then
+    code_style = compact[style.row]:sub(style.first + 1, style.last)
+    if code_style == "a/b" then
+      break
+    end
+  end
+end
+check(code_style == "a/b", "inline highlight offsets account for UTF-8 and removed delimiters")
 local other_buf, other_win = vim.lsp.util.open_floating_preview({ "signature" }, "text", {})
 check(not vim.b[other_buf].lsp_tools_hover_float, "signature help and unrelated previews untouched")
 api.nvim_win_close(other_win, true)

@@ -53,6 +53,98 @@ try:
     """)
     check(0x123456)
     lua("vim.api.nvim_win_close(win,true);h.disable()")
+    lua("""
+      h.setup({})
+      buf,win=vim.lsp.util.open_floating_preview({
+        '* Trailing separators are normalized away, so `/a/b` and `/a/b/` are',
+        '  equivalent.',
+        '  - Nested items also keep the continuation aligned with their body text.',
+        '',
+        '12. Numbered items have a wider marker and must align their wrapped text.',
+        '',
+        'A plain paragraph also keeps its left padding when the window is narrow.'
+      },'markdown',{focus_id='textDocument/hover',max_width=44,max_height=24})
+      vim.cmd('redraw!')
+    """)
+    lua("return true")
+    position = lua("return vim.api.nvim_win_get_position(win)")
+    height = lua("return vim.api.nvim_win_get_height(win)")
+    rows = ["".join(cell[0] for cell in row[position[1]+1:position[1]+45]).rstrip()
+            for row in ui.grid[position[0]+1:position[0]+1+height]]
+    indent = 1
+    for row in rows:
+        if not row:
+            continue
+        if row.startswith(' * '):
+            indent = 3
+        elif row.startswith('   - '):
+            indent = 5
+        elif row.startswith(' 12. '):
+            indent = 5
+        elif row.startswith(' A plain'):
+            indent = 1
+        else:
+            assert len(row) - len(row.lstrip()) == indent, rows
+    assert any('equivalent.' in row for row in rows), rows
+    assert any(row.startswith('   - Nested') for row in rows), rows
+    lua("vim.api.nvim_win_close(win,true);h.disable()")
+    lua("""
+      h.setup({})
+      buf,win=vim.lsp.util.open_floating_preview({
+        "See [`BTreeMap`](https://doc.rust-lang.org/alloc/collections/btree/map/struct.BTreeMap.html)'s documentation for a detailed discussion of this collection's performance",
+        'benefits and drawbacks.'
+      },'markdown',{focus_id='textDocument/hover',max_width=80})
+    """)
+    for width in (80, 44):
+        lua(f"vim.api.nvim_win_set_width(win,{width});vim.cmd('redraw!')")
+        lua("return true")
+        position = lua("return vim.api.nvim_win_get_position(win)")
+        height = lua("return vim.api.nvim_win_get_height(win)")
+        rows = ["".join(cell[0] for cell in row[position[1]+1:position[1]+1+width]).strip()
+                for row in ui.grid[position[0]+1:position[0]+1+height]]
+        text = " ".join(row for row in rows if row)
+        assert "See BTreeMap's documentation" in text, rows
+        assert "collection's performance benefits and drawbacks." in text, rows
+        assert not any("http" in row or "lsp-hover" in row for row in rows), rows
+    lua("vim.api.nvim_win_close(win,true);h.disable()")
+    lua("""
+      h.setup({})
+      buf,win=vim.lsp.util.open_floating_preview({
+        '* Trailing separators are normalized away, so `/a/b` and `/a/b/` are equivalent.'
+      },'markdown',{focus_id='textDocument/hover',max_width=80})
+      vim.api.nvim_win_set_width(win,80)
+      vim.cmd('redraw!')
+    """)
+    lua("return true")
+    position = lua("return vim.api.nvim_win_get_position(win)")
+    height = lua("return vim.api.nvim_win_get_height(win)")
+    rows = ["".join(cell[0] for cell in row[position[1]+1:position[1]+81]).strip()
+            for row in ui.grid[position[0]+1:position[0]+1+height]]
+    body = [row for row in rows if row]
+    assert body == ['* Trailing separators are normalized away, so /a/b and /a/b/ are equivalent.'], rows
+    marks = lua("return vim.api.nvim_buf_get_extmarks(buf,vim.api.nvim_create_namespace('lsp-tools.hover.float'),0,-1,{details=true})")
+    assert any(mark[3].get('hl_group') == '@markup.raw.markdown_inline' for mark in marks), marks
+    lua("vim.api.nvim_win_close(win,true);h.disable()")
+    lua("""
+      h.setup({})
+      buf,win=vim.lsp.util.open_floating_preview({
+        'See the [CPU-bound tasks and blocking',
+        'code](https://docs.rs/tokio/latest/tokio/index.html#cpu-bound-tasks-and-blocking-code) section for more information.'
+      },'markdown',{focus_id='textDocument/hover',max_width=80})
+      vim.cmd('redraw!')
+    """)
+    lua("return true")
+    position = lua("return vim.api.nvim_win_get_position(win)")
+    width = lua("return vim.api.nvim_win_get_width(win)")
+    height = lua("return vim.api.nvim_win_get_height(win)")
+    rows = ["".join(cell[0] for cell in row[position[1]+1:position[1]+1+width]).strip()
+            for row in ui.grid[position[0]+1:position[0]+1+height]]
+    assert [row for row in rows if row] == [
+        'See the CPU-bound tasks and blocking code section for more information.'
+    ], rows
+    lua("vim.api.nvim_win_close(win,true);h.disable()")
 finally:
     ui.close()
 print("hover theme UI: transparent menu separation, shared float border/content and rollback passed")
+print("hover wrapping UI: long concealed links and prose reflow at wide/narrow widths passed")
+print("hover list UI: bullets, nested/numbered lists and paragraph continuation alignment passed")

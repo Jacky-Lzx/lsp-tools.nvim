@@ -4,6 +4,111 @@ local api = vim.api
 local ns = api.nvim_create_namespace("lsp-tools.hover.float")
 local installed
 
+local function paragraphs(contents)
+  local lines = vim.tbl_map(function(line)
+    return line:gsub("\r$", "")
+  end, contents)
+  -- Let the Markdown grammar distinguish prose from code, lists and tables.
+  -- Without a parser, retain the source layout rather than guessing boundaries.
+  local source = table.concat(lines, "\n")
+  local ok, parser = pcall(vim.treesitter.get_string_parser, source, "markdown")
+  if not ok then
+    return lines
+  end
+  local joins = {}
+  local function reflow(node)
+    if node:type() == "paragraph" then
+      local parent = node:parent():type()
+      if parent == "section" or parent == "document" or parent == "list_item" then
+        -- A paragraph's range can include indentation on the next list item.
+        -- Only the inline child identifies the rows containing its actual text.
+        local inline = node:named_child(0)
+        local first, _, last, col = (inline or node):range()
+        if col == 0 then
+          last = last - 1
+        end
+        for row = first + 1, last do
+          local previous = lines[row]
+          local slashes = previous:match("(\\+)$") or ""
+          if not previous:match("  $") and #slashes % 2 == 0 then
+            joins[row + 1] = true
+          end
+        end
+      end
+    end
+    for child in node:iter_children() do
+      reflow(child)
+    end
+  end
+  reflow(parser:parse()[1]:root())
+  local joined = {}
+  for row, line in ipairs(lines) do
+    if joins[row] then
+      joined[#joined] = joined[#joined]:gsub("%s+$", "") .. " " .. line:gsub("^%s+", "")
+    else
+      joined[#joined + 1] = line
+    end
+  end
+  -- Resolve links after reflow: a label or destination may span source lines.
+  lines = joined
+  source = table.concat(lines, "\n")
+  parser = vim.treesitter.get_string_parser(source, "markdown")
+  local replacements, references = {}, {}
+  local prefix = "lsp-hover-"
+  while source:find(prefix, 1, true) do
+    prefix = prefix .. "x"
+  end
+  local function visit(node)
+    if node:type() == "inline" then
+      -- Long concealed destinations still influence Neovim's word wrapping.
+      -- Use short reference links and retain destinations in hidden definitions.
+      local text = vim.treesitter.get_node_text(node, source)
+      local parsed, inline = pcall(vim.treesitter.get_string_parser, text, "markdown_inline")
+      if parsed then
+        local row, col = node:start()
+        local function links(child)
+          if child:type() == "inline_link" then
+            local label = child:child(1)
+            local first_row, first_col, last_row, last_col = child:range()
+            if label and label:type() == "link_text" and first_row == last_row then
+              local original = vim.treesitter.get_node_text(child, text)
+              local name = prefix .. (#references + 1)
+              references[#references + 1] = "[" .. name .. "]: " .. original:match("%]%((.*)%)$")
+              replacements[#replacements + 1] = {
+                row = row + first_row + 1,
+                first = first_col + (first_row == 0 and col or 0),
+                last = last_col + (last_row == 0 and col or 0),
+                text = "[" .. vim.treesitter.get_node_text(label, text) .. "][" .. name .. "]",
+              }
+            end
+            return
+          end
+          for nested in child:iter_children() do
+            links(nested)
+          end
+        end
+        links(inline:parse()[1]:root())
+      end
+      return
+    end
+    for child in node:iter_children() do
+      visit(child)
+    end
+  end
+  visit(parser:parse()[1]:root())
+  for i = #replacements, 1, -1 do
+    local edit = replacements[i]
+    local line = lines[edit.row]
+    lines[edit.row] = line:sub(1, edit.first) .. edit.text .. line:sub(edit.last + 1)
+  end
+  local result = lines
+  if #references > 0 then
+    result[#result + 1] = ""
+    vim.list_extend(result, references)
+  end
+  return result
+end
+
 local function navigation(buf, hidden)
   if not next(hidden) then
     return
@@ -64,16 +169,27 @@ local function highlights(c)
   end
 end
 
-local function render(buf, win, markdown, opts)
+local function render(buf, win, markdown, opts, styles)
   require("lsp-tools.window").apply(win, {
+    linebreak = true,
+    breakindent = true,
+    breakindentopt = "list:-1",
     conceallevel = 2,
     concealcursor = "nvic",
     winhighlight = "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder",
   })
   if markdown then
     vim.bo[buf].filetype = "markdown"
+    vim.bo[buf].formatlistpat = [[^\s*\%([-+*]\|\d\+[.)]\)\s\+]]
     if not pcall(vim.treesitter.start, buf, "markdown") then
       vim.bo[buf].syntax = "markdown"
+    end
+    for _, style in ipairs(styles) do
+      api.nvim_buf_set_extmark(buf, ns, style.row, style.first + 1, {
+        end_col = style.last + 1,
+        hl_group = style.group,
+        priority = 110,
+      })
     end
     -- Hide entire fence rows even with older/missing Tree-sitter conceal queries.
     -- Keep the original Markdown and language annotations for highlighting/yanking.
@@ -93,6 +209,10 @@ local function render(buf, win, markdown, opts)
           api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { conceal_lines = "" })
         end
       elseif not fence then
+        if line:match("^%s*%[lsp%-hover%-x*%d+%]:") then
+          hidden[row] = true
+          api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { conceal_lines = "" })
+        end
         local heading = line:match("^%s*#+%s+")
         if heading then
           api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { end_col = #heading, conceal = "" })
@@ -156,8 +276,12 @@ function M.setup(opts)
       styled.title, styled.title_pos = nil, nil
     end
     local markdown = syntax == "markdown"
+    local display, styles = contents, {}
+    if markdown then
+      display, styles = require("lsp-tools.hover.inline").layout(paragraphs(contents))
+    end
     local padded = { " " }
-    for _, line in ipairs(contents) do
+    for _, line in ipairs(display) do
       padded[#padded + 1] = " " .. line:gsub("\r$", "") .. " "
     end
     padded[#padded + 1] = " "
@@ -166,7 +290,8 @@ function M.setup(opts)
     local buf, win = state.original(padded, markdown and "plaintext" or syntax, styled)
     if not vim.b[buf].lsp_tools_hover_float then
       vim.b[buf].lsp_tools_hover_float = true
-      render(buf, win, markdown, styled)
+      vim.b[buf].lsp_tools_hover_source = contents
+      render(buf, win, markdown, styled, styles)
       if opts.on_render then
         local ok, err =
           pcall(opts.on_render, { buf = buf, win = win, contents = contents, syntax = syntax })
