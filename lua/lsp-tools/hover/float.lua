@@ -170,6 +170,35 @@ local function highlights(c)
   end
 end
 
+local function conceal_fences(buf, lines)
+  local ok, markdown = pcall(require, "base_tools.markdown")
+  if ok then
+    return markdown.conceal_fences(buf, ns)
+  end
+
+  local fence
+  local hidden, fenced = {}, {}
+  for row, line in ipairs(lines) do
+    local marker, rest = line:match("^%s*([`~]+)(.*)$")
+    if marker and #marker >= 3 and (marker:match("^`+$") or marker:match("^~+$")) then
+      local opening = not fence and not (marker:sub(1, 1) == "`" and rest:find("`", 1, true))
+      local closing = fence
+        and marker:sub(1, 1) == fence:sub(1, 1)
+        and #marker >= #fence
+        and rest:match("^%s*$")
+      if opening or closing then
+        fence = opening and marker or nil
+        hidden[row] = true
+        api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { conceal_lines = "" })
+      end
+    end
+    if fence or hidden[row] then
+      fenced[row] = true
+    end
+  end
+  return hidden, fenced
+end
+
 local function render(buf, win, markdown, opts, styles)
   require("lsp-tools.window").apply(win, {
     linebreak = true,
@@ -192,24 +221,10 @@ local function render(buf, win, markdown, opts, styles)
         priority = 110,
       })
     end
-    -- Hide entire fence rows even with older/missing Tree-sitter conceal queries.
-    -- Keep the original Markdown and language annotations for highlighting/yanking.
-    local fence
-    local hidden = {}
-    for row, line in ipairs(api.nvim_buf_get_lines(buf, 0, -1, false)) do
-      local marker, rest = line:match("^%s*([`~]+)(.*)$")
-      if marker and #marker >= 3 and (marker:match("^`+$") or marker:match("^~+$")) then
-        local opening = not fence and not (marker:sub(1, 1) == "`" and rest:find("`", 1, true))
-        local closing = fence
-          and marker:sub(1, 1) == fence:sub(1, 1)
-          and #marker >= #fence
-          and rest:match("^%s*$")
-        if opening or closing then
-          fence = opening and marker or nil
-          hidden[row] = true
-          api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { conceal_lines = "" })
-        end
-      elseif not fence then
+    local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+    local hidden, fenced = conceal_fences(buf, lines)
+    for row, line in ipairs(lines) do
+      if not fenced[row] then
         if line:match("^%s*%[lsp%-hover%-x*%d+%]:") then
           hidden[row] = true
           api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { conceal_lines = "" })
