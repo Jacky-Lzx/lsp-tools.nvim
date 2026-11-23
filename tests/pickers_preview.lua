@@ -63,9 +63,9 @@ local function preview(p, row, text, context)
   check(top <= row and bottom >= row and top > 1, "preview scrolls to the selected symbol")
   check(api.nvim_get_current_win() == p.input_win, "preview preserves input focus")
 end
-local function open(kind, result)
+local function open(kind, result, opts)
   local before = #calls
-  local p = tools["lsp_" .. kind]()
+  local p = tools["lsp_" .. kind](opts)
   wait(function()
     return #calls > before
   end, kind .. " sends request")
@@ -116,7 +116,27 @@ wait(function()
     :find("Confirm to resolve", 1, true) ~= nil
 end, "URI-only workspace symbols explain pending location resolution")
 p:close()
+
+p = open("references", {
+  { uri = vim.uri_from_bufnr(source), range = range(120) },
+  { uri = vim.uri_from_fname(disk), range = range(150) },
+}, { picker = { layout = { input_position = "bottom" } } })
+for _ = 1, 2 do
+  local item = p:current()
+  local filename = vim.fn.fnamemodify(item.file, ":t")
+  local row = item.pos[1]
+  local contents = item.file == disk and disk_lines or lines
+  preview(p, row, contents[row], contents[row - 1])
+  local divider = api.nvim_buf_get_lines(p.separator_buf, 0, 1, false)[1]
+  check(
+    vim.startswith(divider, "├─ " .. filename .. " "),
+    "preview divider shows the filename on the left"
+  )
+  check(divider:find(" %S+ %d+%%"), "the preview divider still shows scroll progress")
+  p:move(1)
+end
+p:close()
 vim.fn.delete(disk)
 vim.lsp.get_clients = original_clients
-print(("symbol source preview: %d assertions passed"):format(count))
+print(("LSP source preview: %d assertions passed"):format(count))
 vim.cmd("qa!")

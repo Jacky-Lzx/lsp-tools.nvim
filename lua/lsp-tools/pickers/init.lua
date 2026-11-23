@@ -344,7 +344,8 @@ function M.open(kind, opts)
     return false
   end
   M.disable()
-  local spec = vim.tbl_deep_extend("force", {}, opts.picker, {
+  local defaults = kind == "references" and { preview = { title = true } } or {}
+  local spec = vim.tbl_deep_extend("force", defaults, opts.picker, {
     prompt = definition and definition[1]
       or "Diagnostics · " .. (opts.scope or "all") .. " (received)",
     history_key = "lsp-tools:" .. kind,
