@@ -3,6 +3,7 @@ local api = vim.api
 local ns = api.nvim_create_namespace("lsp-tools.hover.scroll")
 local M = {}
 local views = {}
+local attached = setmetatable({}, { __mode = "v" })
 local pending = false
 
 local function hide(view)
@@ -95,7 +96,35 @@ local function update(win, view)
   end
 end
 
+local function attach_shared(win)
+  local ok, preview = pcall(require, "base_tools.preview")
+  if not ok or not preview.attach then
+    return false
+  end
+  local view = attached[win]
+  if not view or not view:valid() then
+    local label = require("base_tools.label")
+    attached[win] = preview.attach(win, {
+      scrollbar = {
+        track_highlight = "LspToolsHoverBorder",
+        thumb_highlight = "LspToolsHoverScrollThumb",
+      },
+      border_labels = {
+        bottom = {
+          right = label.scroll_percent({ arrows = true, highlight = "LspToolsHoverBorder" }),
+        },
+      },
+    })
+  else
+    view:refresh()
+  end
+  return true
+end
+
 function M.attach(win)
+  if not views[win] and attach_shared(win) then
+    return
+  end
   views[win] = views[win] or {}
   update(win, views[win])
   api.nvim_set_decoration_provider(ns, {
@@ -115,6 +144,10 @@ function M.attach(win)
 end
 
 function M.close()
+  for _, view in pairs(attached) do
+    view:detach()
+  end
+  attached = setmetatable({}, { __mode = "v" })
   api.nvim_set_decoration_provider(ns, {})
   for win, view in pairs(views) do
     hide(view)

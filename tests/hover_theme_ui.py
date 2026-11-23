@@ -31,6 +31,7 @@ try:
     ui.request("nvim_ui_attach", [100, 34, {"rgb": True, "ext_linegrid": True}])
     lua("""
       vim.opt.rtp:prepend(vim.env.THEME_TOOLS_DIR);vim.opt.rtp:append(vim.env.LSP_TOOLS_ROOT)
+      if vim.env.BASE_TOOLS_PATH then vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH) end
       t=require('theme_tools');opts={persist=false,catppuccin=false,dracula=false,icons={default='none'},
         default='theme-tools-dracula',themes={'theme-tools-dracula'}}
       t.setup(opts)

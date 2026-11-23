@@ -1,3 +1,6 @@
+if vim.env.BASE_TOOLS_PATH then
+  vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH)
+end
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local tools = require("lsp-tools")
 local api = vim.api
@@ -251,6 +254,26 @@ check(
   api.nvim_win_get_width(win) <= 28 and api.nvim_win_get_height(win) <= 8,
   "long documentation fits a small terminal and remains scrollable"
 )
+local shared, preview = pcall(require, "base_tools.preview")
+if shared and preview.attach then
+  local function bars()
+    return vim.tbl_filter(function(id)
+      return api.nvim_win_get_config(id).win == win
+    end, api.nvim_list_wins())
+  end
+  check(#bars() == 1, "native hover uses the shared scrollbar")
+  local footer = api.nvim_win_get_config(win).footer
+  check(vim.inspect(footer):find("↓ 0%", 1, true), "shared footer retains direction arrows")
+  require("lsp-tools.hover.scroll").close()
+  check(
+    api.nvim_win_is_valid(win) and api.nvim_buf_is_valid(buf),
+    "detaching leaves the native hover open"
+  )
+  check(
+    #bars() == 0 and not api.nvim_win_get_config(win).footer,
+    "detaching releases the shared scrollbar and footer"
+  )
+end
 api.nvim_win_close(win, true)
 vim.o.columns, vim.o.lines = 100, 35
 assert(not pcall(tools.setup, { hover = { float = { on_render = true } } }))

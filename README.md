@@ -14,7 +14,7 @@ Native LSP workflows with previews, persistent results and inspection.
 
 ## Requirements
 
-Neovim **0.12+**. Install your language servers separately. Preview workflows use selection-tools.nvim and git-tools.nvim. nvim-lspconfig optionally supplies server definitions.
+Neovim **0.12+**. Install your language servers separately. Preview workflows use selection-tools.nvim and git-tools.nvim. nvim-lspconfig optionally supplies server definitions. Native hover uses shared scrolling when base-tools.nvim with `preview.attach()` is available on the runtime path.
 
 ## Installation
 
@@ -28,6 +28,7 @@ With lazy.nvim:
     "neovim/nvim-lspconfig",
     "Jacky-Lzx/selection-tools.nvim",
     "Jacky-Lzx/git-tools.nvim",
+    "Jacky-Lzx/base-tools.nvim",
   },
   opts = {
     servers = { lua_ls = true },
