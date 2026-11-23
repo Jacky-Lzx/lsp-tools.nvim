@@ -29,6 +29,7 @@ local function run()
         "body",
         "\\subsection{Beta}",
         "\\label{sec:beta}",
+        "\\paragraph{Paragraph detail}",
         "\\section{Gamma}",
         "tail",
         "\\end{document}",
@@ -40,6 +41,7 @@ local function run()
       "  end",
       "  return beta()",
       "end",
+      "local implementation_value = 42",
       "return alpha()",
     }
   api.nvim_buf_set_lines(buf, 0, -1, false, lines)
@@ -76,9 +78,10 @@ local function run()
   end
   local title, child = tex and "Alpha" or "alpha", tex and "Beta" or "beta"
   wait(function()
-    return text():find(title) and text():find(child)
-  end, "real LSP returns nested symbols")
+    return text():find(title)
+  end, "real LSP returns the main symbol")
   assert(api.nvim_get_current_win() == source, "initial focus preserved")
+  assert(vim.wo[win].winbar:find("Compact"), "auto opens the compact view")
   local function check_gutter()
     assert(vim.wo[win].statuscolumn == "", "outline clears inherited statuscolumn")
     assert(vim.wo[source].statuscolumn == source_statuscolumn, "source retains statuscolumn")
@@ -92,19 +95,6 @@ local function run()
   end
   check_gutter()
   assert(not vim.wo[win].winbar:find("Invalid"), "successful response has no error status")
-  local child_row
-  for row, line in ipairs(api.nvim_buf_get_lines(out, 0, -1, false)) do
-    if line:find(child) then
-      child_row = row
-      assert(line:find("^  "), "child is indented")
-    end
-  end
-  if tex then
-    assert(
-      not text():find("mycmd") and not text():find("sec:beta"),
-      "section mode excludes definitions and labels"
-    )
-  end
   local function key(value)
     if value:match("^%a$") then
       value = "<LocalLeader>" .. value
@@ -115,6 +105,32 @@ local function run()
       api.nvim_feedkeys(vim.keycode(value), "xt", false)
     end
   end
+  if tex then
+    assert(
+      not text():find("mycmd")
+        and not text():find("sec:beta")
+        and not text():find("Paragraph detail"),
+      "compact article shows headings through subsubsection"
+    )
+  else
+    assert(
+      not text():find(child) and not text():find("implementation_value"),
+      "compact hides local symbols"
+    )
+    api.nvim_set_current_win(win)
+    key("m")
+    wait(function()
+      return text():find(child) and text():find("implementation_value")
+    end, "all mode restores nested functions and variables")
+  end
+  local child_row
+  for row, line in ipairs(api.nvim_buf_get_lines(out, 0, -1, false)) do
+    if line:find(child) then
+      child_row = row
+      assert(line:find("^  "), "child is indented")
+    end
+  end
+  assert(child_row, "real LSP returns nested symbols")
   api.nvim_set_current_win(win)
   api.nvim_win_set_cursor(win, { child_row, 0 })
   key("<CR>")
@@ -145,11 +161,11 @@ local function run()
     key("m")
     wait(function()
       return not text():find("mycmd")
-    end, "switch back to sections")
+    end, "switch back to compact headings")
   end
   api.nvim_set_current_win(source)
   local changed = vim.deepcopy(lines)
-  local edit_row = tex and 8 or 2
+  local edit_row = tex and 9 or 2
   changed[edit_row] = tex and "\\section{Updated}" or "  local function updated()"
   api.nvim_buf_set_lines(buf, 0, -1, false, changed)
   api.nvim_exec_autocmds("TextChanged", { buffer = buf })
@@ -159,6 +175,12 @@ local function run()
   check_gutter()
   local cursor = api.nvim_win_get_cursor(source)
   api.nvim_set_current_win(win)
+  if not tex then
+    key("m")
+    wait(function()
+      return vim.wo[win].winbar:find("Compact") and not text():find("updated")
+    end, "switch back to compact code symbols")
+  end
   key("q")
   wait(function()
     return not api.nvim_win_is_valid(win)

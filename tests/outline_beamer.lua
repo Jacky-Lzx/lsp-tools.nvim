@@ -1,5 +1,6 @@
 local function run()
   vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
+  vim.g.maplocalleader = " "
   local api = vim.api
   local tui = vim.env.LSP_TOOLS_TUI == "1"
   local function wait(test, message)
@@ -73,20 +74,32 @@ local function run()
   local function text()
     return table.concat(lines(), "\n")
   end
+  local function key(value)
+    if tui then
+      api.nvim_input(vim.keycode(value))
+    else
+      api.nvim_feedkeys(vim.keycode(value), "xt", false)
+    end
+  end
   wait(function()
-    return text():find("Our method", 1, true) ~= nil
+    return text():find("Comparison with the Existing Methods", 1, true) ~= nil
   end, "real TeXquill provides Beamer structure")
-  assert(vim.wo[win].winbar:find("Structure"), "TeX defaults to structure mode")
+  assert(vim.wo[win].winbar:find("Compact"), "TeX defaults to compact mode")
   for _, name in ipairs({
     "Progress",
     "Test",
     "Comparison with the Existing Methods",
     "Baseline Methods",
     "References",
-    "itemize",
   }) do
     assert(text():find(name, 1, true), "Missing scope: " .. name)
   end
+  assert(not text():find("itemize") and not text():find("Our method"), "compact hides list content")
+  api.nvim_set_current_win(win)
+  key("<Space>m")
+  wait(function()
+    return vim.wo[win].winbar:find("All") and text():find("Our method", 1, true)
+  end, "Space m opens all symbols and restores lists")
   local leaf = "uses an easy-to-implement function as the bias"
   local row, indent
   for index, line in ipairs(lines()) do
@@ -103,13 +116,6 @@ local function run()
   end
   api.nvim_set_current_win(win)
   api.nvim_win_set_cursor(win, { row, 0 })
-  local function key(value)
-    if tui then
-      api.nvim_input(value)
-    else
-      api.nvim_feedkeys(vim.keycode(value), "xt", false)
-    end
-  end
   key("<CR>")
   wait(function()
     return api.nvim_get_current_win() == source
@@ -126,17 +132,16 @@ local function run()
   local marks = api.nvim_buf_get_extmarks(out, ns, 0, -1, {})
   assert(#marks == 1 and marks[1][2] == row - 1, "current item is highlighted")
   api.nvim_set_current_win(win)
-  api.nvim_win_set_cursor(win, { 2, 0 })
-  key("m")
+  key("<Space>m")
   wait(function()
-    return vim.wo[win].winbar:find("All") ~= nil
-  end, "m opens all symbols")
-  key("m")
-  wait(function()
-    return vim.wo[win].winbar:find("Structure") ~= nil
-  end, "m restores structure")
-  assert(text():find(leaf, 1, true), "structure remains complete after mode switching")
-  key("q")
+    return vim.wo[win].winbar:find("Compact") and not text():find(leaf, 1, true)
+  end, "Space m restores the compact view")
+  marks = api.nvim_buf_get_extmarks(out, ns, 0, -1, {})
+  assert(
+    #marks == 1 and lines()[marks[1][2] + 1]:find("Comparison with the Existing Methods", 1, true),
+    "compact highlights the frame enclosing the current item"
+  )
+  key("<Space>q")
   wait(function()
     return not api.nvim_win_is_valid(win)
   end, "q closes the outline")
@@ -152,12 +157,15 @@ local function run()
     breadcrumbs = false,
   })
   client:stop(true)
-  io.stdout:write(
-    ("outline Beamer %s: frames, nested lists/items, breadcrumbs, source jumps and mode switching passed (%s)\n"):format(
-      tui and "TUI" or "headless",
-      path
-    )
+  local result = ("outline Beamer %s: frames, nested lists/items, breadcrumbs, source jumps and mode switching passed (%s)"):format(
+    tui and "TUI" or "headless",
+    path
   )
+  if tui then
+    vim.fn.writefile({ result }, directory .. "/result")
+  else
+    io.stdout:write(result .. "\n")
+  end
   vim.cmd("qa!")
 end
 if vim.env.LSP_TOOLS_TUI == "1" then

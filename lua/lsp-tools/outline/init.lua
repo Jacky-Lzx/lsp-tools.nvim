@@ -19,6 +19,22 @@ local defaults = {
   icons = require("lsp-tools.symbols.icons"),
 }
 local config = vim.deepcopy(defaults)
+local mode_labels =
+  { compact = "Compact", sections = "Sections", structure = "Structure", all = "All" }
+local unfiltered_filetypes = {
+  asciidoc = true,
+  bib = true,
+  json = true,
+  jsonc = true,
+  markdown = true,
+  org = true,
+  pagebraid = true,
+  rst = true,
+  toml = true,
+  typst = true,
+  xml = true,
+  yaml = true,
+}
 local sessions = {}
 local group, watch
 local enabled = false
@@ -78,8 +94,12 @@ local function fresh(s)
   local tick, uri = snapshot(s.buf)
   return s.doc.tick == tick and s.doc.uri == uri
 end
-local function filter(s)
-  return s.doc and s.doc.mode ~= "all" and s.doc.mode or false
+local function initial_mode(buf)
+  if config.mode ~= "auto" then
+    return config.mode
+  end
+  local filetype = buf and vim.bo[buf].filetype:match("^[^.]+")
+  return unfiltered_filetypes[filetype] and "all" or "compact"
 end
 local function clean(value)
   return tostring(value):gsub("[%c]", " ")
@@ -105,7 +125,12 @@ update_current = function(s)
   if not fresh(s) or not valid(s.source) or api.nvim_win_get_buf(s.source) ~= s.buf then
     return
   end
-  local node = model.current(s.doc.roots, api.nvim_win_get_cursor(s.source), filter(s))
+  local node = model.current(
+    s.doc.roots,
+    api.nvim_win_get_cursor(s.source),
+    s.doc.mode,
+    vim.bo[s.buf].filetype
+  )
   while node do
     for row, entry in ipairs(s.rows or {}) do
       if entry.node.key == node.key then
@@ -132,7 +157,8 @@ render = function(s)
     local entry = s.rows[api.nvim_win_get_cursor(s.win)[1]]
     selected = entry and entry.node.key
   end
-  s.rows = s.doc and model.rows(s.doc.roots, s.doc.folds, filter(s)) or {}
+  local mode = s.doc and s.doc.mode or initial_mode(s.buf)
+  s.rows = s.doc and model.rows(s.doc.roots, s.doc.folds, mode, vim.bo[s.buf].filetype) or {}
   local lines, marks = {}, {}
   for _, entry in ipairs(s.rows) do
     local node = entry.node
@@ -149,11 +175,18 @@ render = function(s)
         or "  "
       )
     local text = prefix .. (glyph ~= "" and (glyph .. " ") or "") .. clean(node.name)
-    lines[#lines + 1] = text .. (node.detail ~= "" and "  " .. clean(node.detail) or "")
+    local detail = mode ~= "compact" and node.detail ~= "" and "  " .. clean(node.detail) or ""
+    lines[#lines + 1] = text .. detail
     marks[#marks + 1] = { #prefix, #text, hl }
   end
   if #lines == 0 then
-    lines = { s.status or (filter(s) and "No structure (m: all symbols)" or "No symbols") }
+    local message = "No symbols"
+    if s.doc and #s.doc.roots > 0 and mode ~= "all" then
+      local key = (s.bindings.actions.mode or {})[1]
+      message = key and "No matches · " .. require("lsp-tools.keymaps").label(key) .. " for all"
+        or "No matches"
+    end
+    lines = { s.status or message }
   end
   vim.bo[s.out].modifiable = true
   api.nvim_buf_set_lines(s.out, 0, -1, false, lines)
@@ -178,7 +211,7 @@ render = function(s)
   local name = s.buf and vim.fn.fnamemodify(api.nvim_buf_get_name(s.buf), ":t") or ""
   vim.wo[s.win].winbar = (" Outline · %s · %s%s"):format(
     clean(name):gsub("%%", "%%%%"),
-    s.doc and ({ sections = "Sections", structure = "Structure", all = "All" })[s.doc.mode] or "All",
+    mode_labels[mode],
     s.status and " · " .. clean(s.status):gsub("%%", "%%%%") or ""
   )
   update_current(s)
@@ -251,10 +284,6 @@ refresh = function(s)
       s.status = "Symbols: " .. clean(err.message or err)
     else
       local old = s.doc or s.docs[buf]
-      local mode = old and old.mode or config.mode
-      if mode == "auto" then
-        mode = vim.bo[buf].filetype == "tex" and "structure" or "all"
-      end
       local ok, roots = pcall(model.normalize, result or {}, lines, client.offset_encoding, uri)
       s.doc = {
         roots = ok and roots or {},
@@ -262,7 +291,7 @@ refresh = function(s)
         uri = uri,
         client_id = client.id,
         folds = old and old.folds or {},
-        mode = mode,
+        mode = old and old.mode or initial_mode(buf),
       }
       s.docs[buf] = s.doc
       s.status = nil
@@ -541,13 +570,14 @@ function M.open(opts)
   end, "Refresh symbols")
   map("m", function()
     if s.doc then
-      local filtered = config.mode == "sections" and "sections"
-        or vim.bo[s.buf].filetype == "tex" and "structure"
-        or "sections"
+      local filtered = initial_mode(s.buf)
+      if filtered == "all" then
+        filtered = vim.bo[s.buf].filetype == "tex" and "structure" or "sections"
+      end
       s.doc.mode = s.doc.mode == "all" and filtered or "all"
       render(s)
     end
-  end, "Toggle structure/all symbols")
+  end, "Toggle filtered view / all symbols")
   map("q", function()
     close(s)
   end, "Close outline")

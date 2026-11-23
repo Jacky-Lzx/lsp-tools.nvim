@@ -1161,14 +1161,20 @@ status; there is no Tree-sitter fallback in this version.
     })
 <
 
-`auto` initially shows document structure for `tex` buffers and all symbols
-for other file types. `structure` includes headings, Beamer frames and blocks,
+`auto` opens a compact outline with symbol icons and names. In `tex` buffers,
+it shows headings through `\subsubsection` and Beamer frames. In code it shows
+modules, types, functions, and methods. Symbols nested inside a function,
+method, or constructor are omitted when the server supplies their hierarchy.
+Press `<LocalLeader>m` to see all symbols and their details, and press it again
+to return to the compact outline. Markdown, Typst, JSON, YAML, TOML, and
+similar document and data file types open in `all` mode.
+
+`structure` opens a LaTeX outline with headings, Beamer frames and blocks,
 lists, individual list items, columns, figures, tables, and theorem/proof
 environments when supplied by the server. TeXquill reports frame titles from
 either `\begin{frame}{Title}` or `\frametitle{Title}` and nests list-item
-previews under their environments. For example, a Beamer outline can show
-`Progress → Comparison with the Existing Methods → itemize → Our method`.
-Selection jumps to the frame title or the item's `\item` command.
+previews under their environments. With an item selected, `<CR>` jumps to its
+`\item` command.
 
 Set `mode = "sections"` to keep a headings-only view. This recognizes LaTeX
 heading commands in the server's `detail` field, with Namespace symbols as a
@@ -1179,11 +1185,9 @@ detail names the environment, Array symbols for
 support; changing outline modes cannot add symbols absent from an older
 server's response.
 
-Press `<LocalLeader>m` to include labels, citations, macros, and other server
-symbols, then press it again to return to structure (`sections` when
-explicitly configured). Filtered-out parents do not hide matching descendants.
-The client preserves the server's hierarchy and never parses LaTeX source
-itself.
+`all` opens with all server symbols and their details. Its alternate view is
+`structure` for `tex` and `sections` for other file types. When a filter hides
+a parent, matching descendants appear under the nearest visible ancestor.
 
 All standard LSP symbol kinds have built-in icons. Icons and symbol names use
 the kind's semantic highlight group from the active colorscheme; fold markers
@@ -1209,8 +1213,7 @@ Inside the sidebar:
   `<LocalLeader>h`, `zc` — Collapse, or move to the visible parent
   `<LocalLeader>l`, `zo` — Expand, or move to the first child
   `zM`, `zR` — Collapse / expand all
-  `<LocalLeader>m` — Toggle structure / all symbols (sections when explicitly
-      configured)
+  `<LocalLeader>m` — Toggle the filtered view and all symbols
   `<LocalLeader>r` — Refresh from the language server
   `<LocalLeader>q`, `Esc` — Close and return to the source
 

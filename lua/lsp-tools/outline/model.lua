@@ -1,4 +1,5 @@
 local M = {}
+local kind = vim.lsp.protocol.SymbolKind
 local headings = {
   part = true,
   chapter = true,
@@ -79,9 +80,12 @@ function M.normalize(symbols, lines, encoding, uri)
   return walk(symbols)
 end
 
-function M.section(node)
+function M.section(node, compact)
   local detail = node.detail:gsub("^\\", ""):gsub("%*$", "")
-  return headings[detail] or node.kind == 3 and detail == ""
+  if compact and (detail == "paragraph" or detail == "subparagraph") then
+    return false
+  end
+  return headings[detail] or node.kind == kind.Namespace and detail == ""
 end
 
 local environments = {
@@ -109,23 +113,59 @@ function M.structure(node)
     or node.kind == 22 and node.detail == "item"
 end
 
-local function visible(node, filter)
-  if filter == "structure" then
+local callables = {
+  [kind.Function] = true,
+  [kind.Method] = true,
+  [kind.Constructor] = true,
+}
+
+local code_containers = {
+  [kind.Module] = true,
+  [kind.Namespace] = true,
+  [kind.Package] = true,
+  [kind.Class] = true,
+  [kind.Enum] = true,
+  [kind.Interface] = true,
+  [kind.Struct] = true,
+}
+
+local function compact_code(node)
+  if not (callables[node.kind] or code_containers[node.kind]) then
+    return false
+  end
+  local parent = node.parent
+  while parent do
+    if callables[parent.kind] then
+      return false
+    end
+    parent = parent.parent
+  end
+  return true
+end
+
+local function visible(node, mode, filetype)
+  if mode == "compact" then
+    if filetype == "tex" then
+      return M.section(node, true) or node.kind == kind.Object and node.detail == "frame"
+    end
+    return compact_code(node)
+  end
+  if mode == "structure" then
     return M.structure(node)
   end
-  return not filter or filter == "all" or M.section(node)
+  return not mode or mode == "all" or M.section(node)
 end
 
 ---Filtering promotes matching descendants rather than discarding whole subtrees.
-function M.rows(roots, folds, filter)
+function M.rows(roots, folds, mode, filetype)
   local rows = {}
   local function walk(nodes, depth, visible_parent)
     for _, node in ipairs(nodes) do
-      if visible(node, filter) then
+      if visible(node, mode, filetype) then
         local children = false
         local function has_child(items)
           for _, child in ipairs(items) do
-            if visible(child, filter) or has_child(child.children) then
+            if visible(child, mode, filetype) or has_child(child.children) then
               return true
             end
           end
@@ -146,12 +186,12 @@ function M.rows(roots, folds, filter)
   return rows
 end
 
-function M.current(roots, cursor, filter)
+function M.current(roots, cursor, mode, filetype)
   local found
   local function walk(nodes)
     for _, node in ipairs(nodes) do
       if not before(cursor, node.range[1]) and before(cursor, node.range[2]) then
-        if visible(node, filter) then
+        if visible(node, mode, filetype) then
           found = node
         end
         walk(node.children)

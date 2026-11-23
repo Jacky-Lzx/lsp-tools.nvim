@@ -2,6 +2,7 @@ vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local api = vim.api
 local model = require("lsp-tools.outline.model")
 local tools = require("lsp-tools")
+local kind = vim.lsp.protocol.SymbolKind
 local count = 0
 local function check(value, message)
   assert(value, message)
@@ -126,6 +127,34 @@ check(
   #model.rows(structural, { [structural_rows[2].node.key] = true }, "structure") == 2,
   "frame folding hides its list subtree"
 )
+local compact = model.rows(structural, {}, "compact", "tex")
+check(#compact == 2 and compact[2].node.name == "Slide", "compact TeX keeps headings and frames")
+check(not compact[2].children, "hidden list items do not give a frame a fold marker")
+check(
+  model.current(structural, { 5, 0 }, "compact", "tex").name == "Slide",
+  "compact TeX highlights the frame while the cursor is in a list"
+)
+check(
+  model.section({ detail = [[\subsubsection*]], kind = kind.Namespace }, true)
+    and not model.section({ detail = "paragraph", kind = kind.Namespace }, true),
+  "compact TeX stops at subsubsection"
+)
+local code = model.normalize({
+  {
+    name = "Reader",
+    kind = kind.Class,
+    range = range(0, 0, 4, 0),
+    children = {
+      { name = "field", kind = kind.Field, range = range(1, 0, 1, 3) },
+      { name = "read", kind = kind.Method, range = range(2, 0, 4, 0) },
+    },
+  },
+}, lines, "utf-16", uri)
+local code_rows = model.rows(code, {}, "compact", "python")
+check(
+  #code_rows == 2 and code_rows[2].node.name == "read" and code_rows[2].depth == 1,
+  "compact code keeps classes and methods without fields"
+)
 local calls, clients = {}, {}
 local c = { id = 1, name = "fixture", offset_encoding = "utf-16" }
 function c:request(method, params, callback)
@@ -179,8 +208,8 @@ check(calls[1].method == "textDocument/documentSymbol", "requests document symbo
 calls[1].callback(nil, symbols)
 flush()
 check(
-  api.nvim_buf_line_count(out) == 2 and vim.wo[outwin].winbar:find("Structure"),
-  "LaTeX defaults to document structure"
+  api.nvim_buf_line_count(out) == 2 and vim.wo[outwin].winbar:find("Compact"),
+  "LaTeX defaults to compact mode"
 )
 check(not vim.wo[outwin].winbar:find("Invalid"), "successful result has no error status")
 check(api.nvim_buf_get_lines(out, 0, 1, false)[1]:find("Chapter"), "renders names")
@@ -207,10 +236,8 @@ local function name_highlight(row, name, group)
     end
   end
 end
-check(
-  name_highlight(0, "Chapter", "Include"),
-  "chapter name receives Namespace color without coloring its detail"
-)
+check(name_highlight(0, "Chapter", "Include"), "chapter name receives Namespace color")
+check(not api.nvim_buf_get_lines(out, 0, 1, false)[1]:find("section"), "compact rows hide details")
 local function feed(keys)
   api.nvim_feedkeys(vim.keycode(keys), "xt", false)
   flush()
@@ -218,6 +245,7 @@ end
 api.nvim_set_current_win(outwin)
 feed("<LocalLeader>m")
 check(api.nvim_buf_line_count(out) == 3, "toggle all symbols")
+check(api.nvim_buf_get_lines(out, 0, 1, false)[1]:find("section"), "all-symbol rows show details")
 check(name_highlight(1, "macro", "Function"), "function names receive their own semantic color")
 feed("za")
 check(api.nvim_buf_line_count(out) == 1, "fold parent")
@@ -368,6 +396,24 @@ flush()
 check(
   api.nvim_buf_get_lines(api.nvim_win_get_buf(custom), 0, 1, false)[1]:find("§ custom", 1, true),
   "a user icon override replaces the default"
+)
+vim.cmd("enew!")
+api.nvim_buf_set_name(0, vim.fn.tempname() .. ".mdx")
+vim.bo.filetype = "markdown.mdx"
+api.nvim_buf_set_lines(0, 0, -1, false, { "# Title" })
+vim.api.nvim_exec_autocmds("BufEnter", { buffer = 0 })
+assert(
+  vim.wait(500, function()
+    return calls[#calls].params.textDocument.uri == vim.uri_from_bufnr(0)
+  end, 5),
+  "Markdown requested document symbols"
+)
+calls[#calls].callback(nil, { { name = "Title", kind = kind.String, range = range(0, 0, 0, 7) } })
+flush()
+check(
+  vim.wo[custom].winbar:find("All")
+    and api.nvim_buf_get_lines(api.nvim_win_get_buf(custom), 0, 1, false)[1]:find("Title"),
+  "Markdown keeps headings reported as strings in the default outline"
 )
 tools.setup({
   breadcrumbs = false,
