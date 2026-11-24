@@ -208,7 +208,10 @@ local function render(buf, win, markdown, opts, styles)
   })
   local preview
   if markdown then
-    vim.bo[buf].filetype = "markdown"
+    -- The float renders Markdown explicitly and needs no Markdown editing plugins.
+    api.nvim_win_call(win, function()
+      vim.cmd.setlocal({ args = { "filetype=markdown" }, mods = { noautocmd = true } })
+    end)
     vim.bo[buf].formatlistpat = [[^\s*\%([-+*]\|\d\+[.)]\)\s\+]]
     local target = require("lsp-tools.hover.scroll").attach(win)
     if target and target.set_format then

@@ -50,7 +50,16 @@ local function open(content, syntax, opts)
     vim.tbl_extend("force", { focus_id = "textDocument/hover" }, opts or {})
   )
 end
+local markdown_filetype_fired = false
+local filetype_probe = api.nvim_create_autocmd("FileType", {
+  pattern = "markdown",
+  callback = function()
+    markdown_filetype_fired = true
+  end,
+})
 local buf, win = open()
+api.nvim_del_autocmd(filetype_probe)
+check(not markdown_filetype_fired, "hover does not run Markdown editing autocommands")
 check(vim.bo[buf].filetype == "markdown", "legacy syntax disabled still produces Markdown")
 check(vim.treesitter.highlighter.active[buf], "Markdown Tree-sitter starts independently")
 check(
