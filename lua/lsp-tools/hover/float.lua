@@ -1,7 +1,9 @@
--- Decorate native hover previews without replacing their requests or focus lifecycle.
+-- Style native LSP documentation floats while retaining their request and focus lifecycle.
 local M = {}
 local api = vim.api
 local ns = api.nvim_create_namespace("lsp-tools.hover.float")
+local winhighlight =
+  "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder"
 local installed
 
 local function paragraphs(contents)
@@ -136,7 +138,7 @@ local function navigation(buf, hidden)
           end
         until not hidden[pos[1]] or vim.wo.conceallevel == 0
       end
-    end, { buffer = buf, silent = true, desc = "Move across visible hover lines" })
+    end, { buffer = buf, silent = true, desc = "Move across visible documentation lines" })
   end
 end
 
@@ -199,6 +201,32 @@ local function conceal_fences(buf, lines)
   return hidden, fenced
 end
 
+local function render_signature(buf, win, opts)
+  vim.wo[win].conceallevel = 2
+  vim.wo[win].concealcursor = "nvic"
+  -- Overload cycling replaces the text in the same buffer.
+  api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  local hidden = conceal_fences(buf, api.nvim_buf_get_lines(buf, 0, -1, false))
+  navigation(buf, hidden)
+  if math.min(opts.height or opts.max_height, opts.max_height) >= 3 then
+    local fences = vim.tbl_keys(hidden)
+    table.sort(fences)
+    local opening, closing = fences[1], fences[2]
+    if closing and closing > opening + 1 then
+      -- Anchor the padding to the visible signature so the native highlight keeps its offsets.
+      api.nvim_buf_set_extmark(buf, ns, opening, 0, {
+        virt_lines = { { { " " } } },
+        virt_lines_above = true,
+      })
+      api.nvim_buf_set_extmark(buf, ns, closing - 2, 0, { virt_lines = { { { " " } } } })
+    end
+  end
+  if not opts.height and next(hidden) then
+    local height = api.nvim_win_text_height(win, {}).all
+    api.nvim_win_set_height(win, math.max(1, math.min(height, opts.max_height)))
+  end
+end
+
 local function open_link()
   local row, col = unpack(api.nvim_win_get_cursor(0))
   local pos = { row - 1, col }
@@ -227,7 +255,7 @@ local function render(buf, win, markdown, opts, styles)
     linebreak = true,
     breakindent = true,
     breakindentopt = "list:-1",
-    winhighlight = "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder",
+    winhighlight = winhighlight,
   })
   local preview
   if markdown then
@@ -327,12 +355,14 @@ function M.setup(opts)
   opts = opts or {}
   local state = { enabled = true, original = vim.lsp.util.open_floating_preview }
   state.wrapper = function(contents, syntax, options)
-    if not state.enabled or not options or options.focus_id ~= "textDocument/hover" then
+    local method = options and options.focus_id
+    local signature = method == "textDocument/signatureHelp"
+    if not state.enabled or (method ~= "textDocument/hover" and not signature) then
       return state.original(contents, syntax, options)
     end
     local styled = vim.tbl_extend("force", {
       border = opts.border or "rounded",
-      title = { { " Documentation ", "LspToolsHoverTitle" } },
+      title = { { signature and " Signature Help " or " Documentation ", "LspToolsHoverTitle" } },
       title_pos = "left",
       max_width = opts.max_width or 80,
       max_height = opts.max_height or 20,
@@ -341,6 +371,25 @@ function M.setup(opts)
     styled.max_height = math.max(1, math.min(styled.max_height, vim.o.lines - 4))
     if styled.border == "none" or styled.border == "" then
       styled.title, styled.title_pos = nil, nil
+    end
+    if signature then
+      if
+        not options.border
+        and vim.o.winborder == ""
+        and type(options.title) == "string"
+        and contents[1] == "# " .. options.title
+      then
+        -- Neovim has placed the overload title inside the buffer already.
+        styled.title = nil
+      end
+      -- Neovim highlights the active parameter using coordinates in the original text.
+      local buf, win = state.original(contents, syntax, styled)
+      require("lsp-tools.window").set(win, { winhighlight = winhighlight, winblend = 0 })
+      if syntax == "markdown" then
+        render_signature(buf, win, styled)
+      end
+      require("lsp-tools.hover.scroll").attach(win)
+      return buf, win
     end
     local markdown = syntax == "markdown"
     local display, styles = contents, {}

@@ -285,8 +285,137 @@ for _, style in ipairs(styles) do
 end
 check(code_style == "a/b", "inline highlight offsets account for UTF-8 and removed delimiters")
 local other_buf, other_win = vim.lsp.util.open_floating_preview({ "signature" }, "text", {})
-check(not vim.b[other_buf].lsp_tools_hover_float, "signature help and unrelated previews untouched")
+check(
+  not vim.b[other_buf].lsp_tools_hover_float,
+  "unrelated previews retain their native rendering"
+)
 api.nvim_win_close(other_win, true)
+
+-- Exercise the native signature renderer, including its parameter offsets and overload mapping.
+local request_all, get_client = vim.lsp.buf_request_all, vim.lsp.get_client_by_id
+vim.lsp.get_client_by_id = function()
+  return { name = "signature-test", server_capabilities = {} }
+end
+vim.lsp.buf_request_all = function(_, method, _, callback)
+  assert(method == "textDocument/signatureHelp")
+  local signatures = {
+    {
+      label = "call(first)",
+      parameters = { { label = "first" } },
+      activeParameter = 0,
+      documentation = {
+        kind = "markdown",
+        value = "Details.\n\n```lua\nexample()\n```\n\nSee the manual.",
+      },
+    },
+    { label = "call(second)", parameters = { { label = "second" } }, activeParameter = 0 },
+  }
+  local source_buf = api.nvim_get_current_buf()
+  callback({ { result = { signatures = signatures } } }, {
+    bufnr = source_buf,
+    version = vim.lsp.util.buf_versions[source_buf],
+  })
+end
+local source_buf = api.nvim_get_current_buf()
+vim.bo[source_buf].filetype = "lua"
+local function signature_fence_count(target)
+  local lines = api.nvim_buf_get_lines(target, 0, -1, false)
+  local count = 0
+  for _, mark in ipairs(api.nvim_buf_get_extmarks(target, ns, 0, -1, { details = true })) do
+    if mark[4].conceal_lines ~= nil then
+      assert(lines[mark[2] + 1]:match("^```"), "only the original fence rows are concealed")
+      count = count + 1
+    end
+  end
+  return count
+end
+local function signature_padding(target)
+  local rows = {}
+  for _, mark in ipairs(api.nvim_buf_get_extmarks(target, ns, 0, -1, { details = true })) do
+    local details = mark[4]
+    if details.virt_lines then
+      rows[#rows + 1] = { mark[2], details.virt_lines_above == true }
+    end
+  end
+  return rows
+end
+local function check_parameter(target, expected)
+  local marks = api.nvim_buf_get_extmarks(target, -1, 0, -1, { details = true })
+  for _, mark in ipairs(marks) do
+    local details = mark[4]
+    if details.hl_group == "LspSignatureActiveParameter" then
+      local text =
+        api.nvim_buf_get_text(target, mark[2], mark[3], details.end_row, details.end_col, {})
+      check(text[1] == expected, "native signature highlights the active parameter")
+      return
+    end
+  end
+  error("native signature is missing its active parameter highlight")
+end
+vim.o.winborder = "single"
+vim.lsp.buf.signature_help({ max_height = 4 })
+win = vim.b[source_buf].lsp_floating_preview
+buf = api.nvim_win_get_buf(win)
+local signature_config = api.nvim_win_get_config(win)
+check(signature_config.border[1] == "╭", "signature uses the shared rounded border")
+check(
+  vim.wo[win].winhighlight:find("LspToolsHoverBorder", 1, true),
+  "signature uses the shared palette"
+)
+check(api.nvim_win_get_height(win) == 4, "signature honors caller-supplied size limits")
+check(vim.inspect(signature_config.footer):find("↓ 0%", 1, true), "overflowing signature scrolls")
+check(
+  vim.inspect(signature_config.title):find("(1/2)", 1, true),
+  "native overload title is retained"
+)
+check(not vim.b[buf].render_hook_calls, "hover render callback only runs for hover")
+check(signature_fence_count(buf) == 4, "signature and example fences are concealed")
+local expected_padding = { { 1, true }, { 1, false } }
+check(
+  vim.deep_equal(signature_padding(buf), expected_padding),
+  "padding surrounds only the signature"
+)
+check_parameter(buf, "first")
+vim.lsp.buf.signature_help({ max_height = 4 })
+check(api.nvim_get_current_win() == win, "repeat signature help focuses the existing float")
+check(vim.wo[win].concealcursor == "nvic", "fences stay concealed on the cursor row")
+api.nvim_win_set_cursor(win, { 2, 0 })
+vim.cmd.normal("j")
+check(api.nvim_win_get_cursor(win)[1] == 4, "navigation skips the closing signature fence")
+api.nvim_feedkeys(vim.keycode("<C-s>"), "mx", false)
+check(
+  vim.inspect(api.nvim_win_get_config(win).title):find("(2/2)", 1, true),
+  "cycle updates the native title"
+)
+check_parameter(buf, "second")
+check(signature_fence_count(buf) == 2, "cycling refreshes concealed rows for the next overload")
+check(
+  vim.deep_equal(signature_padding(buf), expected_padding),
+  "cycling refreshes the signature padding"
+)
+check(api.nvim_win_get_height(win) == 3, "a short signature fits its single row and padding")
+api.nvim_win_close(win, true)
+
+vim.lsp.buf.signature_help({ max_height = 1 })
+win = vim.b[source_buf].lsp_floating_preview
+buf = api.nvim_win_get_buf(win)
+check(
+  #signature_padding(buf) == 0 and api.nvim_win_get_height(win) == 1,
+  "tight floats prioritize the signature"
+)
+api.nvim_win_close(win, true)
+
+vim.o.winborder = ""
+vim.lsp.buf.signature_help()
+win = vim.b[source_buf].lsp_floating_preview
+buf = api.nvim_win_get_buf(win)
+check(not api.nvim_win_get_config(win).title, "native inline overload title is not duplicated")
+local heading = api.nvim_buf_get_lines(buf, 0, 1, false)[1]
+check(heading:find("(1/2)", 1, true), "native inline overload title stays in the buffer")
+check_parameter(buf, "first")
+api.nvim_win_close(win, true)
+vim.lsp.buf_request_all, vim.lsp.get_client_by_id = request_all, get_client
+
 vim.o.columns, vim.o.lines = 32, 12
 buf, win = open(vim.split(string.rep("long documentation line with wrapping\n", 40), "\n"))
 check(

@@ -493,15 +493,19 @@ background is borrowed. Code fences stay hidden even after `KK` focuses the
 float. Move the cursor onto link text and press `gx` to open its URL.
 Markdown and injected code highlighting start independently of legacy
 `:syntax` settings. `q` closes the focused float, and moving the source cursor
-dismisses it as usual. Signature help and other floating previews keep their
-existing rendering. Results from capable clients are labeled and sorted by
+dismisses it as usual. Results from capable clients are labeled and sorted by
 client ID; Unicode positions use each client's encoding. No Snacks dependency
 is needed.
 
-Inside the float, `j`/`k`, arrow keys, `Ctrl-N`/`Ctrl-P` and `gj`/`gk` skip
+Native `vim.lsp.buf.signature_help()` shares the hover float's border, theme
+colors, size limits and scrollbar. A blank display line above and below the
+signature adds spacing. Markdown fences stay hidden when focusing the float or
+cycling overloads with `<C-s>`. Neovim highlights the active parameter.
+
+Inside either float, `j`/`k`, arrow keys, `Ctrl-N`/`Ctrl-P` and `gj`/`gk` skip
 hidden fence rows. Counts and Visual selection count visible steps;
 screen-line motions also retain their behavior on wrapped text. These mappings
-are local to the hover buffer, and the original Markdown remains available for
+are local to the float buffer, and the original Markdown remains available for
 copying.
 
 Configure the native float separately from the pinned panel:
@@ -514,9 +518,10 @@ Configure the native float separately from the pinned panel:
     })
 <
 
-Use `hover = { float = false }` to keep the native float's original appearance
-while retaining pinned documentation. Options supplied directly to
-`vim.lsp.buf.hover(opts)` take precedence. No `K` mapping is installed.
+Use `hover = { float = false }` to use Neovim's styling for both floats while
+retaining pinned documentation. Options supplied directly to
+`vim.lsp.buf.hover(opts)` or `vim.lsp.buf.signature_help(opts)` take precedence.
+Neovim supplies the default `K` mapping.
 Markdown/code highlighting uses available Tree-sitter parsers; fence hiding
 also works without them. Other UI plugins that replace native hover rendering
 own their presentation.

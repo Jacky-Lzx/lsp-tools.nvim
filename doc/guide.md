@@ -211,9 +211,9 @@ require("lsp-tools").setup({
 
 Code actions, reference highlights/navigation, rename, outline, and breadcrumbs
 are enabled by default. The quick-start configuration also enables result lists
-and diagnostic details. Other tools are opt-in: styled native `K` and pinned hover documentation,
-call/type hierarchies, linked editing, semantic links, a code-action indicator,
-and LSP inspection.
+and diagnostic details. Other tools are opt-in, including styled native hover
+and signature help, pinned hover documentation, call/type hierarchies, linked
+editing, semantic links, a code-action indicator, and LSP inspection.
 
 selection-tools is needed for search pickers, code actions and rename; git-tools
 is needed for code-action and rename diff previews.
