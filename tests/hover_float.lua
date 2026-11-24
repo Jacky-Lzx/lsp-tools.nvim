@@ -132,14 +132,18 @@ end
 buf, win = open({ "~~~~rust", "```", "pub total: Moments", "~~~~" })
 vim.treesitter.start = start
 local ns = api.nvim_create_namespace("lsp-tools.hover.float")
-check(
-  #api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}) == 2,
-  "missing parser still conceals matching fences, preserving nested backticks"
-)
+local rules_ns = api.nvim_create_namespace("base-tools-markdown-rules")
+local fence_ns = api.nvim_create_namespace("base-tools-markdown-fences")
+local function marks()
+  return #api.nvim_buf_get_extmarks(buf, ns, 0, -1, {})
+    + #api.nvim_buf_get_extmarks(buf, fence_ns, 0, -1, {})
+    + #api.nvim_buf_get_extmarks(buf, rules_ns, 0, -1, {})
+end
+check(marks() == 2, "missing parser still conceals matching fences, preserving nested backticks")
 api.nvim_win_close(win, true)
 buf, win = open({ "literal **stars**", "```rust" }, "plaintext")
 check(
-  vim.bo[buf].filetype ~= "markdown" and #api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}) == 0,
+  vim.bo[buf].filetype ~= "markdown" and marks() == 0,
   "plaintext is never interpreted as Markdown"
 )
 api.nvim_win_close(win, true)
@@ -151,10 +155,7 @@ check(
 api.nvim_win_close(win, true)
 buf, win = open({ "# Type", "---", "```rust", "// # code", "```" }, nil, { border = "none" })
 check(api.nvim_win_get_config(win).title == nil, "borderless native calls do not inherit a title")
-check(
-  #api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}) == 4,
-  "headings and rules are rendered outside fenced code"
-)
+check(marks() == 4, "headings and rules are rendered outside fenced code")
 api.nvim_win_close(win, true)
 buf, win = open({
   "See [`BTreeMap`](https://example.com/a/very/long/documentation/path)'s documentation",

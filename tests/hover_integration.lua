@@ -127,19 +127,12 @@ local function run()
     assert(not rendered:find("```", 1, true), "focused hover keeps fences hidden")
     assert(not rendered:find("**Greeting", 1, true), "cursor-line Markdown stays hidden")
     local hidden = {}
-    for _, mark in
-      ipairs(
-        vim.api.nvim_buf_get_extmarks(
-          out,
-          vim.api.nvim_create_namespace("lsp-tools.hover.float"),
-          0,
-          -1,
-          { details = true }
-        )
-      )
-    do
-      if mark[4].conceal_lines ~= nil then
-        hidden[mark[2] + 1] = true
+    for _, name in ipairs({ "lsp-tools.hover.float", "base-tools-markdown-fences" }) do
+      local ns = vim.api.nvim_create_namespace(name)
+      for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(out, ns, 0, -1, { details = true })) do
+        if mark[4].conceal_lines ~= nil then
+          hidden[mark[2] + 1] = true
+        end
       end
     end
     assert(next(hidden), "real hover includes hidden fence rows")

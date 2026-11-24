@@ -104,7 +104,7 @@ local function attach_shared(win)
   local view = attached[win]
   if not view or not view:valid() then
     local label = require("base_tools.label")
-    attached[win] = preview.attach(win, {
+    view = preview.attach(win, {
       scrollbar = {
         track_highlight = "LspToolsHoverBorder",
         thumb_highlight = "LspToolsHoverScrollThumb",
@@ -115,15 +115,17 @@ local function attach_shared(win)
         },
       },
     })
+    attached[win] = view
   else
     view:refresh()
   end
-  return true
+  return view
 end
 
 function M.attach(win)
-  if not views[win] and attach_shared(win) then
-    return
+  local view = not views[win] and attach_shared(win)
+  if view then
+    return view
   end
   views[win] = views[win] or {}
   update(win, views[win])

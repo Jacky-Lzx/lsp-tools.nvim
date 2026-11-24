@@ -204,15 +204,25 @@ local function render(buf, win, markdown, opts, styles)
     linebreak = true,
     breakindent = true,
     breakindentopt = "list:-1",
-    conceallevel = 2,
-    concealcursor = "nvic",
     winhighlight = "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder",
   })
+  local preview
   if markdown then
     vim.bo[buf].filetype = "markdown"
     vim.bo[buf].formatlistpat = [[^\s*\%([-+*]\|\d\+[.)]\)\s\+]]
-    if not pcall(vim.treesitter.start, buf, "markdown") then
-      vim.bo[buf].syntax = "markdown"
+    local target = require("lsp-tools.hover.scroll").attach(win)
+    if target and target.set_format then
+      preview = target
+      preview:set_format("markdown", { rule_highlight = "LspToolsHoverBorder" })
+      if not vim.treesitter.highlighter.active[buf] then
+        vim.bo[buf].syntax = "markdown"
+      end
+    else
+      if not pcall(vim.treesitter.start, buf, "markdown") then
+        vim.bo[buf].syntax = "markdown"
+      end
+      vim.wo[win].conceallevel = 2
+      vim.wo[win].concealcursor = "nvic"
     end
     for _, style in ipairs(styles) do
       api.nvim_buf_set_extmark(buf, ns, style.row, style.first + 1, {
@@ -222,7 +232,12 @@ local function render(buf, win, markdown, opts, styles)
       })
     end
     local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
-    local hidden, fenced = conceal_fences(buf, lines)
+    local hidden, fenced
+    if preview then
+      hidden, fenced = preview:markdown_rows()
+    else
+      hidden, fenced = conceal_fences(buf, lines)
+    end
     for row, line in ipairs(lines) do
       if not fenced[row] then
         if line:match("^%s*%[lsp%-hover%-x*%d+%]:") then
@@ -232,7 +247,7 @@ local function render(buf, win, markdown, opts, styles)
         local heading = line:match("^%s*#+%s+")
         if heading then
           api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { end_col = #heading, conceal = "" })
-        elseif line:match("^%s*%-%-%-+%s*$") then
+        elseif not preview and line:match("^%s*%-%-%-+%s*$") then
           api.nvim_buf_set_extmark(buf, ns, row - 1, 0, {
             virt_text = {
               {
@@ -246,10 +261,17 @@ local function render(buf, win, markdown, opts, styles)
       end
     end
     navigation(buf, hidden)
+  else
+    vim.wo[win].conceallevel = 2
+    vim.wo[win].concealcursor = "nvic"
   end
   if not opts.height then
-    local height = api.nvim_win_text_height(win, {}).all
-    api.nvim_win_set_height(win, math.max(1, math.min(height, opts.max_height)))
+    if preview then
+      preview:fit_height({ max_height = opts.max_height })
+    else
+      local height = api.nvim_win_text_height(win, {}).all
+      api.nvim_win_set_height(win, math.max(1, math.min(height, opts.max_height)))
+    end
   end
 end
 
