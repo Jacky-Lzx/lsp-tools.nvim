@@ -501,6 +501,8 @@ Native `vim.lsp.buf.signature_help()` shares the hover float's border, theme
 colors, size limits and scrollbar. A blank display line above and below the
 signature adds spacing. Markdown fences stay hidden when focusing the float or
 cycling overloads with `<C-s>`. Neovim highlights the active parameter.
+Vim help excerpts in signature documentation use Vimdoc highlighting for help
+references and arguments, including Vimscript highlighting in help examples.
 
 Inside either float, `j`/`k`, arrow keys, `Ctrl-N`/`Ctrl-P` and `gj`/`gk` skip
 hidden fence rows. Counts and Visual selection count visible steps;

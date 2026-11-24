@@ -265,20 +265,20 @@ local request_all, get_client = vim.lsp.buf_request_all, vim.lsp.get_client_by_i
 vim.lsp.get_client_by_id = function()
   return { name = "signature-test", server_capabilities = {} }
 end
+local signatures = {
+  {
+    label = "call(first)",
+    parameters = { { label = "first" } },
+    activeParameter = 0,
+    documentation = {
+      kind = "markdown",
+      value = "Details.\n\n```lua\nexample()\n```\n\nSee the manual.",
+    },
+  },
+  { label = "call(second)", parameters = { { label = "second" } }, activeParameter = 0 },
+}
 vim.lsp.buf_request_all = function(_, method, _, callback)
   assert(method == "textDocument/signatureHelp")
-  local signatures = {
-    {
-      label = "call(first)",
-      parameters = { { label = "first" } },
-      activeParameter = 0,
-      documentation = {
-        kind = "markdown",
-        value = "Details.\n\n```lua\nexample()\n```\n\nSee the manual.",
-      },
-    },
-    { label = "call(second)", parameters = { { label = "second" } }, activeParameter = 0 },
-  }
   local source_buf = api.nvim_get_current_buf()
   callback({ { result = { signatures = signatures } } }, {
     bufnr = source_buf,
@@ -363,6 +363,49 @@ check(not api.nvim_win_get_config(win).title, "native inline overload title is n
 local heading = api.nvim_buf_get_lines(buf, 0, 1, false)[1]
 check(heading:find("(1/2)", 1, true), "native inline overload title stays in the buffer")
 check_parameter(buf, "first")
+api.nvim_win_close(win, true)
+
+signatures[1].documentation.value = table.concat({
+  " 中文 See |maparg()| and pass {mode}. Example: >vim",
+  "   let previous = maparg('K')",
+  " <Restore the mapping with {dict}. Example: >vim",
+  "   call mapset(previous)",
+  " <",
+}, "\n")
+signatures[2].documentation = {
+  kind = "markdown",
+  value = "A Markdown example.\n\n```text\n|literal|\n```\n\n|Name|Value|\n|---|---|\n|first|second|",
+}
+vim.lsp.buf.signature_help()
+win = vim.b[source_buf].lsp_floating_preview
+buf = api.nvim_win_get_buf(win)
+check(vim.treesitter.highlighter.active[buf], "signature starts Markdown highlighting independently of legacy syntax")
+local function captured_text(target, lang)
+  local captures = {}
+  for _, mark in ipairs(api.nvim_buf_get_extmarks(target, ns, 0, -1, { details = true })) do
+    local details = mark[4]
+    if details.hl_group and vim.endswith(details.hl_group, "." .. lang) then
+      local text = api.nvim_buf_get_text(target, mark[2], mark[3], details.end_row, details.end_col, {})
+      captures[table.concat(text, "\n")] = details
+    end
+  end
+  return captures
+end
+local help = captured_text(buf, "vimdoc")
+check(
+  help["maparg()"] and help["maparg()"].hl_group == "@markup.link.vimdoc",
+  "Vim help links use original byte columns"
+)
+check(help["|"] and help["|"].conceal == "", "Vim help link delimiters are concealed")
+check(help["{mode}"] and help["{dict}"], "help parameters between the examples stay in prose")
+local example = captured_text(buf, "vim")
+check(example.let and example.call, "both indented Vim help examples get Vimscript highlights")
+check_parameter(buf, "first")
+vim.lsp.buf.signature_help()
+api.nvim_feedkeys(vim.keycode("<C-s>"), "mx", false)
+check_parameter(buf, "second")
+check(not next(captured_text(buf, "vimdoc")), "Markdown tables and fenced examples keep Markdown highlighting")
+check(not next(captured_text(buf, "vim")), "cycling clears Vimscript highlights from the previous overload")
 api.nvim_win_close(win, true)
 vim.lsp.buf_request_all, vim.lsp.get_client_by_id = request_all, get_client
 

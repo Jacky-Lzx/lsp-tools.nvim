@@ -200,15 +200,27 @@ end
 local function render_signature(buf, win, opts)
   vim.wo[win].conceallevel = 2
   vim.wo[win].concealcursor = "nvic"
+  if not vim.treesitter.highlighter.active[buf] then
+    pcall(vim.treesitter.start, buf, "markdown")
+  end
   -- Overload cycling replaces the text in the same buffer.
   api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-  local hidden = conceal_fences(buf, api.nvim_buf_get_lines(buf, 0, -1, false))
+  local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+  local hidden, fenced = conceal_fences(buf, lines)
   navigation(buf, hidden)
-  if math.min(opts.height or opts.max_height, opts.max_height) >= 3 then
-    local fences = vim.tbl_keys(hidden)
-    table.sort(fences)
-    local opening, closing = fences[1], fences[2]
-    if closing and closing > opening + 1 then
+  local fences = vim.tbl_keys(hidden)
+  table.sort(fences)
+  local opening, closing = fences[1], fences[2]
+  if closing and closing > opening + 1 then
+    local first = closing + 1
+    local separator = lines[first]
+    if separator == "---" or (separator and separator:sub(1, #"─") == "─") then
+      first = first + 1
+    end
+    if first <= #lines then
+      require("lsp-tools.hover.vimdoc").highlight(buf, ns, lines, first, fenced)
+    end
+    if math.min(opts.height or opts.max_height, opts.max_height) >= 3 then
       -- Anchor the padding to the visible signature so the native highlight keeps its offsets.
       api.nvim_buf_set_extmark(buf, ns, opening, 0, {
         virt_lines = { { { " " } } },
