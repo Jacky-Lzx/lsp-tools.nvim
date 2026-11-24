@@ -490,7 +490,8 @@ transparent themes. When theme-tools is loaded, its float roles apply after
 theme overrides; otherwise `NormalFloat` supplies the background. Public
 `LspToolsHover*` definitions override private defaults. No completion-menu
 background is borrowed. Code fences stay hidden even after `KK` focuses the
-float; Markdown and injected code highlighting start independently of legacy
+float. Move the cursor onto link text and press `gx` to open its URL.
+Markdown and injected code highlighting start independently of legacy
 `:syntax` settings. `q` closes the focused float, and moving the source cursor
 dismisses it as usual. Signature help and other floating previews keep their
 existing rendering. Results from capable clients are labeled and sorted by

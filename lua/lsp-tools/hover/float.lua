@@ -199,6 +199,29 @@ local function conceal_fences(buf, lines)
   return hidden, fenced
 end
 
+local function open_link()
+  local row, col = unpack(api.nvim_win_get_cursor(0))
+  local pos = { row - 1, col }
+  local marks = api.nvim_buf_get_extmarks(0, ns, pos, pos, { details = true, overlap = true })
+  local url
+  for _, mark in ipairs(marks) do
+    local details = mark[4]
+    if details.url and col < details.end_col then
+      url = details.url
+      break
+    end
+  end
+  url = url or vim.fn.expand("<cfile>"):match("^https?://.+")
+  if not url then
+    vim.notify("No documentation link at the cursor", vim.log.levels.INFO)
+    return
+  end
+  local _, err = vim.ui.open(url)
+  if err then
+    vim.notify(err, vim.log.levels.ERROR)
+  end
+end
+
 local function render(buf, win, markdown, opts, styles)
   require("lsp-tools.window").apply(win, {
     linebreak = true,
@@ -231,6 +254,7 @@ local function render(buf, win, markdown, opts, styles)
       api.nvim_buf_set_extmark(buf, ns, style.row, style.first + 1, {
         end_col = style.last + 1,
         hl_group = style.group,
+        url = style.url,
         priority = 110,
       })
     end
@@ -268,6 +292,7 @@ local function render(buf, win, markdown, opts, styles)
     vim.wo[win].conceallevel = 2
     vim.wo[win].concealcursor = "nvic"
   end
+  vim.keymap.set("n", "gx", open_link, { buffer = buf, desc = "Open documentation link" })
   if not opts.height then
     if preview then
       preview:fit_height({ max_height = opts.max_height })

@@ -1,5 +1,14 @@
 local M = {}
 
+local function reference_key(node, source)
+  local key = vim.treesitter.get_node_text(node, source)
+  if node:type() == "link_label" then
+    key = key:sub(2, -2)
+  end
+  key = vim.trim(key):gsub("%s+", " ")
+  return vim.fn.tolower(key)
+end
+
 -- Concealed bytes still affect Neovim's linebreak calculations. Materialize
 -- inline text and transfer its styles to extmarks, leaving block syntax intact.
 function M.layout(lines)
@@ -8,7 +17,7 @@ function M.layout(lines)
   if not ok then
     return lines, {}
   end
-  local cuts, styles = {}, {}
+  local cuts, styles, references = {}, {}, {}
   local function inline(node)
     local text = vim.treesitter.get_node_text(node, source)
     local parsed, nested = pcall(vim.treesitter.get_string_parser, text, "markdown_inline")
@@ -62,6 +71,7 @@ function M.layout(lines)
               first = label_first,
               last = label_last,
               group = "@markup.link.label.markdown_inline",
+              reference = reference_key(child:named_child(1) or label, text),
             }
             visit(label)
             return
@@ -82,6 +92,15 @@ function M.layout(lines)
       inline(node)
       return
     end
+    if node:type() == "link_reference_definition" then
+      local label, destination = node:named_child(0), node:named_child(1)
+      if destination and destination:type() == "link_destination" then
+        local key = reference_key(label, source)
+        local url = vim.treesitter.get_node_text(destination, source)
+        references[key] = references[key] or url:gsub("^<(.*)>$", "%1"):gsub("\\([%p])", "%1")
+      end
+      return
+    end
     for child in node:iter_children() do
       visit(child)
     end
@@ -96,6 +115,8 @@ function M.layout(lines)
   end
   for _, style in ipairs(styles) do
     style.first, style.last = column(style.row, style.first), column(style.row, style.last)
+    style.url = references[style.reference]
+    style.reference = nil
   end
   local result = vim.list_slice(lines)
   for row, spans in pairs(cuts) do

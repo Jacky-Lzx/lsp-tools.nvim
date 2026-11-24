@@ -227,6 +227,35 @@ check(
 )
 check(vim.deep_equal(vim.b[buf].lsp_tools_hover_source, blocking), "multiline link source survives")
 api.nvim_win_close(win, true)
+buf, win = open({
+  "中文 **prefix** [View documents](https://example.com/first#section) and "
+    .. '[View documents](<https://example.com/second(a)> "Title").',
+  "",
+  "[Reference][HAND BOOK]",
+  "",
+  "[hand book]: https://example.com/manual",
+})
+api.nvim_set_current_win(win)
+local open_url, opened = vim.ui.open, nil
+vim.ui.open = function(url)
+  opened = url
+end
+local link_text = "View documents"
+local line = api.nvim_buf_get_lines(buf, 1, 2, false)[1]
+local first = assert(line:find(link_text, 1, true))
+local second = assert(line:find(link_text, first + #link_text, true))
+api.nvim_win_set_cursor(win, { 2, first - 1 })
+vim.cmd.normal("gx")
+check(opened == "https://example.com/first#section", "gx opens the first rendered link")
+api.nvim_win_set_cursor(win, { 2, second + #link_text - 2 })
+vim.cmd.normal("gx")
+check(opened == "https://example.com/second(a)", "gx distinguishes matching link labels")
+api.nvim_win_set_cursor(win, { 4, 1 })
+vim.cmd.normal("gx")
+check(opened == "https://example.com/manual", "gx resolves a Markdown reference definition")
+check(vim.fn.maparg("gx", "n", false, true).buffer == 1, "gx belongs to the hover buffer")
+vim.ui.open = open_url
+api.nvim_win_close(win, true)
 local compact, styles = require("lsp-tools.hover.inline").layout({
   "中文 `a/b` and **bold** [`CurDir`][ref] component.",
   "",
