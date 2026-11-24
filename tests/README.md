@@ -3,6 +3,8 @@
 Run from any directory with `sh /path/to/checkout/tests/run.sh`. Python 3.9+
 and Neovim are required; `NVIM_BIN` selects the executable (`NVIM` is an RPC
 address inside Neovim jobs and is not an executable override).
+Tests use the sibling base-tools.nvim checkout by default. Set
+`BASE_TOOLS_PATH` to use a different checkout.
 
 ```sh
 sh tests/run.sh                     # Default offline suites

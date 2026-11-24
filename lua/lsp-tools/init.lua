@@ -1,4 +1,5 @@
 local M = {}
+
 local names = {
   "code_actions",
   "references",
@@ -23,19 +24,29 @@ local automatic = {
   lightbulb = "textDocument/codeAction",
   linked_editing = "textDocument/linkedEditingRange",
 }
-local options, enabled, ready = {}, {}, {}
+local lifecycle = require("base_tools.lifecycle")
+local tools = {}
+local hooks = {
+  setup = function(module, opts)
+    module.setup(opts)
+  end,
+  dispose = function(module)
+    module.disable()
+  end,
+}
+for _, name in ipairs(names) do
+  tools[name] = lifecycle.new("lsp-tools." .. name, hooks)
+end
+
+local options, enabled = {}, {}
 local automatic_group, activating
 
 local function load(name)
   if not enabled[name] then
     return nil
   end
-  local module = require("lsp-tools." .. name)
-  if ready[name] ~= module then
-    module.setup(options[name])
-    ready[name] = module
-  end
-  return module
+
+  return tools[name]:ensure()
 end
 
 local function call(name, method, ...)
@@ -43,12 +54,13 @@ local function call(name, method, ...)
   if module then
     return module[method](...)
   end
+
   return false
 end
 
 local function pending_automatic()
   for name in pairs(automatic) do
-    if enabled[name] and not ready[name] then
+    if enabled[name] and not tools[name]:peek() then
       return true
     end
   end
@@ -71,7 +83,7 @@ local function activate(buf)
       if
         method
         and enabled[name]
-        and not ready[name]
+        and not tools[name]:peek()
         and #vim.lsp.get_clients({ bufnr = buf, method = method }) > 0
       then
         load(name)
@@ -172,17 +184,16 @@ local function configure(opts, incremental)
   for _, name in ipairs(names) do
     local update = pending[name]
     if update then
-      enabled[name], options[name], ready[name] = update.enabled, update.options, nil
-      local module = package.loaded["lsp-tools." .. name]
-      if not update.enabled then
-        if module then
-          module.disable()
+      enabled[name], options[name] = update.enabled, update.options
+      local tool = tools[name]
+      local cached = package.loaded["lsp-tools." .. name]
+      if update.enabled then
+        tool:configure(update.options, cached)
+        if name == "code_actions" then
+          tool:ensure()
         end
-      elseif module then
-        module.setup(update.options)
-        ready[name] = module
-      elseif name == "code_actions" then
-        load(name)
+      else
+        tool:dispose(cached)
       end
       if name == "inspect" then
         local recorder = package.loaded["lsp-tools.inspect.recorder"]
@@ -240,10 +251,7 @@ function M.dispose()
     automatic_group = nil
   end
   for _, name in ipairs(names) do
-    local module = package.loaded["lsp-tools." .. name]
-    if module then
-      module.disable()
-    end
+    tools[name]:dispose(package.loaded["lsp-tools." .. name])
   end
   for _, name in ipairs({ "hover.float", "inspect.recorder" }) do
     local module = package.loaded["lsp-tools." .. name]
@@ -264,7 +272,7 @@ function M.dispose()
   }) do
     commands.delete(name)
   end
-  options, enabled, ready = {}, {}, {}
+  options, enabled = {}, {}
   require("lsp-tools.keymaps").configure({})
 end
 

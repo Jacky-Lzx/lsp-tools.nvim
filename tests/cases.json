@@ -4,6 +4,8 @@
     "unit"
   ],
   "defaults": {
+    "BASE_TOOLS_PATH": "{root}/../base-tools.nvim",
+    "LUA_PATH": "$BASE_TOOLS_PATH/lua/?.lua;$BASE_TOOLS_PATH/lua/?/init.lua;;",
     "GIT_TOOLS_DIR": "{root}/../git-tools.nvim",
     "LSP_TOOLS_ROOT": "{root}",
     "SELECTION_TOOLS_DIR": "{root}/../selection-tools.nvim",
@@ -1782,11 +1784,17 @@
     "tests/config_results_integration.lua": "Historical lazy.nvim personal-configuration acceptance; current configuration lifecycle is covered by the configuration repository"
   },
   "requires": [
+    "path:$BASE_TOOLS_PATH/lua/base_tools/lifecycle.lua",
     "path:$SELECTION_TOOLS_DIR/lua/selection_tools/init.lua",
     "path:$GIT_TOOLS_DIR/lua/git_tools/diff/init.lua",
     "path:$LSP_TOOLS_PAIRS_DIR/lua/pairs/init.lua"
   ],
   "fixtures": {
+    "base-tools.nvim": {
+      "repository": "Jacky-Lzx/base-tools.nvim",
+      "revision": "ff6104685be48670212238aa26e8b9bdb15e298d",
+      "path": "$BASE_TOOLS_PATH"
+    },
     "git-tools.nvim": {
       "repository": "Jacky-Lzx/git-tools.nvim",
       "revision": "59b948876e7df430b9b405ec72aa0a7bfbe5f06a",

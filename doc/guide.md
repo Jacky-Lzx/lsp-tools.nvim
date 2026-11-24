@@ -27,7 +27,7 @@ The examples here illustrate particular workflows.
 
 ## Installation details
 
-Requires **Neovim 0.12** (tested with 0.12.6) and an installed language server.
+Requires **Neovim 0.12** (tested with 0.12.6), base-tools.nvim and an installed language server.
 The configuration below uses nvim-lspconfig's maintained server configs;
 lsp-tools applies your overrides and enables the selected servers through native
 Neovim LSP. Code actions, rename, outline, and other LSP features depend on the
@@ -40,6 +40,7 @@ Use [lazy.nvim](https://github.com/folke/lazy.nvim):
   "Jacky-Lzx/lsp-tools.nvim",
   dependencies = {
     "neovim/nvim-lspconfig",
+    "Jacky-Lzx/base-tools.nvim",
     "Jacky-Lzx/selection-tools.nvim",
     {
       "Jacky-Lzx/git-tools.nvim",
