@@ -7,8 +7,7 @@ api.nvim_buf_set_lines(buf, 0, -1, false, { "😀alpha", "beta", "tail" })
 vim.wo[source].winbar = " Source window "
 vim.wo[source].wrap, vim.wo[source].list, vim.wo[source].foldenable = true, true, true
 vim.wo[source].cursorline = false
-local original_folding =
-  { vim.wo[source].foldmethod, vim.wo[source].foldexpr, vim.wo[source].foldtext }
+local original_folding = { vim.wo[source].foldmethod, vim.wo[source].foldexpr, vim.wo[source].foldtext }
 results.setup({ auto_preview = false, icons = false })
 local v = results.open({
   {
@@ -63,10 +62,7 @@ check(
   api.nvim_win_get_cursor(v.win)[1] == 1 and vim.deep_equal(v.group_by, grouping),
   "native gg reaches the first line without toggling grouping"
 )
-check(
-  not table.concat(lines, "\n"):find("Enter jump", 1, true),
-  "key legend no longer occupies result rows"
-)
+check(not table.concat(lines, "\n"):find("Enter jump", 1, true), "key legend no longer occupies result rows")
 local bar = api.nvim_eval_statusline(vim.wo[v.win].winbar, { winid = v.win, use_winbar = true }).str
 check(
   bar:find("100% %{literal}", 1, true) and bar:find("2", 1, true),
@@ -75,8 +71,7 @@ check(
 results.select(v, "alpha")
 local first = api.nvim_win_get_cursor(v.win)[1]
 check(
-  lines[first + 1]:find("expected string", 1, true)
-    and lines[first + 2]:find("received number", 1, true),
+  lines[first + 1]:find("expected string", 1, true) and lines[first + 2]:find("received number", 1, true),
   "multiline diagnostics retain readable continuation lines"
 )
 api.nvim_win_set_cursor(v.win, { first + 1, 0 })
@@ -122,8 +117,7 @@ local help = v.help
 check(help and api.nvim_get_current_win() == help.win, "help opens on demand")
 local help_text = table.concat(api.nvim_buf_get_lines(help.buf, 0, -1, false), "\n")
 check(
-  not help_text:find("which-key-trigger", 1, true)
-    and not help_text:find("Unrelated action", 1, true),
+  not help_text:find("which-key-trigger", 1, true) and not help_text:find("Unrelated action", 1, true),
   "help only includes owned bindings and native navigation guidance"
 )
 check(
@@ -133,21 +127,14 @@ check(
 vim.fn.maparg("<Esc>", "n", false, true).callback()
 check(not v.help and api.nvim_get_current_win() == v.win, "closing help restores result focus")
 results.filter(v, { text = "missing" })
-check(
-  not results.selected(v) and not results.jump(v),
-  "empty-state rows cannot select or jump to a result"
-)
+check(not results.selected(v) and not results.jump(v), "empty-state rows cannot select or jump to a result")
 key("<LocalLeader>?")
 help = v.help
 api.nvim_win_close(source, true)
 results.close()
 check(not api.nvim_win_is_valid(help.win), "closing an orphaned view releases its help window")
 check(
-  vim.wo.winbar == " Source window "
-    and vim.wo.wrap
-    and vim.wo.list
-    and vim.wo.foldenable
-    and not vim.wo.cursorline,
+  vim.wo.winbar == " Source window " and vim.wo.wrap and vim.wo.list and vim.wo.foldenable and not vim.wo.cursorline,
   "last-window close restores the source's display options"
 )
 check(

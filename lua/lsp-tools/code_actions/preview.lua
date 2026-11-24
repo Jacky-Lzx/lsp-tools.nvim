@@ -59,10 +59,7 @@ local function edited(lines, edits, encoding, annotations)
     edits = vim.deepcopy(edits)
     for _, edit in ipairs(edits) do
       if edit.annotationId then
-        assert(
-          annotations and annotations[edit.annotationId],
-          "Missing change annotation: " .. edit.annotationId
-        )
+        assert(annotations and annotations[edit.annotationId], "Missing change annotation: " .. edit.annotationId)
         edit.annotationId = nil -- Simulation never prompts or announces applied annotations.
       end
     end
@@ -133,10 +130,7 @@ function M.lines(action, encoding, root, read_contents)
         emit(change.uri, { "Create file: " .. label(change.uri, root) })
         files[change.uri] = { "" }
       elseif change.kind == "rename" then
-        emit(
-          change.newUri,
-          { "Rename file: " .. label(change.oldUri, root) .. " -> " .. label(change.newUri, root) }
-        )
+        emit(change.newUri, { "Rename file: " .. label(change.oldUri, root) .. " -> " .. label(change.newUri, root) })
         files[change.newUri] = content(change.oldUri)
         files[change.oldUri] = nil
       elseif change.kind == "delete" then

@@ -55,10 +55,7 @@ local function run()
   local function source_options(win)
     for name, value in pairs(inherited) do
       check(vim.wo[win][name] == value, "source retains " .. name)
-      check(
-        api.nvim_get_option_value(name, { scope = "global" }) == global_options[name],
-        "global retains " .. name
-      )
+      check(api.nvim_get_option_value(name, { scope = "global" }) == global_options[name], "global retains " .. name)
     end
   end
   local function defaults(win, label, numbered)
@@ -115,10 +112,7 @@ local function run()
   protected(s.win, s.out, "shared panel")
   defaults(s.win, "shared panel")
   check(not vim.wo[s.win].foldenable and vim.wo[s.win].winbar == "", "panel clears folds and bar")
-  check(
-    vim.wo[s.win].winhighlight == "" and vim.wo[s.win].conceallevel == 0,
-    "panel clears source styling"
-  )
+  check(vim.wo[s.win].winhighlight == "" and vim.wo[s.win].conceallevel == 0, "panel clears source styling")
   s.bindings:show_help(s.win)
   local help = s.bindings.help
   protected(help, api.nvim_win_get_buf(help), "shared panel help")
@@ -142,10 +136,7 @@ local function run()
   })
   protected(v.win, v.out, "results")
   defaults(v.win, "results")
-  check(
-    vim.wo[v.win].foldmethod == "expr" and vim.wo[v.win].foldenable,
-    "results retain native folds"
-  )
+  check(vim.wo[v.win].foldmethod == "expr" and vim.wo[v.win].foldenable, "results retain native folds")
   key("<LocalLeader>?", function()
     return v.help ~= nil
   end)
@@ -181,17 +172,11 @@ local function run()
     return api.nvim_get_current_buf() == other
   end)
   local target = api.nvim_get_current_win()
-  check(
-    target ~= owner and target ~= floating and target ~= preview,
-    "jump creates a usable editor"
-  )
+  check(target ~= owner and target ~= floating and target ~= preview, "jump creates a usable editor")
   check(#api.nvim_list_wins() == before, "jump replaces the preview with one source split")
   check(not vim.wo[target].winfixbuf, "new source editor is replaceable")
   source_options(target)
-  check(
-    api.nvim_win_get_buf(owner) == source and vim.wo[owner].winfixbuf,
-    "locked source survives jump"
-  )
+  check(api.nvim_win_get_buf(owner) == source and vim.wo[owner].winfixbuf, "locked source survives jump")
   check(
     api.nvim_win_get_buf(floating) == source and api.nvim_win_get_buf(preview) == source,
     "temporary editors survive jump"
@@ -221,14 +206,8 @@ local function run()
   s = panel.open("last-window", require("lsp-tools.request").context())
   api.nvim_win_close(owner, true)
   panel.close(s)
-  check(
-    api.nvim_win_is_valid(s.win) and api.nvim_win_get_buf(s.win) == source,
-    "last panel restores its source"
-  )
-  check(
-    not vim.wo[s.win].winfixbuf and not api.nvim_buf_is_valid(s.out),
-    "last panel restores unlocked editor options"
-  )
+  check(api.nvim_win_is_valid(s.win) and api.nvim_win_get_buf(s.win) == source, "last panel restores its source")
+  check(not vim.wo[s.win].winfixbuf and not api.nvim_buf_is_valid(s.out), "last panel restores unlocked editor options")
   source_options(s.win)
   print(("window protection: %d assertions passed"):format(count))
 end
@@ -238,16 +217,10 @@ if vim.env.LSP_TOOLS_TUI == "1" then
   local function step()
     local ok, err = coroutine.resume(thread)
     if not ok then
-      vim.fn.writefile(
-        { tostring(err), debug.traceback(thread) },
-        vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-      )
+      vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) == "dead" then
-      vim.fn.writefile(
-        { "window protection terminal passed" },
-        vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-      )
+      vim.fn.writefile({ "window protection terminal passed" }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       vim.cmd("qa!")
     else
       vim.defer_fn(step, 10)

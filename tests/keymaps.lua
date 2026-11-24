@@ -29,16 +29,10 @@ check(
 )
 vim.fn.maparg("<F6>", "n", false, true).callback()
 check(refreshed == 1 and v.keymaps["<F6>"], "multiple custom keys invoke the semantic action")
-check(
-  vim.fn.maparg("g", "n") == "" and vim.fn.maparg("f", "n") == "",
-  "native motions stay available"
-)
+check(vim.fn.maparg("g", "n") == "" and vim.fn.maparg("f", "n") == "", "native motions stay available")
 vim.fn.maparg("<Leader>x?", "n", false, true).callback()
 check(
-  v.help
-    and not table
-      .concat(api.nvim_buf_get_lines(v.help.buf, 0, -1, false), "\n")
-      :find("Preview source", 1, true),
+  v.help and not table.concat(api.nvim_buf_get_lines(v.help.buf, 0, -1, false), "\n"):find("Preview source", 1, true),
   "help reflects the effective action configuration"
 )
 vim.fn.maparg("<Leader>x?", "n", false, true).callback()
@@ -73,9 +67,7 @@ local retained = api.nvim_buf_call(buf, function()
   return vim.fn.maparg("<F8>", "n", false, true)
 end)
 check(
-  #bindings.actions.second == 1
-    and bindings.entries["<F8>"].action == "second"
-    and retained.desc == "second",
+  #bindings.actions.second == 1 and bindings.entries["<F8>"].action == "second" and retained.desc == "second",
   "rebinding a replaced action preserves the effective owner"
 )
 check(not pcall(tools.setup, { ui = false }), "non-table shared UI options are rejected")

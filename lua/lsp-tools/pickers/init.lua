@@ -61,9 +61,7 @@ local function origin_valid(s, check_cursor)
 end
 
 local function provider(s, item, method)
-  for _, client in
-    ipairs(vim.lsp.get_clients({ bufnr = s.origin.buf, method = method or s.method }))
-  do
+  for _, client in ipairs(vim.lsp.get_clients({ bufnr = s.origin.buf, method = method or s.method })) do
     if vim.tbl_contains(item.data.client_ids, client.id) then
       return client
     end
@@ -121,11 +119,7 @@ local function jump(s, item)
         ["end"] = { line = item.end_pos[1] - 1, character = item.end_pos[2] },
       },
     }
-    return vim.lsp.util.show_document(
-      location,
-      "utf-8",
-      { focus = true, reuse_win = not s.jump_mode }
-    )
+    return vim.lsp.util.show_document(location, "utf-8", { focus = true, reuse_win = not s.jump_mode })
   end)
   if not success or not result then
     if destination and api.nvim_win_is_valid(destination) then
@@ -162,10 +156,7 @@ local function confirm(s, ctx)
     end
     local response = responses[1]
     if not response or response.error or type(response.result) ~= "table" then
-      ctx.reject(
-        response and response.error and response.error.message
-          or "Unable to resolve workspace symbol"
-      )
+      ctx.reject(response and response.error and response.error.message or "Unable to resolve workspace symbol")
       return
     end
     local success, item = pcall(model.location, response.result.location, client, {})
@@ -173,8 +164,7 @@ local function confirm(s, ctx)
       ctx.reject("Invalid resolved workspace symbol")
       return
     end
-    item.name, item.kind, item.depth, item.detail =
-      ctx.item.name, ctx.item.kind, ctx.item.depth, ctx.item.detail
+    item.name, item.kind, item.depth, item.detail = ctx.item.name, ctx.item.kind, ctx.item.depth, ctx.item.detail
     for key, value in pairs(item) do
       ctx.item[key] = value
     end
@@ -252,20 +242,11 @@ local function find(s, ctx)
       end
       for _, response in ipairs(responses) do
         if response.error then
-          errors[#errors + 1] = response.client.name
-            .. ": "
-            .. tostring(response.error.message or response.error)
+          errors[#errors + 1] = response.client.name .. ": " .. tostring(response.error.message or response.error)
         elseif response.result then
           local ok, err = pcall(function()
             if not s.locations then
-              model.symbols(
-                response.result,
-                response.client,
-                s.origin.uri,
-                cache,
-                add,
-                s.kind == "workspace_symbols"
-              )
+              model.symbols(response.result, response.client, s.origin.uri, cache, add, s.kind == "workspace_symbols")
             else
               local values = response.result
               assert(type(values) == "table", "Invalid location response")
@@ -317,10 +298,7 @@ local function export(s, picker, loclist, all)
   for _, item in ipairs(items) do
     local ok, err = valid(s, item)
     if not ok or item.data.unresolved or item.column_unknown then
-      vim.notify(
-        err or "Confirm this symbol to resolve its location before exporting",
-        vim.log.levels.WARN
-      )
+      vim.notify(err or "Confirm this symbol to resolve its location before exporting", vim.log.levels.WARN)
       return
     end
   end
@@ -346,8 +324,7 @@ function M.open(kind, opts)
   M.disable()
   local defaults = kind == "references" and { preview = { title = true } } or {}
   local spec = vim.tbl_deep_extend("force", defaults, opts.picker, {
-    prompt = definition and definition[1]
-      or "Diagnostics · " .. (opts.scope or "all") .. " (received)",
+    prompt = definition and definition[1] or "Diagnostics · " .. (opts.scope or "all") .. " (received)",
     history_key = "lsp-tools:" .. kind,
     resume = false,
     multi = false,
@@ -369,11 +346,7 @@ function M.open(kind, opts)
       }, vim.deepcopy((opts.picker.preview or {}).providers or {})),
     },
     result_layout = opts.picker.result_layout or "grep",
-    syntax = vim.tbl_deep_extend(
-      "force",
-      { enabled = s.locations == true },
-      opts.picker.syntax or {}
-    ),
+    syntax = vim.tbl_deep_extend("force", { enabled = s.locations == true }, opts.picker.syntax or {}),
     format_item = model.format,
     highlight_item = model.highlights,
     before_confirm = function(ctx)
@@ -496,11 +469,7 @@ function M.open(kind, opts)
         if
           s.pending
           and ev.buf == s.origin.buf
-          and (
-            ev.event == "BufLeave"
-            or ev.event == "WinLeave"
-            or not request.valid(s.origin, true)
-          )
+          and (ev.event == "BufLeave" or ev.event == "WinLeave" or not request.valid(s.origin, true))
         then
           s.handle:close()
         end

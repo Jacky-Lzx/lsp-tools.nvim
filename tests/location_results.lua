@@ -57,16 +57,10 @@ for _, item in ipairs(v.items) do
     first = item
   end
 end
-check(
-  first.pos[2] == 4 and #first.data.client_ids == 2,
-  "byte positions and provider provenance retained"
-)
+check(first.pos[2] == 4 and #first.data.client_ids == 2, "byte positions and provider provenance retained")
 results.select(v, first.id)
 api.nvim_set_current_win(v.win)
-check(
-  results.jump(v) and api.nvim_win_get_cursor(0)[2] == 4,
-  "native source jump uses provider encoding"
-)
+check(results.jump(v) and api.nvim_win_get_cursor(0)[2] == 4, "native source jump uses provider encoding")
 results.close("lsp")
 v = tools.locations({ method = "definitions" })
 local call = calls[#calls]
@@ -80,10 +74,7 @@ results.refresh(v)
 call = calls[#calls]
 api.nvim_win_set_cursor(v.ctx.win, { 2, 0 })
 call.callback(nil, loc(buf, 2, 5))
-check(
-  v.stale and v.status:find("Source position changed", 1, true),
-  "late replies reject changed cursor context"
-)
+check(v.stale and v.status:find("Source position changed", 1, true), "late replies reject changed cursor context")
 api.nvim_win_set_cursor(v.ctx.win, { 1, 4 })
 results.refresh(v)
 call = calls[#calls]

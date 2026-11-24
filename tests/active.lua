@@ -45,10 +45,7 @@ rename.rename("bar")
 check(hooks("LspToolsRename") > 0, "active rename installs cancellation hooks")
 local pending = calls[#calls]
 rename.cancel()
-check(
-  pending.cancelled and hooks("LspToolsRename") == 0,
-  "cancelled rename releases request and hooks"
-)
+check(pending.cancelled and hooks("LspToolsRename") == 0, "cancelled rename releases request and hooks")
 rename.rename("bar")
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "changed" })
 vim.api.nvim_exec_autocmds("TextChanged", { buffer = buf })
@@ -59,10 +56,7 @@ calls[#calls].callback(nil, {})
 check(hooks("LspToolsLinks") == 0, "fallback finishes link hooks")
 links.open()
 links.disable()
-check(
-  hooks("LspToolsLinks") == 0 and calls[#calls].cancelled,
-  "disable cancels active link and releases hooks"
-)
+check(hooks("LspToolsLinks") == 0 and calls[#calls].cancelled, "disable cancels active link and releases hooks")
 local tab = vim.api.nvim_get_current_tabpage()
 outline.open()
 check(hooks("LspToolsOutline") > 0, "opening first sidebar installs watchers")

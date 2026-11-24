@@ -227,11 +227,7 @@ local function scan()
     if buf then
       visible[buf] = true
       -- Existing winbars (including lualine) keep ownership of their window.
-      if
-        config.winbar
-        and windows[win] == nil
-        and (vim.wo[win].winbar == "" or vim.wo[win].winbar == expression)
-      then
+      if config.winbar and windows[win] == nil and (vim.wo[win].winbar == "" or vim.wo[win].winbar == expression) then
         -- Splits inherit the source window's expression.
         windows[win] = ""
         vim.wo[win].winbar = expression
@@ -277,8 +273,7 @@ function M.get(win)
     ranges(buf, doc.roots)
     doc.range_tick = tick
   end
-  local sections = config.mode == "sections"
-    or config.mode == "auto" and vim.bo[buf].filetype == "tex"
+  local sections = config.mode == "sections" or config.mode == "auto" and vim.bo[buf].filetype == "tex"
   local node = model.current(doc.roots, api.nvim_win_get_cursor(win), sections)
   local path = {}
   while node do
@@ -330,16 +325,10 @@ function M.setup(opts)
   M.disable()
   config = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
   for _, key in ipairs({ "debounce", "request_timeout" }) do
-    assert(
-      type(config[key]) == "number" and config[key] > 0,
-      "breadcrumbs." .. key .. " must be positive"
-    )
+    assert(type(config[key]) == "number" and config[key] > 0, "breadcrumbs." .. key .. " must be positive")
   end
   assert(type(config.separator) == "string", "breadcrumbs.separator must be a string")
-  assert(
-    config.mode == "all" or config.mode == "auto" or config.mode == "sections",
-    "invalid breadcrumbs.mode"
-  )
+  assert(config.mode == "all" or config.mode == "auto" or config.mode == "sections", "invalid breadcrumbs.mode")
   enabled = config.enabled ~= false
   if not enabled then
     return
@@ -351,18 +340,15 @@ function M.setup(opts)
       vim.schedule(scan)
     end,
   })
-  api.nvim_create_autocmd(
-    { "TextChanged", "TextChangedI", "TextChangedP", "BufFilePost", "LspAttach", "LspDetach" },
-    {
-      group = group,
-      callback = function(event)
-        local doc = documents[event.buf]
-        if doc then
-          queue(event.buf, doc, not event.event:match("^TextChanged"))
-        end
-      end,
-    }
-  )
+  api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP", "BufFilePost", "LspAttach", "LspDetach" }, {
+    group = group,
+    callback = function(event)
+      local doc = documents[event.buf]
+      if doc then
+        queue(event.buf, doc, not event.event:match("^TextChanged"))
+      end
+    end,
+  })
   api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "ColorScheme" }, {
     group = group,
     callback = function()

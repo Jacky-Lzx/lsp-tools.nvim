@@ -144,14 +144,10 @@ local function run()
   assert(
     keyword.row > 0
       and literal.row > 0
-      and vim.fn.screenattr(keyword.row, keyword.col)
-        ~= vim.fn.screenattr(literal.row, literal.col),
+      and vim.fn.screenattr(keyword.row, keyword.col) ~= vim.fn.screenattr(literal.row, literal.col),
     "actual configured preview displays distinct Lua keyword/string colors"
   )
-  assert(
-    vim.fn.screenpos(preview.win, 1, 1).row > 0,
-    "preview metadata stays visible despite the source scrolloff"
-  )
+  assert(vim.fn.screenpos(preview.win, 1, 1).row > 0, "preview metadata stays visible despite the source scrolloff")
   api.nvim_input(vim.keycode("<LocalLeader>w"))
   wait(function()
     return api.nvim_get_current_win() == v.preview.win
@@ -227,20 +223,14 @@ local function run()
     assert(api.nvim_get_current_win() == win, "opening retains source focus")
     local lualine = require("lualine")
     local excluded = lualine.get_config().options.disabled_filetypes.winbar
-    assert(
-      vim.tbl_contains(excluded, "lsp-tools-results"),
-      "resolved winbar exclusions retain result windows"
-    )
+    assert(vim.tbl_contains(excluded, "lsp-tools-results"), "resolved winbar exclusions retain result windows")
     if debugging then
       for _, filetype in ipairs({ "dap-view", "dap-view-term", "dap-repl" }) do
         assert(vim.tbl_contains(excluded, filetype), "resolved exclusions also retain " .. filetype)
       end
     end
     lualine.refresh({ scope = "tabpage", place = { "winbar" }, force = true })
-    assert(
-      vim.wo[v.win].winbar:find("LspToolsResultsTitle", 1, true),
-      "lualine refresh preserves the result title bar"
-    )
+    assert(vim.wo[v.win].winbar:find("LspToolsResultsTitle", 1, true), "lualine refresh preserves the result title bar")
     if binding[2] == "diagnostics" then
       api.nvim_set_current_win(v.win)
       results.select(v, v.items[1].id)
@@ -259,10 +249,7 @@ local function run()
       while vim.uv.hrtime() < deadline do
         coroutine.yield()
       end
-      assert(
-        api.nvim_win_get_cursor(v.win)[2] == column + 1,
-        "automatic preview preserves the cursor column"
-      )
+      assert(api.nvim_win_get_cursor(v.win)[2] == column + 1, "automatic preview preserves the cursor column")
       api.nvim_input("h")
       wait(function()
         return api.nvim_win_get_cursor(v.win)[2] == column
@@ -306,11 +293,7 @@ local function run()
       while vim.uv.hrtime() < deadline do
         iteration = iteration + 1
         api.nvim_set_current_win(iteration % 2 == 0 and v.win or win)
-        vim.diagnostic.set(
-          ns,
-          buf,
-          { { lnum = 0, col = 4, message = "warning " .. iteration, severity = 2 } }
-        )
+        vim.diagnostic.set(ns, buf, { { lnum = 0, col = 4, message = "warning " .. iteration, severity = 2 } })
         lualine.refresh({ scope = "tabpage", place = { "winbar" }, force = true })
         local next_frame = vim.uv.hrtime() + 100e6
         while vim.uv.hrtime() < next_frame do
@@ -330,10 +313,7 @@ local function run()
       wait(function()
         return v.items[1].text == "warning " .. iteration
       end, "live diagnostics continue refreshing while the title stays stable")
-      assert(
-        #foreign_bars == 0,
-        "no intermediate filename/empty winbar was written: " .. vim.inspect(foreign_bars)
-      )
+      assert(#foreign_bars == 0, "no intermediate filename/empty winbar was written: " .. vim.inspect(foreign_bars))
       vim.cmd("redraw!")
       local first = vim.fn.screenpos(v.win, 1, 1)
       local bar = ""
@@ -385,9 +365,7 @@ local function run()
   vim.cmd("checkhealth lsp-tools")
   wait(function()
     return vim.bo.filetype == "checkhealth"
-      and table
-        .concat(api.nvim_buf_get_lines(0, 0, -1, false), "\n")
-        :find("lualine preserves", 1, true)
+      and table.concat(api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("lualine preserves", 1, true)
   end, "native checkhealth runs against actual configured integrations")
   local report = table.concat(api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   assert(
@@ -400,10 +378,7 @@ local thread = coroutine.create(run)
 local function step()
   local ok, err = coroutine.resume(thread)
   if not ok then
-    vim.fn.writefile(
-      { tostring(err), debug.traceback(thread) },
-      vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-    )
+    vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
     vim.cmd("cquit 1")
   elseif coroutine.status(thread) == "dead" then
     vim.fn.writefile({

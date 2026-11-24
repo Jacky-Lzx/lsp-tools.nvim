@@ -201,10 +201,7 @@ local function run()
   invoke()
   local old = requests[1]
   invoke()
-  assert(
-    old.cancelled and requests[2].cancelled and requests[3].cancelled,
-    "repeat invocation cancels prior requests"
-  )
+  assert(old.cancelled and requests[2].cancelled and requests[3].cancelled, "repeat invocation cancels prior requests")
   old.callback(nil, { action("superseded") }, { client_id = 11, bufnr = buf })
   assert(not picker())
   require("lsp-tools.code_actions.request").cancel()
@@ -215,10 +212,7 @@ local function run()
   assert(not clients[1].executed and not picker(), "apply=true acted before all clients replied")
   reply(2, {})
   reply(3, {})
-  assert(
-    clients[1].executed == "fixture.only" and not picker(),
-    "single final action applies natively"
-  )
+  assert(clients[1].executed == "fixture.only" and not picker(), "single final action applies natively")
 
   reset()
   invoke({ apply = true })
@@ -253,10 +247,7 @@ local function run()
     end,
   })
   reply(1, { action("filtered") })
-  assert(
-    requests[2].cancelled and not picker() and #notices == 1,
-    "filter failure left active requests"
-  )
+  assert(requests[2].cancelled and not picker() and #notices == 1, "filter failure left active requests")
 
   reset()
   local native = vim.lsp.buf.code_action
@@ -297,9 +288,7 @@ local function run()
     context = { diagnostics = { diagnostic } },
     range = { start = { 1, 5 }, ["end"] = { 2, 2 } },
   })
-  assert(
-    requests[1].params.range.start.character == 3 and requests[1].params.range["end"].line == 1
-  )
+  assert(requests[1].params.range.start.character == 3 and requests[1].params.range["end"].line == 1)
   assert(vim.deep_equal(requests[2].params.context.diagnostics, { diagnostic }))
   require("lsp-tools.code_actions").disable()
   assert(requests[1].cancelled and requests[2].cancelled and requests[3].cancelled)
@@ -318,10 +307,7 @@ if vim.env.LSP_TOOLS_TUI == "1" then
     local ok, err = coroutine.resume(thread)
     if not ok then
       vim.lsp.get_clients, vim.lsp.get_client_by_id = original_clients, original_client
-      vim.fn.writefile(
-        { tostring(err), debug.traceback(thread) },
-        vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-      )
+      vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) ~= "dead" then
       vim.defer_fn(step, 10)

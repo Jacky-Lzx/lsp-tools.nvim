@@ -47,10 +47,7 @@ local function key(lhs)
   vim.api.nvim_set_current_win(s.win)
   vim.fn.maparg(lhs, "n", false, true).callback()
 end
-check(
-  text():find("E1", 1, true) and text():find("full\nmessage", 1, true),
-  "complete diagnostic and code"
-)
+check(text():find("E1", 1, true) and text():find("full\nmessage", 1, true), "complete diagnostic and code")
 check(#s.related == 1, "related information retained")
 key("<CR>")
 check(
@@ -62,10 +59,7 @@ key("<LocalLeader>b")
 check(vim.api.nvim_win_get_cursor(win)[1] == 1, "return restores original diagnostic")
 vim.api.nvim_set_current_win(s.win)
 key("]d")
-check(
-  s.index == 2 and vim.api.nvim_win_get_cursor(win)[1] == 3,
-  "next diagnostic keeps side window"
-)
+check(s.index == 2 and vim.api.nvim_win_get_cursor(win)[1] == 3, "next diagnostic keeps side window")
 key("[d")
 local applied
 package.loaded["lsp-tools.code_actions"] = {
@@ -76,10 +70,7 @@ package.loaded["lsp-tools.code_actions"] = {
 }
 local client = { id = 7, name = "test", offset_encoding = "utf-16" }
 function client:request(_, params, callback)
-  check(
-    params.range.start.character == 0 and params.range["end"].character == 5,
-    "selected diagnostic range"
-  )
+  check(params.range.start.character == 0 and params.range["end"].character == 5, "selected diagnostic range")
   callback(nil, { { title = "Fix" } })
   return true, 1
 end

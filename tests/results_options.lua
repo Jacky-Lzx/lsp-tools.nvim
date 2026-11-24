@@ -57,10 +57,7 @@ for _, focus in ipairs({ false, true, false }) do
   results.close("diagnostics")
   assert(vim.v.errmsg == "", vim.v.errmsg)
   for _, name in ipairs(names) do
-    assert(
-      api.nvim_get_option_value(name, { scope = "global" }) == defaults[name],
-      name .. " default changed"
-    )
+    assert(api.nvim_get_option_value(name, { scope = "global" }) == defaults[name], name .. " default changed")
     assert(vim.wo[win][name] == source_options[name], name .. " source option changed")
   end
 end

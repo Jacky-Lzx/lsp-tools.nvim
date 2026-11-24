@@ -2,8 +2,7 @@
 local M = {}
 local api = vim.api
 local ns = api.nvim_create_namespace("lsp-tools.hover.float")
-local winhighlight =
-  "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder"
+local winhighlight = "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder"
 local installed
 
 local function paragraphs(contents)
@@ -184,10 +183,7 @@ local function conceal_fences(buf, lines)
     local marker, rest = line:match("^%s*([`~]+)(.*)$")
     if marker and #marker >= 3 and (marker:match("^`+$") or marker:match("^~+$")) then
       local opening = not fence and not (marker:sub(1, 1) == "`" and rest:find("`", 1, true))
-      local closing = fence
-        and marker:sub(1, 1) == fence:sub(1, 1)
-        and #marker >= #fence
-        and rest:match("^%s*$")
+      local closing = fence and marker:sub(1, 1) == fence:sub(1, 1) and #marker >= #fence and rest:match("^%s*$")
       if opening or closing then
         fence = opening and marker or nil
         hidden[row] = true
@@ -409,8 +405,7 @@ function M.setup(opts)
       vim.b[buf].lsp_tools_hover_source = contents
       render(buf, win, markdown, styled, styles)
       if opts.on_render then
-        local ok, err =
-          pcall(opts.on_render, { buf = buf, win = win, contents = contents, syntax = syntax })
+        local ok, err = pcall(opts.on_render, { buf = buf, win = win, contents = contents, syntax = syntax })
         if not ok then
           vim.notify("lsp-tools hover.float.on_render: " .. tostring(err), vim.log.levels.ERROR)
         end
@@ -435,10 +430,7 @@ function M.setup(opts)
       end
     end,
   })
-  api.nvim_create_autocmd(
-    "User",
-    { group = state.group, pattern = "ThemeToolsReady", callback = attach }
-  )
+  api.nvim_create_autocmd("User", { group = state.group, pattern = "ThemeToolsReady", callback = attach })
   if not attach() then
     highlights()
   end

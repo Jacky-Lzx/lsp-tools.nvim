@@ -169,10 +169,7 @@ check(at(1, 4) and #marks() == 2, "auto highlighting does not move the cursor")
 vim.api.nvim_buf_set_extmark(buf, other_namespace, 0, 0, { end_col = 4, hl_group = "Search" })
 tools.setup({ breadcrumbs = false, code_actions = false, references = false })
 check(#marks() == 0, "disable clears owned highlights")
-check(
-  #vim.api.nvim_buf_get_extmarks(buf, other_namespace, 0, -1, {}) == 1,
-  "disable preserves other providers' marks"
-)
+check(#vim.api.nvim_buf_get_extmarks(buf, other_namespace, 0, -1, {}) == 1, "disable preserves other providers' marks")
 check(not tools.jump_reference(1), "disabled module does not move or request")
 
 clients = { make_client(1, "utf-16") }
@@ -189,10 +186,7 @@ check(#requests == n + 1, "an already queued debounce cannot duplicate an immedi
 pending = requests[#requests]
 tools.setup({ breadcrumbs = false, code_actions = false, references = false })
 pending.callback(nil, utf16)
-check(
-  pending.cancelled and #marks() == 0 and at(1, 4),
-  "disable cancels pending jumps and discards late results"
-)
+check(pending.cancelled and #marks() == 0 and at(1, 4), "disable cancels pending jumps and discards late results")
 vim.defer_fn = original_defer
 
 setup()
@@ -226,14 +220,8 @@ setup()
 n = #requests
 tools.jump_reference(1)
 check(#requests == n and at(1, 4), "unsupported buffers stay in place")
-check(
-  notices[#notices]:find("No language server"),
-  "unsupported capability is explained on explicit jump"
-)
-check(
-  not package.loaded["snacks"] and not package.loaded["snacks.words"],
-  "reference navigation needs no Snacks"
-)
+check(notices[#notices]:find("No language server"), "unsupported capability is explained on explicit jump")
+check(not package.loaded["snacks"] and not package.loaded["snacks.words"], "reference navigation needs no Snacks")
 references.disable()
 print(("lsp-tools references: %d assertions passed"):format(count))
 vim.cmd("qa!")

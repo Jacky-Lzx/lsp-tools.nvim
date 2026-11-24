@@ -24,8 +24,7 @@ local items = {
   { id = "third", filename = "/tmp/other.lua", pos = { 3, 0 }, text = "third", severity = 1 },
 }
 results.setup({ focus = false, auto_preview = false })
-local v =
-  results.open(items, { id = "fixture", title = "Fixture", group_by = { "file" }, focus = false })
+local v = results.open(items, { id = "fixture", title = "Fixture", group_by = { "file" }, focus = false })
 check(vim.api.nvim_get_current_win() ~= v.win, "opening does not steal source focus")
 check(#v.items == 3 and #v.rows == 5, "groups and counts include every location")
 local function key(lhs)
@@ -63,10 +62,7 @@ check(
   "jump can keep list focus"
 )
 results.export(v)
-check(
-  #vim.fn.getqflist() == 3 and vim.fn.getqflist()[2].col == 1,
-  "export uses native quickfix positions"
-)
+check(#vim.fn.getqflist() == 3 and vim.fn.getqflist()[2].col == 1, "export uses native quickfix positions")
 local group_row
 for i, row in ipairs(v.rows) do
   if row.key then
@@ -81,10 +77,7 @@ check(
   "native fold hides groups without removing buffer rows"
 )
 key("zR")
-check(
-  vim.fn.foldclosed(group_row) == -1 and #v.rows == 5,
-  "native expand all restores nested groups"
-)
+check(vim.fn.foldclosed(group_row) == -1 and #v.rows == 5, "native expand all restores nested groups")
 results.close("fixture")
 check(not vim.api.nvim_win_is_valid(v.win), "close releases list window")
 v = results.open(nil, { id = "fixture" })

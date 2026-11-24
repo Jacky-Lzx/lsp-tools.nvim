@@ -26,24 +26,17 @@ function M.open(results, opts, local_list)
       return nil
     end
     local ok, value = pcall(function()
-      return local_list and vim.fn.getloclist(owner, { all = true })
-        or vim.fn.getqflist({ all = true })
+      return local_list and vim.fn.getloclist(owner, { all = true }) or vim.fn.getqflist({ all = true })
     end)
     return ok and value or nil
   end
   local function project(entry)
     local col = math.max(0, (entry.col or 1) - 1)
-    if
-      entry.vcol == 1
-      and entry.bufnr
-      and api.nvim_buf_is_loaded(entry.bufnr)
-      and entry.lnum > 0
-    then
+    if entry.vcol == 1 and entry.bufnr and api.nvim_buf_is_loaded(entry.bufnr) and entry.lnum > 0 then
       local line = api.nvim_buf_get_lines(entry.bufnr, entry.lnum - 1, entry.lnum, false)[1] or ""
       local visual, byte = 0, 0
       for char in line:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-        local width = char == "\t"
-            and (vim.bo[entry.bufnr].tabstop - visual % vim.bo[entry.bufnr].tabstop)
+        local width = char == "\t" and (vim.bo[entry.bufnr].tabstop - visual % vim.bo[entry.bufnr].tabstop)
           or vim.fn.strdisplaywidth(char)
         if visual + width > col then
           break
@@ -70,12 +63,7 @@ function M.open(results, opts, local_list)
     for index, entry in ipairs(list.items or {}) do
       local valid = entry.valid == 1
       items[#items + 1] = {
-        id = (local_list and "loc:" or "qf:")
-          .. (list.id or 0)
-          .. ":"
-          .. index
-          .. ":"
-          .. (entry.text or ""),
+        id = (local_list and "loc:" or "qf:") .. (list.id or 0) .. ":" .. index .. ":" .. (entry.text or ""),
         bufnr = valid and entry.bufnr ~= 0 and entry.bufnr or nil,
         filename = valid and entry.filename or nil,
         pos = { math.max(1, entry.lnum or 1), project(entry) },
@@ -108,10 +96,7 @@ function M.open(results, opts, local_list)
   options.context, options.refresh = ctx, refresh
   options.validate = function(item)
     local list = read()
-    return item.data.valid
-      and list
-      and list.id == item.data.list_id
-      and list.changedtick == item.data.changedtick
+    return item.data.valid and list and list.id == item.data.list_id and list.changedtick == item.data.changedtick
   end
   options.on_jump = function(item, v, destination)
     local command = local_list and "ll" or "cc"

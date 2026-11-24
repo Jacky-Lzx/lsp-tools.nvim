@@ -34,23 +34,14 @@ check(#vim.api.nvim_list_bufs() == before, "snapshot preview creates no persiste
 local unicode_item = vim.tbl_filter(function(item)
   return item.uri == uri
 end, data.items)[1]
-check(
-  table.concat(unicode_item.lines, "\n"):find("+😀bar bar", 1, true),
-  "Unicode edits use unsaved text"
-)
-check(
-  vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "😀foo foo",
-  "snapshot preview never edits source"
-)
+check(table.concat(unicode_item.lines, "\n"):find("+😀bar bar", 1, true), "Unicode edits use unsaved text")
+check(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "😀foo foo", "snapshot preview never edits source")
 check(data.validate(), "unchanged snapshots validate")
 vim.api.nvim_buf_set_lines(other, 0, 1, false, { "newer" })
 check(not pcall(data.validate), "another loaded file becoming stale blocks the entire edit")
 local baseline = workspace.baseline()
 vim.api.nvim_buf_set_lines(other, 0, 1, false, { "foo" })
-check(
-  not pcall(workspace.capture, edit, "utf-16", project, baseline),
-  "edits during the rename request are rejected"
-)
+check(not pcall(workspace.capture, edit, "utf-16", project, baseline), "edits during the rename request are rejected")
 
 local path = project .. "/disk.lua"
 vim.fn.writefile({ "foo" }, path)
@@ -64,10 +55,7 @@ local disk_buf = vim.fn.bufadd(path)
 vim.fn.bufload(disk_buf)
 check(data.validate(), "loading an unchanged disk snapshot is safe")
 vim.api.nvim_buf_set_lines(disk_buf, 0, 1, false, { "unsaved" })
-check(
-  not pcall(data.validate),
-  "newly loaded buffers are checked against immutable snapshot contents"
-)
+check(not pcall(data.validate), "newly loaded buffers are checked against immutable snapshot contents")
 
 vim.lsp.util.buf_versions[buf] = 9
 local doc_edit = {
@@ -109,10 +97,7 @@ vim.fn.confirm = function()
   return 2
 end
 data = workspace.capture(edit, "utf-16", project)
-check(
-  confirms == 0 and notifications == 0,
-  "annotation previews never prompt or claim edits were applied"
-)
+check(confirms == 0 and notifications == 0, "annotation previews never prompt or claim edits were applied")
 check(data.items[1].lines[1]:find("Rename public API", 1, true), "annotations appear in the review")
 check(
   annotated.annotationId == "rename" and edit.changeAnnotations.rename.needsConfirmation,
@@ -132,10 +117,7 @@ edit = {
   },
 }
 data = workspace.capture(edit, "utf-16", project)
-check(
-  data.operations == 3 and data.edits == 2 and data.files == 2,
-  "ordered resource operation totals"
-)
+check(data.operations == 3 and data.edits == 2 and data.files == 2, "ordered resource operation totals")
 check(
   not vim.uv.fs_stat(vim.uri_to_fname(created)) and not vim.uv.fs_stat(vim.uri_to_fname(renamed)),
   "resource previews never touch disk"

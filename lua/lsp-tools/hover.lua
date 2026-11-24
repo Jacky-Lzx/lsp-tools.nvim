@@ -91,9 +91,7 @@ refresh = function(s)
     write(
       s,
       lines,
-      #lines == 0
-          and "No hover documentation (inspect clients for capabilities or request failures)"
-        or nil
+      #lines == 0 and "No hover documentation (inspect clients for capabilities or request failures)" or nil
     )
   end)
   return true
@@ -164,33 +162,25 @@ function M.open(opts)
     end
     vim.notify("No documentation link at the cursor", vim.log.levels.INFO)
   end, "Open documentation link")
-  vim.api.nvim_create_autocmd(
-    { "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufEnter" },
-    {
-      group = s.group,
-      callback = function()
-        if
-          not s.follow
-          or not panel.alive(s)
-          or vim.api.nvim_get_current_win() ~= s.ctx.win
-          or vim.bo.buftype ~= ""
-        then
-          return
-        end
-        cancel(s)
-        s.timer = assert(vim.uv.new_timer())
-        s.timer:start(
-          config.debounce,
-          0,
-          vim.schedule_wrap(function()
-            if panel.alive(s) and s.follow then
-              refresh(s)
-            end
-          end)
-        )
-      end,
-    }
-  )
+  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufEnter" }, {
+    group = s.group,
+    callback = function()
+      if not s.follow or not panel.alive(s) or vim.api.nvim_get_current_win() ~= s.ctx.win or vim.bo.buftype ~= "" then
+        return
+      end
+      cancel(s)
+      s.timer = assert(vim.uv.new_timer())
+      s.timer:start(
+        config.debounce,
+        0,
+        vim.schedule_wrap(function()
+          if panel.alive(s) and s.follow then
+            refresh(s)
+          end
+        end)
+      )
+    end,
+  })
   vim.api.nvim_create_autocmd("LspDetach", {
     group = s.group,
     callback = function(ev)
@@ -223,16 +213,12 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
   assert(
     type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
     "request_timeout must be positive"
   )
-  assert(
-    type(next_config.debounce) == "number" and next_config.debounce >= 0,
-    "debounce must be nonnegative"
-  )
+  assert(type(next_config.debounce) == "number" and next_config.debounce >= 0, "debounce must be nonnegative")
   M.disable()
   config, enabled = next_config, true
 end

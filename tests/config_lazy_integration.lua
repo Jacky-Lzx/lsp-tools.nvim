@@ -17,10 +17,7 @@ local function run()
     end
   end
   local spec = assert(require("lazy.core.config").plugins["lsp-tools.nvim"])
-  assert(
-    vim.uv.fs_realpath(spec.dir) == vim.uv.fs_realpath(vim.env.LSP_TOOLS_ROOT),
-    "Config must use this checkout"
-  )
+  assert(vim.uv.fs_realpath(spec.dir) == vim.uv.fs_realpath(vim.env.LSP_TOOLS_ROOT), "Config must use this checkout")
   vim.cmd("enew!")
   local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
   vim.api.nvim_buf_set_name(buf, directory .. "/main.txt")
@@ -111,14 +108,8 @@ local function run()
   wait(function()
     return not sidebar() and vim.api.nvim_get_current_win() == win
   end, "closing sidebar restores source")
-  assert(
-    not pcall(vim.api.nvim_get_autocmds, { group = "LspToolsOutline" }),
-    "closed sidebar leaves no listeners"
-  )
-  assert(
-    vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "hello world",
-    "first-use checks preserve source"
-  )
+  assert(not pcall(vim.api.nvim_get_autocmds, { group = "LspToolsOutline" }), "closed sidebar leaves no listeners")
+  assert(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "hello world", "first-use checks preserve source")
   opener.open_at_cursor = original
   client:stop(true)
   wait(function()
@@ -129,16 +120,10 @@ local thread = coroutine.create(run)
 local function step()
   local ok, err = coroutine.resume(thread)
   if not ok then
-    vim.fn.writefile(
-      { tostring(err), debug.traceback(thread) },
-      vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-    )
+    vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
     vim.cmd("cquit 1")
   elseif coroutine.status(thread) == "dead" then
-    vim.fn.writefile(
-      { "configured terminal lazy first-use paths passed" },
-      vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-    )
+    vim.fn.writefile({ "configured terminal lazy first-use paths passed" }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
     vim.cmd("qa!")
   else
     vim.defer_fn(step, 10)

@@ -25,17 +25,11 @@ package.preload["input-tools"] = function()
   }
 end
 input.input(opts, callback)
-check(
-  api_calls == 1 and global_calls == 1,
-  "late available API is called without global replacement"
-)
+check(api_calls == 1 and global_calls == 1, "late available API is called without global replacement")
 package.loaded["input-tools"].input = function()
   error("API failure")
 end
-check(
-  not pcall(input.input, opts, callback),
-  "API errors propagate instead of opening a second prompt"
-)
+check(not pcall(input.input, opts, callback), "API errors propagate instead of opening a second prompt")
 check(global_calls == 1, "API error does not invoke global input")
 package.loaded["input-tools"] = {}
 input.input(opts, callback)
@@ -49,10 +43,7 @@ local title_options = {
   default = "foo",
 }
 vim.ui.input = function(options, confirm)
-  check(
-    options.prompt == "Rename: " and options.default == "foo",
-    "fallback preserves readable title"
-  )
+  check(options.prompt == "Rename: " and options.default == "foo", "fallback preserves readable title")
   check(
     options.title == nil
       and options.title_pos == nil
@@ -67,10 +58,7 @@ vim.ui.input = function(options, confirm)
   )
 end
 input.input(title_options, callback)
-check(
-  title_options.prompt == nil and title_options.title == "Rename",
-  "fallback never mutates caller options"
-)
+check(title_options.prompt == nil and title_options.title == "Rename", "fallback never mutates caller options")
 input.rename(title_options, callback)
 check(title_options.default == "foo", "rename adapter keeps caller default unchanged")
 local fragments = { default = { "pre/", { text = "name", selected = true }, ".lua" } }

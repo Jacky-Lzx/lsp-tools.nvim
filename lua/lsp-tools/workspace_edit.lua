@@ -23,8 +23,7 @@ function M.baseline()
   local buffers = {}
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_loaded(buf) then
-      buffers[canonical(vim.uri_from_bufnr(buf))] =
-        { buf = buf, tick = vim.api.nvim_buf_get_changedtick(buf) }
+      buffers[canonical(vim.uri_from_bufnr(buf))] = { buf = buf, tick = vim.api.nvim_buf_get_changedtick(buf) }
     end
   end
   return buffers
@@ -82,9 +81,7 @@ function M.capture(edit, encoding, root, baseline)
     snapshots[uri] = {
       buf = buf,
       tick = buf and vim.api.nvim_buf_get_changedtick(buf),
-      lines = buf and vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-        or disk_snapshot.bytes and preview.read(uri)
-        or nil,
+      lines = buf and vim.api.nvim_buf_get_lines(buf, 0, -1, false) or disk_snapshot.bytes and preview.read(uri) or nil,
       disk = disk_snapshot,
     }
     if buf then
@@ -136,17 +133,13 @@ function M.capture(edit, encoding, root, baseline)
       for _, change in ipairs(changes) do
         local id = change.annotationId
         if id and not annotations[id] then
-          local annotation = assert(
-            edit.changeAnnotations and edit.changeAnnotations[id],
-            "Missing change annotation: " .. id
-          )
+          local annotation =
+            assert(edit.changeAnnotations and edit.changeAnnotations[id], "Missing change annotation: " .. id)
           annotations[id] = true
           table.insert(
             item.lines,
             1,
-            "Annotation: "
-              .. annotation.label
-              .. (annotation.description and " — " .. annotation.description or "")
+            "Annotation: " .. annotation.label .. (annotation.description and " — " .. annotation.description or "")
           )
         end
       end

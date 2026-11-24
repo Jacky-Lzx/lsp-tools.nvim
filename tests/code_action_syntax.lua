@@ -74,12 +74,8 @@ local function run()
     vim.deep_equal(repeated_sources[1].after, repeated_sources[2].before),
     "Sequential edits require distinct snapshots of the same path"
   )
-  local workspace =
-    require("lsp-tools.workspace_edit").capture(repeated.edit, "utf-8", vim.fn.getcwd())
-  assert(
-    #workspace.items[1].sources == 2 and workspace.validate(),
-    "Rename keeps per-file snapshot order"
-  )
+  local workspace = require("lsp-tools.workspace_edit").capture(repeated.edit, "utf-8", vim.fn.getcwd())
+  assert(#workspace.items[1].sources == 2 and workspace.validate(), "Rename keeps per-file snapshot order")
 
   local old_client = vim.lsp.get_client_by_id
   vim.lsp.get_client_by_id = function(id)
@@ -109,13 +105,8 @@ local function run()
   local function check()
     local buf = frame()
     local rows = api.nvim_buf_get_lines(buf, 0, -1, false)
-    local marks = api.nvim_buf_get_extmarks(
-      buf,
-      api.nvim_create_namespace("GitToolsDiffSyntax"),
-      0,
-      -1,
-      { details = true }
-    )
+    local marks =
+      api.nvim_buf_get_extmarks(buf, api.nvim_create_namespace("GitToolsDiffSyntax"), 0, -1, { details = true })
     local ends, colors = 0, 0
     for _, mark in ipairs(marks) do
       local text, hl = rows[mark[2] + 1], mark[4].hl_group
@@ -143,10 +134,7 @@ local function run()
         end
         screen[#screen + 1] = table.concat(cells)
       end
-      assert(
-        table.concat(screen, "\n"):find("outer", 1, true),
-        "Real terminal frame must display code"
-      )
+      assert(table.concat(screen, "\n"):find("outer", 1, true), "Real terminal frame must display code")
     end
   end
   check()
@@ -183,10 +171,7 @@ if vim.env.LSP_TOOLS_TUI == "1" then
     local ok, err = coroutine.resume(thread)
     if not ok then
       if vim.env.LSP_TOOLS_TEST_TMP then
-        vim.fn.writefile(
-          { tostring(err), debug.traceback(thread) },
-          vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-        )
+        vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       end
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) ~= "dead" then

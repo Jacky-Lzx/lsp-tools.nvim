@@ -82,10 +82,7 @@ local all_clients = vim.lsp.get_clients
 vim.lsp.get_clients = function(filter)
   return filter.method and {} or { one }
 end
-check(
-  #vim.lsp.get_clients({ bufnr = buf }) == 1,
-  "unsupported-method fixture has an attached client"
-)
+check(#vim.lsp.get_clients({ bufnr = buf }) == 1, "unsupported-method fixture has an attached client")
 check(tools.lsp_definitions() == false, "an attached client without the capability cannot open UI")
 vim.lsp.get_clients = all_clients
 clients = { one, two }
@@ -118,10 +115,7 @@ check(
   p.entries[1].item.pos[2] == 4 and #p.entries[1].item.data.client_ids == 2,
   "byte columns and provider provenance survive deduplication"
 )
-check(
-  p.opts.result_layout == "grep" and p.opts.syntax.enabled,
-  "location rows share grep's columns and source syntax"
-)
+check(p.opts.result_layout == "grep" and p.opts.syntax.enabled, "location rows share grep's columns and source syntax")
 p:confirm()
 check(
   p.closed and api.nvim_get_current_win() == win and api.nvim_win_get_cursor(win)[2] == 4,
@@ -168,10 +162,7 @@ clients = { one, two }
 p, a, b = opened("definitions", { jump_single = true })
 a.callback(nil, { loc(0, 2, 7) })
 flush()
-check(
-  vim.deep_equal(windows_before, api.nvim_list_wins()),
-  "wait for every provider before showing UI"
-)
+check(vim.deep_equal(windows_before, api.nvim_list_wins()), "wait for every provider before showing UI")
 local sent = #calls
 b.callback(nil, { loc(1, 0, 4) })
 wait(function()
@@ -188,28 +179,19 @@ p, a = opened("definitions", { jump_single = true })
 local before_notices = #notices
 a.callback(nil, {})
 check(p.closed and #notices == before_notices + 1, "empty locations report without opening UI")
-check(
-  vim.deep_equal(windows_before, api.nvim_list_wins()),
-  "empty response keeps the source visible"
-)
+check(vim.deep_equal(windows_before, api.nvim_list_wins()), "empty response keeps the source visible")
 
 p, a = opened("definitions", { jump_single = true, request_timeout = 30 })
 wait(function()
   return p.closed
 end, "pending navigation times out")
-check(
-  a.cancelled and notices[#notices]:find("timed out", 1, true),
-  "timeout cancels and explains failure"
-)
+check(a.cancelled and notices[#notices]:find("timed out", 1, true), "timeout cancels and explains failure")
 check(vim.deep_equal(windows_before, api.nvim_list_wins()), "timeout leaves no empty picker")
 
 p, a = opened("definitions", { jump_single = true })
 api.nvim_win_set_cursor(win, { 2, 0 })
 a.callback(nil, { loc(0, 2, 7) })
-check(
-  p.closed and api.nvim_win_get_cursor(win)[1] == 2,
-  "cursor movement discards delayed navigation"
-)
+check(p.closed and api.nvim_win_get_cursor(win)[1] == 2, "cursor movement discards delayed navigation")
 
 api.nvim_win_set_cursor(win, { 3, 0 })
 p, a = opened("definitions", { jump_single = true })
@@ -284,10 +266,7 @@ a.callback(nil, {
 wait(function()
   return not p.loading
 end, "hierarchical symbols finish")
-check(
-  #p.entries == 2 and p.entries[2].item.depth == 1,
-  "nested document symbols retain their depth"
-)
+check(#p.entries == 2 and p.entries[2].item.depth == 1, "nested document symbols retain their depth")
 local symbol_line = api.nvim_buf_get_lines(p.list_buf, 0, 1, false)[1]
 check(symbol_line:match("^parent %[%w+%]"), "symbol content precedes file metadata")
 check(vim.fn.strwidth(symbol_line) == p.resolved.width, "symbol file metadata is right aligned")
@@ -365,10 +344,7 @@ local before_cancel = api.nvim_win_get_cursor(win)
 p:close()
 check(latest.cancelled, "closing cancels pending workspace symbol resolution")
 latest.callback(nil, { name = "lazy", kind = 12, location = loc(1, 0, 4) })
-check(
-  vim.deep_equal(api.nvim_win_get_cursor(win), before_cancel),
-  "late resolve cannot jump after cancellation"
-)
+check(vim.deep_equal(api.nvim_win_get_cursor(win), before_cancel), "late resolve cannot jump after cancellation")
 
 clients = { one, two }
 p, a, b = opened("workspace_symbols")
@@ -408,10 +384,7 @@ wait(function()
 end, "separate target result arrives")
 api.nvim_buf_set_lines(target, 0, -1, false, { "changed target" })
 p.opts.actions.vsplit(p)
-check(
-  not p.closed and #api.nvim_list_wins() > 1,
-  "stale target split is rejected while picker stays open"
-)
+check(not p.closed and #api.nvim_list_wins() > 1, "stale target split is rejected while picker stays open")
 p:close()
 check(#api.nvim_list_wins() == 1, "rejected target split leaves no extra destination")
 
@@ -442,19 +415,10 @@ p:close()
 local other = api.nvim_create_buf(true, false)
 api.nvim_buf_set_name(other, vim.fn.tempname() .. "-other.lua")
 api.nvim_buf_set_lines(other, 0, -1, false, { "other" })
-local ns, lint =
-  api.nvim_create_namespace("picker-server"), api.nvim_create_namespace("picker-lint")
+local ns, lint = api.nvim_create_namespace("picker-server"), api.nvim_create_namespace("picker-lint")
 vim.diagnostic.config({ virtual_text = false, signs = false, underline = false })
-vim.diagnostic.set(
-  ns,
-  buf,
-  { { lnum = 0, col = 0, message = "source error", severity = 1, source = "server" } }
-)
-vim.diagnostic.set(
-  lint,
-  buf,
-  { { lnum = 1, col = 0, message = "lint warning", severity = 2, source = "lint" } }
-)
+vim.diagnostic.set(ns, buf, { { lnum = 0, col = 0, message = "source error", severity = 1, source = "server" } })
+vim.diagnostic.set(lint, buf, { { lnum = 1, col = 0, message = "lint warning", severity = 2, source = "lint" } })
 vim.diagnostic.set(ns, other, { { lnum = 0, col = 0, message = "other error", severity = 1 } })
 clients = {}
 p = tools.pick_diagnostics()
@@ -465,11 +429,7 @@ check(
 p:close()
 p = tools.pick_diagnostics({ scope = "buffer", namespace = lint })
 check(#p.entries == 1 and p:current().source == "lint", "buffer and namespace filters are honored")
-vim.diagnostic.set(
-  lint,
-  buf,
-  { { lnum = 1, col = 0, message = "updated warning", severity = 2, source = "lint" } }
-)
+vim.diagnostic.set(lint, buf, { { lnum = 1, col = 0, message = "updated warning", severity = 2, source = "lint" } })
 wait(function()
   return p:current() and p:current().text == "updated warning"
 end, "diagnostic changes refresh open picker")
@@ -496,9 +456,6 @@ check(
   p.closed and a.cancelled and not tools.lsp_references(),
   "disabling pickers closes UI and cancels pending requests"
 )
-check(
-  not package.loaded.snacks and not package.loaded["snacks.picker"],
-  "LSP pickers require no Snacks"
-)
+check(not package.loaded.snacks and not package.loaded["snacks.picker"], "LSP pickers require no Snacks")
 print(("LSP selection pickers: %d assertions passed"):format(count))
 vim.cmd("qa!")

@@ -17,20 +17,12 @@ local function exercise(buffer)
   stale()
   vim.cmd("OwnedCommandFixture")
   assert(calls == 11)
-  local create = buffer
-      and function(...)
-        vim.api.nvim_buf_create_user_command(buffer, ...)
-      end
-    or vim.api.nvim_create_user_command
+  local create = buffer and function(...)
+    vim.api.nvim_buf_create_user_command(buffer, ...)
+  end or vim.api.nvim_create_user_command
   create("OwnedCommandFixture", function() end, { desc = "same description" })
   local user = command()
-  local ok, err = pcall(
-    registry.create,
-    "OwnedCommandFixture",
-    function() end,
-    { force = true },
-    buffer
-  )
+  local ok, err = pcall(registry.create, "OwnedCommandFixture", function() end, { force = true }, buffer)
   assert(not ok and tostring(err):find("Command already exists", 1, true))
   cleanup()
   registry.delete("OwnedCommandFixture", buffer)

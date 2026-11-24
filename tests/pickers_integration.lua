@@ -117,20 +117,14 @@ local function run()
       return api.nvim_buf_get_lines(buf, item.pos[1] - 1, item.pos[1], false)[1] == item.code
         and api.nvim_win_get_cursor(p.preview_win)[1] == item.pos[1]
     end, "preview displays the selected symbol's actual source code")
-    assert(
-      vim.bo[api.nvim_win_get_buf(p.preview_win)].filetype == "lua",
-      "symbol source preview retains Lua syntax"
-    )
+    assert(vim.bo[api.nvim_win_get_buf(p.preview_win)].filetype == "lua", "symbol source preview retains Lua syntax")
     local top = api.nvim_win_call(p.preview_win, function()
       return vim.fn.line("w0")
     end)
     local bottom = api.nvim_win_call(p.preview_win, function()
       return vim.fn.line("w$")
     end)
-    assert(
-      top <= item.pos[1] and bottom >= item.pos[1],
-      "selected symbol is visible in the preview"
-    )
+    assert(top <= item.pos[1] and bottom >= item.pos[1], "selected symbol is visible in the preview")
     assert(api.nvim_get_current_win() == p.input_win, "source preview keeps search input focused")
   end
   local function choose(p, text)
@@ -271,16 +265,10 @@ local function run()
     return p.closed and vim.fn.mode():sub(1, 1) ~= "i"
   end, "Enter confirms a reference and leaves Insert mode")
   vim.notify = notify
-  assert(
-    #reference_notices == 0,
-    "reference confirmation warns: " .. vim.inspect(reference_notices)
-  )
+  assert(#reference_notices == 0, "reference confirmation warns: " .. vim.inspect(reference_notices))
   assert(
     vim.deep_equal(api.nvim_win_get_cursor(win), expected),
-    "reference jumps to "
-      .. vim.inspect(expected)
-      .. ", got "
-      .. vim.inspect(api.nvim_win_get_cursor(win))
+    "reference jumps to " .. vim.inspect(expected) .. ", got " .. vim.inspect(api.nvim_win_get_cursor(win))
   )
   if configured then
     api.nvim_input(vim.g.mapleader .. "ss")
@@ -323,10 +311,7 @@ local function run()
     return p.query == "alpha" and not p.loading and #p.entries >= 1
   end, "latest workspace-symbol query returns real LuaLS results")
   assert(p:current().name:find("alpha", 1, true))
-  check_rows(
-    p,
-    require("lsp-tools.symbols.icons")[vim.lsp.protocol.SymbolKind[p:current().kind]].hl
-  )
+  check_rows(p, require("lsp-tools.symbols.icons")[vim.lsp.protocol.SymbolKind[p:current().kind]].hl)
   check_preview(p)
   close()
   local ns = api.nvim_create_namespace("picker-integration")
@@ -385,10 +370,7 @@ local thread = coroutine.create(run)
 local function step()
   local ok, err = coroutine.resume(thread)
   if not ok then
-    vim.fn.writefile(
-      { tostring(err), debug.traceback(thread) },
-      vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-    )
+    vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
     vim.cmd("cquit 1")
   elseif coroutine.status(thread) == "dead" then
     vim.fn.writefile({

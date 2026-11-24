@@ -67,10 +67,7 @@ local function run()
     return text() == "alpha › beta"
   end, "LuaLS supplies nested breadcrumb path")
   local function winbar(target)
-    return api.nvim_eval_statusline(
-      vim.wo[target].winbar,
-      { winid = target, use_winbar = true, highlights = true }
-    )
+    return api.nvim_eval_statusline(vim.wo[target].winbar, { winid = target, use_winbar = true, highlights = true })
   end
   local function typing(target, render)
     if not tui then
@@ -210,10 +207,7 @@ local function run()
   end)
   api.nvim_buf_set_lines(buf, 1, 2, false, { "  local function updated()" })
   api.nvim_exec_autocmds("TextChanged", { buffer = buf })
-  assert(
-    text(split) == "alpha › beta",
-    "editing preserves the path until its replacement arrives"
-  )
+  assert(text(split) == "alpha › beta", "editing preserves the path until its replacement arrives")
   wait(function()
     return text(split) == "alpha › updated"
   end, "LuaLS refreshes renamed scope")

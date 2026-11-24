@@ -27,13 +27,7 @@ local function run()
   local function buffer(name)
     local buf = api.nvim_create_buf(true, false)
     api.nvim_buf_set_name(buf, root .. "/" .. name)
-    api.nvim_buf_set_lines(
-      buf,
-      0,
-      -1,
-      false,
-      { 'local value = "😀hello"', "local options = {}", "return value" }
-    )
+    api.nvim_buf_set_lines(buf, 0, -1, false, { 'local value = "😀hello"', "local options = {}", "return value" })
     return buf
   end
   local one, two = buffer("lua/results/init.lua"), buffer("lua/sources/init.lua")
@@ -80,14 +74,8 @@ local function run()
   end
   local icon = vim.diagnostic.config().signs
   icon = type(icon) == "table" and icon.text and icon.text[1] or ""
-  assert(
-    attr(icon) ~= attr("类型错误"),
-    "severity color is limited to the icon in the actual theme"
-  )
-  assert(
-    attr("lua_ls") ~= attr("类型错误"),
-    "source metadata is visibly dimmer than the message"
-  )
+  assert(attr(icon) ~= attr("类型错误"), "severity color is limited to the icon in the actual theme")
+  assert(attr("lua_ls") ~= attr("类型错误"), "source metadata is visibly dimmer than the message")
   local body = vim.fn.screenpos(v.win, 1, 1)
   local bar = ""
   for col = body.col, body.col + api.nvim_win_get_width(v.win) - 1 do
@@ -118,8 +106,7 @@ local function run()
     "native closed fold retains the styled file caption"
   )
   local header = lines[folded]
-  local name_col = at.col
-    + vim.fn.strdisplaywidth(header:sub(1, assert(header:find("init.lua", 1, true)) - 1))
+  local name_col = at.col + vim.fn.strdisplaywidth(header:sub(1, assert(header:find("init.lua", 1, true)) - 1))
   local count_col = at.col + vim.fn.strdisplaywidth(header:sub(1, assert(header:find("2$")) - 1))
   assert(
     vim.fn.screenattr(at.row, name_col) ~= vim.fn.screenattr(at.row, count_col),
@@ -137,10 +124,7 @@ local function run()
     return v.preview
   end, "preview opens with language highlighting")
   local p = v.preview
-  assert(
-    p.highlight_backend == "treesitter" and p.filetype == "lua",
-    "preview uses actual Lua highlight queries"
-  )
+  assert(p.highlight_backend == "treesitter" and p.filetype == "lua", "preview uses actual Lua highlight queries")
   vim.cmd("redraw!")
   local target = vim.fn.screenpos(p.win, p.target_row, 1)
   assert(target.row > 0 and target.col > 0, "preview initially shows the target source line")
@@ -260,10 +244,7 @@ local thread = coroutine.create(run)
 local function step()
   local ok, value = coroutine.resume(thread)
   if not ok then
-    vim.fn.writefile(
-      { tostring(value), debug.traceback(thread) },
-      vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-    )
+    vim.fn.writefile({ tostring(value), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
     vim.cmd("cquit 1")
   elseif coroutine.status(thread) == "dead" then
     vim.fn.writefile({

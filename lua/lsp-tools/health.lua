@@ -29,10 +29,7 @@ function M.check()
       { "Install/mount selection-tools.nvim or disable the affected tools" }
     )
   end
-  if
-    (config.enabled.code_actions or config.enabled.rename)
-    and not available("lua/git_tools/diff/init.lua")
-  then
+  if (config.enabled.code_actions or config.enabled.rename) and not available("lua/git_tools/diff/init.lua") then
     problem(
       "error",
       "git-tools is unavailable; enabled action or rename previews cannot open.",
@@ -59,11 +56,7 @@ function M.check()
     local status = require("lsp-tools.servers.status")
     for _, server in ipairs(status.snapshot()) do
       if server.error or server.requested and not server.configured then
-        problem(
-          "error",
-          server.name .. ": " .. status.describe(server),
-          { "Correct the server configuration" }
-        )
+        problem("error", server.name .. ": " .. status.describe(server), { "Correct the server configuration" })
       elseif server.requested and server.executable == false then
         problem(
           "warn",
@@ -74,11 +67,7 @@ function M.check()
     end
   end
   local lualine = package.loaded.lualine
-  if
-    config.enabled.results
-    and type(lualine) == "table"
-    and type(lualine.get_config) == "function"
-  then
+  if config.enabled.results and type(lualine) == "table" and type(lualine.get_config) == "function" then
     local ok, value = pcall(lualine.get_config)
     if ok then
       local active = next(value.winbar or {}) or next(value.inactive_winbar or {})

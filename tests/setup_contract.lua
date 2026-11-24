@@ -11,9 +11,7 @@ assert(vim.deep_equal(commands, vim.api.nvim_get_commands({})), "Invalid setup r
 assert(vim.deep_equal(handlers, vim.api.nvim_get_autocmds({})), "Invalid setup replaced handlers")
 plugin.setup(caller)
 assert(#vim.api.nvim_get_autocmds({}) == #handlers, "Repeated setup duplicated automatic handlers")
-print(
-  "lsp-tools.nvim: setup input isolation, invalid configuration and registration lifetime passed"
-)
+print("lsp-tools.nvim: setup input isolation, invalid configuration and registration lifetime passed")
 
 local opts = {
   rename = { delta = { args = { "--width=40" } } },
@@ -24,10 +22,7 @@ plugin.setup(opts)
 opts.rename.delta.args[1] = "changed"
 assert(plugin.configuration().options.rename.delta.args[1] == "--width=40")
 plugin.update({ references = false })
-assert(
-  plugin.configuration().enabled.lightbulb
-    and plugin.configuration().options.lightbulb.debounce == 12
-)
+assert(plugin.configuration().enabled.lightbulb and plugin.configuration().options.lightbulb.debounce == 12)
 assert(plugin.configuration().options.rename.delta.args[1] == "--width=40")
 local before = plugin.configuration()
 local moved, message = pcall(plugin.setup, { lua = true })

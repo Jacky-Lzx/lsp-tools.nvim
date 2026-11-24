@@ -114,12 +114,7 @@ function M.open(opts)
             return request.byte(token.ctx.buf, link.range.start, response.client.offset_encoding),
               request.byte(token.ctx.buf, link.range["end"], response.client.offset_encoding)
           end)
-          if
-            ok
-            and not before(pos, first)
-            and before(pos, last)
-            and (not link.target or not seen[link.target])
-          then
+          if ok and not before(pos, first) and before(pos, last) and (not link.target or not seen[link.target]) then
             if link.target then
               seen[link.target] = true
             end
@@ -140,10 +135,7 @@ function M.open(opts)
       vim.ui.select(found, {
         prompt = "Open LSP link",
         format_item = function(item)
-          return (item.link.tooltip or item.link.target or "Resolve link")
-            .. " ["
-            .. item.client.name
-            .. "]"
+          return (item.link.tooltip or item.link.target or "Resolve link") .. " [" .. item.client.name .. "]"
         end,
       }, function(item)
         vim.schedule(function()
@@ -172,17 +164,13 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
   assert(
     type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
     "request_timeout must be positive"
   )
   for _, name in ipairs({ "fallback", "open" }) do
-    assert(
-      next_config[name] == nil or type(next_config[name]) == "function",
-      name .. " must be a function"
-    )
+    assert(next_config[name] == nil or type(next_config[name]) == "function", name .. " must be a function")
   end
   M.disable()
   config, enabled = next_config, true

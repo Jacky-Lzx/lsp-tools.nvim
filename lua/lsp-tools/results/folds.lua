@@ -65,11 +65,7 @@ function M.reveal(v, line)
   api.nvim_win_call(v.win, function()
     if vim.wo.foldenable and layout then
       for _, group in ipairs(layout.fold_ranges) do
-        if
-          group.first <= line
-          and line <= group.last
-          and vim.fn.foldclosed(group.first) == group.first
-        then
+        if group.first <= line and line <= group.last and vim.fn.foldclosed(group.first) == group.first then
           command(group.first, "zo")
         end
       end

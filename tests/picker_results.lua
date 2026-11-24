@@ -48,10 +48,7 @@ local results = require("lsp-tools.results")
 local v = import(picker({ first }))
 check(#v.items == 1 and v.items[1].pos[2] == 4, "smart imports selection with UTF8 byte column")
 check(v.ctx.win == win and api.nvim_get_current_win() == win, "source focus and context preserved")
-check(
-  v.items[1].filename == directory .. "/source.lua",
-  "relative file resolves against picker cwd"
-)
+check(v.items[1].filename == directory .. "/source.lua", "relative file resolves against picker cwd")
 v = import(picker(), { append = true })
 check(#v.items == 3, "append retains prior snapshot and imports all filtered items")
 results.close("picker")

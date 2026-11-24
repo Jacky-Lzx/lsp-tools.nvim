@@ -34,11 +34,7 @@ local opts = {
 }
 t.setup(opts)
 assert(not hl("LspToolsHoverNormal").bg and not hl("LspToolsHoverBorder").bg)
-local _, win = vim.lsp.util.open_floating_preview(
-  { "documentation" },
-  "plaintext",
-  { focus_id = "textDocument/hover" }
-)
+local _, win = vim.lsp.util.open_floating_preview({ "documentation" }, "plaintext", { focus_id = "textDocument/hover" })
 assert(vim.wo[win].winhighlight:find("FloatBorder:LspToolsHoverBorder", 1, true))
 assert(t.set("solid"))
 assert(hl("LspToolsHoverNormal").bg == 0x282a36 and hl("LspToolsHoverBorder").bg == 0x282a36)
@@ -54,8 +50,7 @@ hover.setup({})
 assert(hl("LspToolsHoverNormal").bg == 0x171720)
 assert(t.set("theme-tools-dracula"))
 assert(not hl("LspToolsHoverNormal").bg)
-opts.palette =
-  { overrides = { ui = { float_bg = "#123456", float_fg = "#654321", border = "#abcdef" } } }
+opts.palette = { overrides = { ui = { float_bg = "#123456", float_fg = "#654321", border = "#abcdef" } } }
 t.setup(opts)
 assert(hl("LspToolsHoverNormal").bg == 0x123456 and hl("LspToolsHoverNormal").fg == 0x654321)
 assert(hl("LspToolsHoverBorder").bg == 0x123456 and hl("LspToolsHoverBorder").fg == 0xabcdef)
@@ -64,10 +59,7 @@ assert(vim.lsp.util.open_floating_preview == native)
 local before = hl("LspToolsDefaultHoverNormal")
 api.nvim_set_hl(0, "NormalFloat", { fg = "#111111", bg = "#222222" })
 t.refresh_palette()
-assert(
-  vim.deep_equal(before, hl("LspToolsDefaultHoverNormal")),
-  "disabled hover retained its palette subscription"
-)
+assert(vim.deep_equal(before, hl("LspToolsDefaultHoverNormal")), "disabled hover retained its palette subscription")
 if api.nvim_win_is_valid(win) then
   api.nvim_win_close(win, true)
 end

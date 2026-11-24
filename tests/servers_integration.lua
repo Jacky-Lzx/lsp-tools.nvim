@@ -53,10 +53,7 @@ local function run()
   )
   assert(vim.g.lsp_tools_fixture_initialized == 1, "upstream initialization hook runs")
   assert(tools.server_status(first)[1].clients[1].attached, "status reports actual attachment")
-  assert(
-    require("lsp-tools.servers.status").describe(tools.server_status(first)[1]) == "Attached",
-    "attached status"
-  )
+  assert(require("lsp-tools.servers.status").describe(tools.server_status(first)[1]) == "Attached", "attached status")
 
   local second = source("/one/nested/second.fixture")
   assert(
@@ -113,10 +110,7 @@ local function run()
     },
   })
   local starting = vim.lsp.get_clients({ name = "lsp_tools_starting", _uninitialized = true })
-  assert(
-    #starting == 1 and not starting[1].initialized,
-    "client is still awaiting initialize response"
-  )
+  assert(#starting == 1 and not starting[1].initialized, "client is still awaiting initialize response")
   tools.setup({ servers = false })
   wait(function()
     return #vim.lsp.get_clients({ name = "lsp_tools_starting", _uninitialized = true }) == 0

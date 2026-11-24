@@ -19,8 +19,7 @@ local defaults = {
   icons = require("lsp-tools.symbols.icons"),
 }
 local config = vim.deepcopy(defaults)
-local mode_labels =
-  { compact = "Compact", sections = "Sections", structure = "Structure", all = "All" }
+local mode_labels = { compact = "Compact", sections = "Sections", structure = "Structure", all = "All" }
 local unfiltered_filetypes = {
   asciidoc = true,
   bib = true,
@@ -125,12 +124,7 @@ update_current = function(s)
   if not fresh(s) or not valid(s.source) or api.nvim_win_get_buf(s.source) ~= s.buf then
     return
   end
-  local node = model.current(
-    s.doc.roots,
-    api.nvim_win_get_cursor(s.source),
-    s.doc.mode,
-    vim.bo[s.buf].filetype
-  )
+  local node = model.current(s.doc.roots, api.nvim_win_get_cursor(s.source), s.doc.mode, vim.bo[s.buf].filetype)
   while node do
     for row, entry in ipairs(s.rows or {}) do
       if entry.node.key == node.key then
@@ -183,8 +177,7 @@ render = function(s)
     local message = "No symbols"
     if s.doc and #s.doc.roots > 0 and mode ~= "all" then
       local key = (s.bindings.actions.mode or {})[1]
-      message = key and "No matches · " .. require("lsp-tools.keymaps").label(key) .. " for all"
-        or "No matches"
+      message = key and "No matches · " .. require("lsp-tools.keymaps").label(key) .. " for all" or "No matches"
     end
     lines = { s.status or message }
   end
@@ -196,13 +189,7 @@ render = function(s)
     api.nvim_buf_set_extmark(s.out, ns, row - 1, 0, { end_col = mark[1], hl_group = "Comment" })
     api.nvim_buf_set_extmark(s.out, ns, row - 1, mark[1], { end_col = mark[2], hl_group = mark[3] })
     if #lines[row] > mark[2] then
-      api.nvim_buf_set_extmark(
-        s.out,
-        ns,
-        row - 1,
-        mark[2],
-        { end_col = #lines[row], hl_group = "Comment" }
-      )
+      api.nvim_buf_set_extmark(s.out, ns, row - 1, mark[2], { end_col = #lines[row], hl_group = "Comment" })
     end
     if s.rows[row].node.key == selected then
       api.nvim_win_set_cursor(s.win, { row, 0 })
@@ -377,8 +364,7 @@ close = function(s)
     end
     if not ok and valid(s.win) then
       -- Keep the tab when its last window is the sidebar.
-      local buf = s.buf and api.nvim_buf_is_valid(s.buf) and s.buf
-        or api.nvim_create_buf(true, false)
+      local buf = s.buf and api.nvim_buf_is_valid(s.buf) and s.buf or api.nvim_create_buf(true, false)
       vim.wo[s.win].winfixbuf = false
       api.nvim_win_set_buf(s.win, buf)
       set_options(s.win, s.source_options)
@@ -623,16 +609,10 @@ function M.setup(opts)
     "outline.indent must be a non-negative integer"
   )
   for _, key in ipairs({ "width", "min_width", "max_width", "debounce", "request_timeout" }) do
-    assert(
-      type(config[key]) == "number" and config[key] > 0,
-      "outline." .. key .. " must be positive"
-    )
+    assert(type(config[key]) == "number" and config[key] > 0, "outline." .. key .. " must be positive")
   end
   assert(
-    config.mode == "auto"
-      or config.mode == "all"
-      or config.mode == "sections"
-      or config.mode == "structure",
+    config.mode == "auto" or config.mode == "all" or config.mode == "sections" or config.mode == "structure",
     "invalid outline.mode"
   )
   enabled = config.enabled ~= false
@@ -675,29 +655,22 @@ watch = function()
       end
     end,
   })
-  api.nvim_create_autocmd(
-    { "TextChanged", "TextChangedI", "TextChangedP", "BufFilePost", "LspAttach", "LspDetach" },
-    {
-      group = group,
-      callback = function(event)
-        for _, s in pairs(sessions) do
-          if s.buf == event.buf then
-            queue(s)
-          end
+  api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP", "BufFilePost", "LspAttach", "LspDetach" }, {
+    group = group,
+    callback = function(event)
+      for _, s in pairs(sessions) do
+        if s.buf == event.buf then
+          queue(s)
         end
-      end,
-    }
-  )
+      end
+    end,
+  })
   api.nvim_create_autocmd({ "WinClosed", "BufWipeout", "TabClosed" }, {
     group = group,
     callback = function()
       vim.schedule(function()
         for _, s in pairs(sessions) do
-          if
-            not alive(s)
-            or not api.nvim_tabpage_is_valid(s.tab)
-            or not api.nvim_buf_is_valid(s.out)
-          then
+          if not alive(s) or not api.nvim_tabpage_is_valid(s.tab) or not api.nvim_buf_is_valid(s.out) then
             close(s)
           elseif s.buf and not api.nvim_buf_is_valid(s.buf) then
             cancel(s)

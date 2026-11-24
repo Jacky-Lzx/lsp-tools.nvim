@@ -45,10 +45,7 @@ check(model.diagnostic_valid(p:current()), "unchanged unloaded diagnostics remai
 p:confirm()
 check(p.closed, "confirm closes the diagnostic picker")
 check(api.nvim_get_current_buf() == buf, "confirm opens the diagnostic's file")
-check(
-  vim.deep_equal(api.nvim_win_get_cursor(win), { 2, 3 }),
-  "jump uses the exact diagnostic position"
-)
+check(vim.deep_equal(api.nvim_win_get_cursor(win), { 2, 3 }), "jump uses the exact diagnostic position")
 
 local file
 p, buf, file = open("disk-change")
@@ -61,10 +58,7 @@ rejected(p, "removed diagnostics cannot confirm before the scheduled refresh")
 
 p, buf = open("loaded-before-confirm")
 vim.fn.bufload(buf)
-check(
-  model.diagnostic_valid(p:current()),
-  "loading unchanged text does not invalidate an unloaded snapshot"
-)
+check(model.diagnostic_valid(p:current()), "loading unchanged text does not invalidate an unloaded snapshot")
 p:confirm()
 check(p.closed and api.nvim_get_current_buf() == buf, "a newly loaded target remains jumpable")
 

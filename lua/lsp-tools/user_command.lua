@@ -13,10 +13,7 @@ function M.create(name, callback, opts, buffer)
   local scope = buffer or 0
   owned[scope] = owned[scope] or {}
   local previous, existing = owned[scope][name], current(name, buffer)
-  assert(
-    not existing or previous and vim.deep_equal(existing, previous),
-    "Command already exists: " .. name
-  )
+  assert(not existing or previous and vim.deep_equal(existing, previous), "Command already exists: " .. name)
   opts = vim.tbl_extend("force", {}, opts or {}, { force = existing ~= nil })
   local action = callback
   if type(callback) == "function" then
@@ -35,11 +32,7 @@ function M.create(name, callback, opts, buffer)
     if buffer and not api.nvim_buf_is_valid(buffer) then
       return
     end
-    if
-      owned[scope]
-      and owned[scope][name] == installed
-      and vim.deep_equal(current(name, buffer), installed)
-    then
+    if owned[scope] and owned[scope][name] == installed and vim.deep_equal(current(name, buffer), installed) then
       M.delete(name, buffer)
     end
   end

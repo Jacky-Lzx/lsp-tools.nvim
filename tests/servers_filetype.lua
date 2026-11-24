@@ -38,10 +38,7 @@ tools.setup({
     ft_none = config({}),
   },
 })
-check(
-  invoked == 0 and not vim.lsp.is_enabled("ft_lua"),
-  "unnamed empty-filetype buffer does not activate servers"
-)
+check(invoked == 0 and not vim.lsp.is_enabled("ft_lua"), "unnamed empty-filetype buffer does not activate servers")
 check(listener() == 1, "waiting servers share one FileType listener")
 local status = tools.server_status()
 check(
@@ -52,10 +49,7 @@ check(
   require("lsp-tools.servers.status").describe(status[1]) == "Waiting for a matching filetype",
   "pending state has a distinct explanation"
 )
-check(
-  tools.configuration().server_activation == "filetype",
-  "configuration exposes activation mode"
-)
+check(tools.configuration().server_activation == "filetype", "configuration exposes activation mode")
 local enable, calls = vim.lsp.enable, {}
 vim.lsp.enable = function(names, on)
   calls[#calls + 1] = { names = vim.deepcopy(names), on = on }
@@ -88,17 +82,11 @@ local hidden = vim.api.nvim_create_buf(true, false)
 vim.api.nvim_buf_set_name(hidden, vim.fn.tempname() .. ".py")
 vim.bo[hidden].filetype = "python"
 tools.setup({ servers = { ft_python = true } })
-check(
-  vim.lsp.is_enabled("ft_python") and listener() == 0,
-  "already-loaded hidden buffers activate matching servers"
-)
+check(vim.lsp.is_enabled("ft_python") and listener() == 0, "already-loaded hidden buffers activate matching servers")
 tools.setup({ servers = { ft_python = false } })
 vim.bo[hidden].filetype = "text"
 tools.setup({ servers = { ft_python = true } })
-check(
-  not vim.lsp.is_enabled("ft_python") and listener() == 1,
-  "disabled server can wait for its next matching buffer"
-)
+check(not vim.lsp.is_enabled("ft_python") and listener() == 1, "disabled server can wait for its next matching buffer")
 enable("ft_python")
 vim.api.nvim_exec_autocmds("FileType", { buffer = buf })
 local external
@@ -121,10 +109,7 @@ enable("ft_python", false)
 tools.setup({ servers = { ft_python = true } })
 check(not vim.lsp.is_enabled("ft_python"), "omitted mode preserves filetype activation")
 tools.setup({ server_activation = "eager" })
-check(
-  vim.lsp.is_enabled("ft_python") and listener() == 0,
-  "switching to eager activation enables waiting configs"
-)
+check(vim.lsp.is_enabled("ft_python") and listener() == 0, "switching to eager activation enables waiting configs")
 tools.setup({ servers = false })
 vim.lsp.enable = enable
 -- Explicit activation hints avoid executing unrelated native config files.
@@ -151,24 +136,16 @@ hints.lsp_tools_fixture[1] = "changed"
 check(tools.configuration().server_filetypes.lsp_tools_fixture[1] == "lua", "hints are copied")
 vim.bo[buf].filetype = "lua"
 local resolved = vim.lsp.config.lsp_tools_fixture
+check(vim.lsp.is_enabled("lsp_tools_fixture") and not reads.ft_python, "first file resolves only matching configs")
 check(
-  vim.lsp.is_enabled("lsp_tools_fixture") and not reads.ft_python,
-  "first file resolves only matching configs"
-)
-check(
-  resolved.settings.fixture.upstream
-    and resolved.settings.fixture.after
-    and resolved.settings.fixture.hinted,
+  resolved.settings.fixture.upstream and resolved.settings.fixture.after and resolved.settings.fixture.hinted,
   "deferred resolution retains native runtime, after and explicit overrides"
 )
 check(
   type(resolved.on_init) == "function" and type(resolved.root_markers[1]) == "table",
   "deferred resolution preserves hooks and root priority groups"
 )
-check(
-  vim.deep_equal(resolved.filetypes, { "lsp-tools-fixture" }),
-  "hints do not replace native filetypes"
-)
+check(vim.deep_equal(resolved.filetypes, { "lsp-tools-fixture" }), "hints do not replace native filetypes")
 tools.setup({ server_filetypes = { ft_python = {} } })
 check(
   vim.deep_equal(select(4, require("lsp-tools.servers").configuration()).ft_python.filetypes, {}),
@@ -177,15 +154,9 @@ check(
 tools.setup({ servers = false })
 for _, bad in ipairs({ true, "lua", 1 }) do
   check(not pcall(tools.setup, { server_filetypes = bad }), "invalid hint container rejected")
-  check(
-    not pcall(tools.setup, { server_filetypes = { ft_python = bad } }),
-    "invalid hint list rejected"
-  )
+  check(not pcall(tools.setup, { server_filetypes = { ft_python = bad } }), "invalid hint list rejected")
 end
-check(
-  not pcall(tools.setup, { server_filetypes = { ["../bad"] = {} } }),
-  "invalid hint name rejected"
-)
+check(not pcall(tools.setup, { server_filetypes = { ["../bad"] = {} } }), "invalid hint name rejected")
 vim.bo[buf].filetype = ""
 tools.setup({
   server_filetypes = { missing_hinted = { "lua" } },
@@ -196,10 +167,7 @@ vim.bo[buf].filetype = "text"
 -- Use activate directly so a deliberate configuration error does not escape an autocmd.
 vim.cmd("noautocmd setlocal filetype=lua")
 local ok, err = pcall(require("lsp-tools.servers").activate, buf)
-check(
-  not ok and tostring(err):find("No LSP config", 1, true),
-  "deferred errors are validated before activation"
-)
+check(not ok and tostring(err):find("No LSP config", 1, true), "deferred errors are validated before activation")
 check(not vim.lsp.is_enabled("missing_hinted"), "invalid config does not become enabled")
 tools.setup({ servers = false })
 getmetatable(vim.lsp.config).__index = lookup

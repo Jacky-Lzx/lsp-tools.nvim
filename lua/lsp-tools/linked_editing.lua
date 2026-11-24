@@ -91,11 +91,7 @@ function M.attach(client, bufnr)
         return request.position(ctx, client)
       end,
     }, function(results)
-      if
-        sessions[bufnr] ~= state
-        or generation ~= state.generation
-        or not request.valid(ctx, true)
-      then
+      if sessions[bufnr] ~= state or generation ~= state.generation or not request.valid(ctx, true) then
         return
       end
       state.pending = nil
@@ -109,10 +105,7 @@ function M.attach(client, bufnr)
       if not state.validate then
         if not state.warned then
           state.warned = true
-          vim.notify(
-            "Unsupported linked-editing wordPattern; configure linked_editing.validate",
-            vim.log.levels.WARN
-          )
+          vim.notify("Unsupported linked-editing wordPattern; configure linked_editing.validate", vim.log.levels.WARN)
         end
         return
       end
@@ -133,8 +126,7 @@ function M.attach(client, bufnr)
             not previous or previous[3] < r[1] or previous[3] == r[1] and previous[4] < r[2],
             "Overlapping linked ranges"
           )
-          local current =
-            table.concat(vim.api.nvim_buf_get_text(bufnr, r[1], r[2], r[3], r[4], {}), "\n")
+          local current = table.concat(vim.api.nvim_buf_get_text(bufnr, r[1], r[2], r[3], r[4], {}), "\n")
           assert(not text or text == current, "Linked ranges must have identical text")
           previous, text = r, current
         end
@@ -181,8 +173,7 @@ function M.attach(client, bufnr)
       clear()
       return
     end
-    local replacement =
-      vim.api.nvim_buf_get_text(bufnr, edited[1], edited[2], edited[3], edited[4], {})
+    local replacement = vim.api.nvim_buf_get_text(bufnr, edited[1], edited[2], edited[3], edited[4], {})
     if #replacement ~= 1 or not state.validate(replacement[1]) then
       clear()
       return
@@ -191,21 +182,13 @@ function M.attach(client, bufnr)
       if i ~= active then
         local target = range(id)
         if target then
-          local text =
-            vim.api.nvim_buf_get_text(bufnr, target[1], target[2], target[3], target[4], {})
+          local text = vim.api.nvim_buf_get_text(bufnr, target[1], target[2], target[3], target[4], {})
           if not vim.deep_equal(text, replacement) then
             -- An undo must restore its own complete edit without being mirrored.
             if not pcall(vim.cmd.undojoin) then
               return
             end
-            vim.api.nvim_buf_set_text(
-              bufnr,
-              target[1],
-              target[2],
-              target[3],
-              target[4],
-              replacement
-            )
+            vim.api.nvim_buf_set_text(bufnr, target[1], target[2], target[3], target[4], replacement)
           end
         end
       end
@@ -229,10 +212,7 @@ function M.attach(client, bufnr)
       refresh()
     end,
   })
-  vim.api.nvim_create_autocmd(
-    { "CursorMoved", "BufEnter" },
-    { group = group, buffer = bufnr, callback = refresh }
-  )
+  vim.api.nvim_create_autocmd({ "CursorMoved", "BufEnter" }, { group = group, buffer = bufnr, callback = refresh })
   vim.api.nvim_create_autocmd("LspDetach", {
     group = group,
     buffer = bufnr,
@@ -254,10 +234,7 @@ function M.attach(client, bufnr)
       clear()
     end,
   })
-  vim.api.nvim_create_autocmd(
-    "BufWipeout",
-    { group = group, buffer = bufnr, callback = state.detach }
-  )
+  vim.api.nvim_create_autocmd("BufWipeout", { group = group, buffer = bufnr, callback = state.detach })
   refresh()
 end
 
@@ -275,24 +252,16 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
   assert(
     type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
     "request_timeout must be positive"
   )
-  assert(
-    next_config.validate == nil or type(next_config.validate) == "function",
-    "validate must be a function"
-  )
+  assert(next_config.validate == nil or type(next_config.validate) == "function", "validate must be a function")
   M.disable()
   config, enabled = next_config, true
   local function attach(buf)
-    if
-      not vim.api.nvim_buf_is_valid(buf)
-      or vim.bo[buf].buftype ~= ""
-      or #vim.fn.win_findbuf(buf) == 0
-    then
+    if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" or #vim.fn.win_findbuf(buf) == 0 then
       return
     end
     local clients = vim.lsp.get_clients({ bufnr = buf, method = method })

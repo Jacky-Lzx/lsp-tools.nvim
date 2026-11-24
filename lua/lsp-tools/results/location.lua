@@ -28,17 +28,12 @@ function M.lsp(location, client, cache)
     end
     lines = cache[path] or nil
   end
-  local line = loaded
-      and api.nvim_buf_get_lines(buf, range.start.line, range.start.line + 1, false)[1]
+  local line = loaded and api.nvim_buf_get_lines(buf, range.start.line, range.start.line + 1, false)[1]
     or lines and lines[range.start.line + 1]
-  local col = line and vim.str_byteindex(line, client.offset_encoding, range.start.character, true)
-    or 0
-  local last = loaded
-      and api.nvim_buf_get_lines(buf, range["end"].line, range["end"].line + 1, false)[1]
+  local col = line and vim.str_byteindex(line, client.offset_encoding, range.start.character, true) or 0
+  local last = loaded and api.nvim_buf_get_lines(buf, range["end"].line, range["end"].line + 1, false)[1]
     or lines and lines[range["end"].line + 1]
-  local finish = last
-      and vim.str_byteindex(last, client.offset_encoding, range["end"].character, true)
-    or col
+  local finish = last and vim.str_byteindex(last, client.offset_encoding, range["end"].character, true) or col
   return {
     uri = uri,
     filename = path,

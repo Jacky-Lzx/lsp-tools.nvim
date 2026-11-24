@@ -102,14 +102,8 @@ package.loaded["input-tools"] = {
         and opts.prompt == nil,
       "rename requests a left-aligned title without an inline label"
     )
-    check(
-      opts.hints and type(opts.history) == "string",
-      "built-in rename enables hints and isolated history"
-    )
-    check(
-      opts.validate("bar") == true and type(opts.validate("")) == "string",
-      "rename rejects empty drafts in place"
-    )
+    check(opts.hints and type(opts.history) == "string", "built-in rename enables hints and isolated history")
+    check(opts.validate("bar") == true and type(opts.validate("")) == "string", "rename rejects empty drafts in place")
     general_callback = callback
   end,
 }
@@ -145,10 +139,7 @@ tools.rename()
 local before_cancel = #calls
 tools.cancel_rename()
 late_confirm("late")
-check(
-  handle_cancels == 1 and #calls == before_cancel,
-  "cancel_rename closes modal input and rejects a late answer"
-)
+check(handle_cancels == 1 and #calls == before_cancel, "cancel_rename closes modal input and rejects a late answer")
 package.loaded["input-tools"] = original_input_tools
 
 -- A tool-local provider must not replace or call the global input owner.
@@ -163,10 +154,7 @@ tools.setup({
   },
 })
 tools.rename()
-check(
-  custom_options.default == "foo" and not input_callback,
-  "custom provider receives original name"
-)
+check(custom_options.default == "foo" and not input_callback, "custom provider receives original name")
 check(vim.ui.input == global_provider, "custom provider leaves global input unchanged")
 custom_callback("bar")
 local sent = #calls
@@ -181,10 +169,7 @@ tools.setup({ rename = {
 } })
 sent = #calls
 tools.rename()
-check(
-  #calls == sent and notices[#notices]:find("provider failure"),
-  "provider error cancels without a rename request"
-)
+check(#calls == sent and notices[#notices]:find("provider failure"), "provider error cancels without a rename request")
 check(not pcall(tools.setup, { rename = { input = true } }), "invalid provider is rejected")
 
 setup(true)
@@ -202,10 +187,7 @@ check(
 calls[#calls].callback(nil, edit)
 flush()
 check(picker_options.title:find("1 file · 1 edit", 1, true), "title reports file and edit counts")
-check(
-  vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "😀foo foo",
-  "preview never edits source"
-)
+check(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "😀foo foo", "preview never edits source")
 check(picker_options.items[1].lines[3]:find("@@", 1, true), "per-file diff is available")
 local selected = picker.item
 picker.item = nil
@@ -228,10 +210,7 @@ calls[#calls].callback(nil, edit)
 flush()
 picker:close()
 check(picker.closes == 1, "external picker closure never re-enters picker close")
-check(
-  vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "😀foo foo",
-  "Escape cancels without edits"
-)
+check(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "😀foo foo", "Escape cancels without edits")
 
 setup(false)
 tools.rename()
@@ -260,18 +239,12 @@ setup(true)
 tools.rename()
 calls[#calls].callback(nil, nil)
 flush()
-check(
-  not input_callback and notices[#notices]:find("Nothing to rename"),
-  "null prepare rejects location"
-)
+check(not input_callback and notices[#notices]:find("Nothing to rename"), "null prepare rejects location")
 setup(true)
 tools.rename()
 calls[#calls].callback({ message = "not an identifier" })
 flush()
-check(
-  not input_callback and notices[#notices]:find("not an identifier"),
-  "prepare errors are reported"
-)
+check(not input_callback and notices[#notices]:find("not an identifier"), "prepare errors are reported")
 
 setup(false)
 tools.rename("bar")
@@ -300,10 +273,7 @@ pending = calls[#calls]
 vim.wait(100, function()
   return pending.cancelled
 end, 1)
-check(
-  pending.cancelled and notices[#notices]:find("timed out"),
-  "requests time out and cancel asynchronously"
-)
+check(pending.cancelled and notices[#notices]:find("timed out"), "requests time out and cancel asynchronously")
 
 setup(false)
 tools.rename("bar")
@@ -321,10 +291,7 @@ calls[#calls].callback(nil, edit)
 flush()
 clients = {}
 picker_options.confirm(picker)
-check(
-  not picker.closed and notices[#notices]:find("language server changed"),
-  "disconnected server refuses apply"
-)
+check(not picker.closed and notices[#notices]:find("language server changed"), "disconnected server refuses apply")
 
 setup(false)
 clients[#clients + 1] = client(2, false)
@@ -376,10 +343,7 @@ calls[#calls].callback(nil, {
 flush()
 check(not vim.uv.fs_stat(path), "resource changes are only simulated before confirmation")
 picker_options.confirm(picker)
-check(
-  vim.uv.fs_stat(path) ~= nil,
-  "confirmed resource operations reach native workspace application"
-)
+check(vim.uv.fs_stat(path) ~= nil, "confirmed resource operations reach native workspace application")
 check(
   vim.api.nvim_buf_get_lines(vim.uri_to_bufnr(resource), 0, 1, false)[1] == "bar",
   "text edits after a create are applied"

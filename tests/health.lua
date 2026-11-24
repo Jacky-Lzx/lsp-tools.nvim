@@ -45,18 +45,14 @@ package.loaded.lualine = {
     return active
   end,
 }
-active =
-  { winbar = { lualine_c = { "filename" } }, options = { disabled_filetypes = { winbar = {} } } }
+active = { winbar = { lualine_c = { "filename" } }, options = { disabled_filetypes = { winbar = {} } } }
 health.check()
 check(has("warn", "executable missing; rename"), "missing configured delta is actionable")
 check(has("warn", "result titles may flicker"), "lualine ownership conflict detected")
 check(not has("warn", "No LSP clients"), "an idle server is not a warning")
 check(has("info", "Details: :LspToolsInfo"), "full details have an explicit entry point")
 check(not has("info", "deferred"), "normal deferred modules do not add inventory noise")
-check(
-  has("warn", "Executable missing: /missing/lsp-tools-health-server"),
-  "missing managed server command reported"
-)
+check(has("warn", "Executable missing: /missing/lsp-tools-health-server"), "missing managed server command reported")
 check(root_calls == 0, "health does not invoke dynamic root callbacks")
 check(
   not package.loaded["lsp-tools.results"]
@@ -71,9 +67,7 @@ reports = {}
 health.check()
 check(not has("warn", "result titles may flicker"), "proper winbar exclusion accepted")
 local buf, contents, maps =
-  vim.api.nvim_get_current_buf(),
-  vim.api.nvim_buf_get_lines(0, 0, -1, false),
-  vim.api.nvim_get_keymap("n")
+  vim.api.nvim_get_current_buf(), vim.api.nvim_buf_get_lines(0, 0, -1, false), vim.api.nvim_get_keymap("n")
 health.check()
 check(
   vim.api.nvim_get_current_buf() == buf

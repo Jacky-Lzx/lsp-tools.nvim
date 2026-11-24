@@ -25,10 +25,7 @@ end
 wait(function()
   return client.initialized
 end, "fixture initializes")
-assert(
-  not package.loaded["lsp-tools.lightbulb"],
-  "unsupported engine stays deferred after real LspAttach"
-)
+assert(not package.loaded["lsp-tools.lightbulb"], "unsupported engine stays deferred after real LspAttach")
 client:request("workspace/executeCommand", { command = "register" }, function() end, buf)
 wait(function()
   return client:supports_method(method, buf)
@@ -43,10 +40,7 @@ wait(function()
   return not client:supports_method(method, buf)
 end, "client receives capability removal")
 vim.api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
-assert(
-  #vim.api.nvim_buf_get_extmarks(buf, namespace, 0, -1, {}) == 0,
-  "removed capability clears indicator"
-)
+assert(#vim.api.nvim_buf_get_extmarks(buf, namespace, 0, -1, {}) == 0, "removed capability clears indicator")
 tools.setup({
   code_actions = false,
   references = false,

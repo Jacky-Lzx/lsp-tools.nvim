@@ -33,8 +33,7 @@ function M.normalize(items, limit)
       local identity = item.id
         or table.concat({ item.source, item.uri or "", item.pos[1], item.pos[2], item.text }, "\31")
       occurrences[identity] = (occurrences[identity] or 0) + 1
-      item.id = tostring(identity)
-        .. (occurrences[identity] > 1 and "\31" .. occurrences[identity] or "")
+      item.id = tostring(identity) .. (occurrences[identity] > 1 and "\31" .. occurrences[identity] or "")
       item.index = i
       result[#result + 1] = item
     end
@@ -68,9 +67,8 @@ function M.matches(item, filter)
     return false
   end
   if filter.text and filter.text ~= "" then
-    local text = table
-      .concat({ item.text, item.filename or item.uri or "", item.source, tostring(item.code or "") }, " ")
-      :lower()
+    local text =
+      table.concat({ item.text, item.filename or item.uri or "", item.source, tostring(item.code or "") }, " "):lower()
     if not text:find(filter.text:lower(), 1, true) then
       return false
     end

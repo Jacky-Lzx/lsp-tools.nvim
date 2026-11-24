@@ -2,10 +2,7 @@ local M = {}
 local api = vim.api
 local panel = require("lsp-tools.panel")
 local function signature(d)
-  return table.concat(
-    { d.namespace or "", d.bufnr, d.message, d.source or "", d.code or "" },
-    "\31"
-  )
+  return table.concat({ d.namespace or "", d.bufnr, d.message, d.source or "", d.code or "" }, "\31")
 end
 local function stop(timer)
   if timer and not timer:is_closing() then
@@ -169,10 +166,7 @@ function M.open(results, opts)
   options.context, options.refresh = ctx, refresh
   options.validate = function(item)
     local d = item.data.diagnostic
-    if
-      not api.nvim_buf_is_valid(d.bufnr)
-      or api.nvim_buf_get_changedtick(d.bufnr) ~= item.data.tick
-    then
+    if not api.nvim_buf_is_valid(d.bufnr) or api.nvim_buf_get_changedtick(d.bufnr) ~= item.data.tick then
       return false
     end
     for _, current in ipairs(vim.diagnostic.get(d.bufnr, { namespace = d.namespace })) do
@@ -184,10 +178,7 @@ function M.open(results, opts)
   end
   options.watch = function(v)
     v.scope = opts.scope or "all"
-    assert(
-      v.scope == "all" or v.scope == "project" or v.scope == "buffer",
-      "Invalid diagnostic scope"
-    )
+    assert(v.scope == "all" or v.scope == "project" or v.scope == "buffer", "Invalid diagnostic scope")
     api.nvim_create_autocmd({ "DiagnosticChanged", "BufWipeout" }, {
       group = v.group,
       callback = function(ev)

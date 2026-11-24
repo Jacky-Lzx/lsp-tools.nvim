@@ -64,9 +64,7 @@ local function treesitter(buf, lines, offset, ft)
   return true
 end
 local function legacy(buf, offset, count, ft)
-  if
-    not ft:match("^[%w_]+$") or #api.nvim_get_runtime_file("syntax/" .. ft .. ".vim", false) == 0
-  then
+  if not ft:match("^[%w_]+$") or #api.nvim_get_runtime_file("syntax/" .. ft .. ".vim", false) == 0 then
     return false
   end
   return pcall(api.nvim_buf_call, buf, function()
@@ -85,13 +83,7 @@ local function target(buf, item, lines, first, offset)
   if row < 0 or row >= #lines then
     return
   end
-  api.nvim_buf_set_extmark(
-    buf,
-    ns,
-    offset + row,
-    0,
-    { line_hl_group = "LspToolsResultsPreviewLine", priority = 110 }
-  )
+  api.nvim_buf_set_extmark(buf, ns, offset + row, 0, { line_hl_group = "LspToolsResultsPreviewLine", priority = 110 })
   if item.column_unknown then
     return offset + row + 1, 0
   end
@@ -127,13 +119,11 @@ function M.open(item, opts, owner)
   if not path:find("://", 1, true) then
     path = vim.fn.fnamemodify(path, ":~:.")
   end
-  local width =
-    math.max(1, math.min(vim.o.columns - 4, math.floor(vim.o.columns * (opts.width or 0.6))))
+  local width = math.max(1, math.min(vim.o.columns - 4, math.floor(vim.o.columns * (opts.width or 0.6))))
   local level = ({ "Error", "Warning", "Information", "Hint" })[item.severity]
   local severity = ({ "DiagnosticError", "DiagnosticWarn", "DiagnosticInfo", "DiagnosticHint" })[item.severity]
     or "LspToolsResultsText"
-  local lines =
-    { path .. ":" .. item.pos[1] .. ":" .. (item.column_unknown and "?" or item.pos[2] + 1), "" }
+  local lines = { path .. ":" .. item.pos[1] .. ":" .. (item.column_unknown and "?" or item.pos[2] + 1), "" }
   local metadata = {}
   for _, value in ipairs({ item.source or "", item.code or "" }) do
     if tostring(value) ~= "" then
@@ -153,47 +143,27 @@ function M.open(item, opts, owner)
   local message_last = #lines - 1
   local divider = #lines
   local label = "── Source "
-  lines[#lines + 1] = label
-    .. string.rep("─", math.max(0, width - 8 - vim.fn.strdisplaywidth(label)))
+  lines[#lines + 1] = label .. string.rep("─", math.max(0, width - 8 - vim.fn.strdisplaywidth(label)))
   lines[#lines + 1] = ""
   local offset = #lines
   vim.list_extend(
     lines,
-    code and #code > 0 and code
-      or { "Source unavailable or larger than preview limit; Enter opens the location." }
+    code and #code > 0 and code or { "Source unavailable or larger than preview limit; Enter opens the location." }
   )
   local buf = api.nvim_create_buf(false, true)
   api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].bufhidden, vim.bo[buf].modifiable = "wipe", false
   vim.bo[buf].filetype = "lsp-tools-results"
-  api.nvim_buf_set_extmark(
-    buf,
-    ns,
-    0,
-    0,
-    { end_col = #path, hl_group = "LspToolsResultsPreviewPath" }
-  )
+  api.nvim_buf_set_extmark(buf, ns, 0, 0, { end_col = #path, hl_group = "LspToolsResultsPreviewPath" })
   local filename = path:match("[^/]+$") or path
   api.nvim_buf_set_extmark(buf, ns, 0, #path - #filename, {
     end_col = #path,
     hl_group = "LspToolsResultsPreviewFile",
     priority = 110,
   })
-  api.nvim_buf_set_extmark(
-    buf,
-    ns,
-    0,
-    #path,
-    { end_col = #lines[1], hl_group = "LspToolsResultsPosition" }
-  )
+  api.nvim_buf_set_extmark(buf, ns, 0, #path, { end_col = #lines[1], hl_group = "LspToolsResultsPosition" })
   if #metadata > 0 then
-    api.nvim_buf_set_extmark(
-      buf,
-      ns,
-      1,
-      0,
-      { end_col = #lines[2], hl_group = "LspToolsResultsPreviewMeta" }
-    )
+    api.nvim_buf_set_extmark(buf, ns, 1, 0, { end_col = #lines[2], hl_group = "LspToolsResultsPreviewMeta" })
   end
   api.nvim_buf_set_extmark(buf, ns, divider, 0, {
     end_col = #lines[divider + 1],
@@ -217,13 +187,7 @@ function M.open(item, opts, owner)
     end
     target_row, target_col = target(buf, item, code, first, offset)
   else
-    api.nvim_buf_set_extmark(
-      buf,
-      ns,
-      offset,
-      0,
-      { end_col = #lines[offset + 1], hl_group = "LspToolsResultsMeta" }
-    )
+    api.nvim_buf_set_extmark(buf, ns, offset, 0, { end_col = #lines[offset + 1], hl_group = "LspToolsResultsMeta" })
   end
   local height = math.max(1, math.min(#lines, math.floor((vim.o.lines - 4) * (opts.height or 0.5))))
   local window = {
@@ -245,8 +209,7 @@ function M.open(item, opts, owner)
   }
   if opts.layout == "right" or opts.layout == "bottom" then
     window = { split = opts.layout == "right" and "right" or "below", win = -1 }
-    window[opts.layout == "right" and "width" or "height"] = opts.layout == "right" and width
-      or height
+    window[opts.layout == "right" and "width" or "height"] = opts.layout == "right" and width or height
   end
   local win = api.nvim_open_win(buf, false, window)
   require("lsp-tools.window").apply(win, {
@@ -254,8 +217,7 @@ function M.open(item, opts, owner)
     statuscolumn = "  %#LineNr#%4{v:lua.require'lsp-tools.results.preview'.line_number()}  ",
     winhighlight = "Normal:LspToolsResultsPreviewNormal,NormalFloat:LspToolsResultsPreviewNormal,FloatBorder:LspToolsResultsPreviewBorder,FloatFooter:LspToolsResultsPreviewMeta",
   })
-  vim.b[buf].lsp_tools_preview =
-    { start = offset + 1, finish = offset + (code and #code or 0), first = first or 1 }
+  vim.b[buf].lsp_tools_preview = { start = offset + 1, finish = offset + (code and #code or 0), first = first or 1 }
   if owner then
     local bindings = require("lsp-tools.keymaps").new(buf, owner.options)
     bindings:map("return_list", { "<Esc>", "<prefix>b" }, owner.return_list, "Return to results")

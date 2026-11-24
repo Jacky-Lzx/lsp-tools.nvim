@@ -52,10 +52,7 @@ local hidden = vim.api.nvim_create_buf(true, false)
 capabilities[hidden] = { ["textDocument/codeAction"] = true }
 vim.api.nvim_exec_autocmds("LspAttach", { buffer = hidden, data = { client_id = 1 } })
 check(vim.v.errmsg == "", "hidden attachment respects native client lifecycle")
-check(
-  not package.loaded["lsp-tools.lightbulb"],
-  "hidden buffers do not initialize automatic engines"
-)
+check(not package.loaded["lsp-tools.lightbulb"], "hidden buffers do not initialize automatic engines")
 capabilities[buf] = { ["textDocument/documentHighlight"] = true }
 vim.api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
 check(
@@ -67,10 +64,7 @@ assert(vim.wait(100, function()
 end, 1))
 capabilities[buf]["textDocument/codeAction"] = true
 vim.api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
-check(
-  package.loaded["lsp-tools.lightbulb"],
-  "dynamic capability becomes active without a second LspAttach"
-)
+check(package.loaded["lsp-tools.lightbulb"], "dynamic capability becomes active without a second LspAttach")
 capabilities[buf]["textDocument/documentSymbol"] = true
 capabilities[buf]["textDocument/linkedEditingRange"] = true
 vim.api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
@@ -91,8 +85,7 @@ for _, event in ipairs({ "CursorMoved", "TextChanged", "BufEnter" }) do
 end
 check(timers == before, "initialized engines avoid timers in unsupported buffers")
 local previous_requests = #requests
-capabilities[unsupported] =
-  { ["textDocument/documentSymbol"] = true, ["textDocument/linkedEditingRange"] = true }
+capabilities[unsupported] = { ["textDocument/documentSymbol"] = true, ["textDocument/linkedEditingRange"] = true }
 vim.api.nvim_exec_autocmds("CursorMoved", { buffer = unsupported })
 local discovered = {}
 for i = previous_requests + 1, #requests do

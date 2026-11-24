@@ -30,24 +30,15 @@ local action = {
 local lines = preview.lines(action, "utf-16")
 check(contains(lines, "+中文😀bar"), "UTF-16 handles Chinese and surrogate pairs")
 check(contains(lines, "+changed"), "multiple files use loaded unsaved contents")
-check(
-  vim.deep_equal(before, vim.api.nvim_buf_get_lines(buf, 0, -1, false)),
-  "preview leaves original contents intact"
-)
+check(vim.deep_equal(before, vim.api.nvim_buf_get_lines(buf, 0, -1, false)), "preview leaves original contents intact")
 check(#vim.api.nvim_list_bufs() == original_buffers, "preview scratch buffers are deleted")
 check(action.edit.changes[uri][1]._index == nil, "preview does not mutate server edits")
 check(
-  contains(
-    preview.lines({ edit = { changes = { [uri] = { edit(10, 13, "bar") } } } }, "utf-8"),
-    "+中文😀bar"
-  ),
+  contains(preview.lines({ edit = { changes = { [uri] = { edit(10, 13, "bar") } } } }, "utf-8"), "+中文😀bar"),
   "UTF-8 offsets"
 )
 check(
-  contains(
-    preview.lines({ edit = { changes = { [uri] = { edit(3, 6, "bar") } } } }, "utf-32"),
-    "+中文😀bar"
-  ),
+  contains(preview.lines({ edit = { changes = { [uri] = { edit(3, 6, "bar") } } } }, "utf-32"), "+中文😀bar"),
   "UTF-32 offsets"
 )
 local created = vim.uri_from_fname(vim.fn.tempname())
@@ -63,33 +54,22 @@ lines = preview.lines({
     },
   },
 }, "utf-16")
+check(contains(lines, "+renamed") and contains(lines, "Delete file:"), "resource operations preserve document order")
 check(
-  contains(lines, "+renamed") and contains(lines, "Delete file:"),
-  "resource operations preserve document order"
-)
-check(
-  vim.uv.fs_stat(vim.uri_to_fname(created)) == nil
-    and vim.uv.fs_stat(vim.uri_to_fname(renamed)) == nil,
+  vim.uv.fs_stat(vim.uri_to_fname(created)) == nil and vim.uv.fs_stat(vim.uri_to_fname(renamed)) == nil,
   "resource preview has no filesystem effects"
 )
-check(
-  contains(preview.lines({ command = "test" }, "utf-16"), "No text edit"),
-  "command-only preview"
-)
+check(contains(preview.lines({ command = "test" }, "utf-16"), "No text edit"), "command-only preview")
 check(
   contains(preview.lines({ edit = {}, command = {} }, "utf-16"), "also runs a command"),
   "additional command warning"
 )
 local bad_uri = vim.uri_from_fname(vim.fn.tempname())
-local ok =
-  pcall(preview.lines, { edit = { changes = { [bad_uri] = { edit(0, 0, "x") } } } }, "utf-16")
+local ok = pcall(preview.lines, { edit = { changes = { [bad_uri] = { edit(0, 0, "x") } } } }, "utf-16")
 check(not ok, "missing files produce an unavailable preview instead of fabricating contents")
 local invalid = { edit = { changes = { [uri] = { { newText = "x" } } } } }
 check(not pcall(preview.lines, invalid, "utf-16"), "invalid edits fail")
-check(
-  #vim.api.nvim_list_bufs() == original_buffers,
-  "failed edit simulation also deletes scratch buffer"
-)
+check(#vim.api.nvim_list_bufs() == original_buffers, "failed edit simulation also deletes scratch buffer")
 
 local captured, picker, calls, cancelled, applied, notices = nil, nil, {}, {}, {}, {}
 local clients = {}
@@ -266,19 +246,13 @@ vim.api.nvim_buf_set_lines(buf, 1, 2, false, { "changed while browsing" })
 local applied_before = #applied
 options.confirm(current_picker, options.items[1])
 flush()
-check(
-  #applied == applied_before and notices[#notices]:find("buffer changed"),
-  "changed original buffer refuses apply"
-)
+check(#applied == applied_before and notices[#notices]:find("buffer changed"), "changed original buffer refuses apply")
 current_picker:close()
 
 options, current_picker = open({ entry("Disabled", 11, { disabled = { reason = "unavailable" } }) })
 options.confirm(current_picker, options.items[1])
 flush()
-check(
-  #applied == applied_before and notices[#notices] == "unavailable",
-  "disabled action refuses apply"
-)
+check(#applied == applied_before and notices[#notices] == "unavailable", "disabled action refuses apply")
 current_picker:close()
 
 options, current_picker = open({ entry("Disconnect") })
@@ -294,10 +268,7 @@ options, current_picker =
 options.confirm(current_picker, options.items[1])
 calls[#calls].callback(nil, { title = "Text", edit = options.items[1].entry.action.edit })
 flush()
-check(
-  vim.api.nvim_buf_get_lines(other, 0, 1, false)[1] == "applied",
-  "confirmation uses native workspace edit"
-)
+check(vim.api.nvim_buf_get_lines(other, 0, 1, false)[1] == "applied", "confirmation uses native workspace edit")
 
 options, current_picker = open({
   entry("Already complete", 11, {
@@ -308,20 +279,14 @@ options, current_picker = open({
 n = #calls
 options.confirm(current_picker, options.items[1])
 flush()
-check(
-  #calls == n and applied[#applied].command.command == "complete",
-  "complete edit and command do not resolve again"
-)
+check(#calls == n and applied[#applied].command.command == "complete", "complete edit and command do not resolve again")
 check(vim.api.nvim_buf_get_lines(other, 0, 1, false)[1] == "complete", "edit precedes command")
 
 options, current_picker = open({ entry("Fallback", 11, { command = { command = "fallback" } }) })
 options.confirm(current_picker, options.items[1])
 calls[#calls].callback({ message = "optional resolve failed" })
 flush()
-check(
-  applied[#applied].command.command == "fallback",
-  "resolve failure preserves executable original command"
-)
+check(applied[#applied].command.command == "fallback", "resolve failure preserves executable original command")
 
 options, current_picker = open({ entry("Confirm while resolving") })
 ctx = context(options.items[1])
@@ -350,10 +315,7 @@ if vim.v.vim_did_enter == 0 then
   vim.api.nvim_exec_autocmds("UIEnter", {})
   flush()
   vim.ui.select({ "ordinary" }, {}, function() end)
-  check(
-    after_ui == 1,
-    "UIEnter reinstalls adapter after another plugin installs its select provider"
-  )
+  check(after_ui == 1, "UIEnter reinstalls adapter after another plugin installs its select provider")
 end
 options, current_picker = open({ entry("Disable while resolving") })
 ctx = context(options.items[1])

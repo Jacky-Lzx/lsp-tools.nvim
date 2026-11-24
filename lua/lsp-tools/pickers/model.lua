@@ -19,8 +19,7 @@ function M.location(value, client, cache)
   )
   local item = location.lsp(value, client, cache)
   item.file = item.filename
-  local lines = item.bufnr
-    and api.nvim_buf_get_lines(item.bufnr, item.pos[1] - 1, item.pos[1], false)
+  local lines = item.bufnr and api.nvim_buf_get_lines(item.bufnr, item.pos[1] - 1, item.pos[1], false)
   local disk = item.file and cache[item.file]
   item.code = lines and lines[1] or type(disk) == "table" and disk[item.pos[1]] or item.text
   item.line_matches = item.pos[1] == item.end_pos[1] and { { item.pos[2], item.end_pos[2] } } or nil
@@ -44,12 +43,8 @@ end
 
 function M.format(item)
   local file = item.file and vim.fn.fnamemodify(item.file, ":~:.") or item.uri or "[No Name]"
-  local label = item.name and string.rep("  ", item.depth or 0) .. item.name
-    or item.code
-    or item.text
-  local extra = item.kind
-      and " [" .. (vim.lsp.protocol.SymbolKind[item.kind] or tostring(item.kind)) .. "]"
-    or ""
+  local label = item.name and string.rep("  ", item.depth or 0) .. item.name or item.code or item.text
+  local extra = item.kind and " [" .. (vim.lsp.protocol.SymbolKind[item.kind] or tostring(item.kind)) .. "]" or ""
   if item.severity then
     extra = " ["
       .. (vim.diagnostic.severity[item.severity] or "OTHER")

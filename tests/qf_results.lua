@@ -42,10 +42,7 @@ check(
   v.native_list.id == original.id and vim.deep_equal(v.native_list.context, original.context),
   "native list identity and context retained"
 )
-check(
-  vim.deep_equal(vim.fn.getqflist({ all = true }), original),
-  "opening does not change canonical list"
-)
+check(vim.deep_equal(vim.fn.getqflist({ all = true }), original), "opening does not change canonical list")
 check(results.selected(v).data.native_index == 3, "initial selection follows native current index")
 results.select(v, v.items[2].id)
 vim.api.nvim_set_current_win(v.win)
@@ -54,10 +51,7 @@ check(
   vim.fn.getqflist({ idx = 0 }).idx == 2 and api.nvim_win_get_buf(owner) == a,
   "jump synchronizes canonical current index"
 )
-check(
-  api.nvim_win_get_cursor(owner)[2] == 5,
-  "native jump honors visual columns after tab and Unicode"
-)
+check(api.nvim_win_get_cursor(owner)[2] == 5, "native jump honors visual columns after tab and Unicode")
 check(results.selected(v).data.native_index == 2, "explicit jump leaves the selected result active")
 vim.o.switchbuf = "useopen,usetab"
 for _, destination in ipairs({ "split", "vsplit", "tab" }) do
@@ -83,18 +77,8 @@ results.close("qflist")
 api.nvim_set_current_win(owner)
 vim.cmd("vsplit")
 local other = api.nvim_get_current_win()
-vim.fn.setloclist(
-  owner,
-  {},
-  " ",
-  { title = "owner list", items = { { bufnr = a, lnum = 2, text = "owner entry" } } }
-)
-vim.fn.setloclist(
-  other,
-  {},
-  " ",
-  { title = "other list", items = { { bufnr = b, lnum = 3, text = "wrong window" } } }
-)
+vim.fn.setloclist(owner, {}, " ", { title = "owner list", items = { { bufnr = a, lnum = 2, text = "owner entry" } } })
+vim.fn.setloclist(other, {}, " ", { title = "other list", items = { { bufnr = b, lnum = 3, text = "wrong window" } } })
 v = tools.loclist({ winid = owner, focus = false, poll_interval = 5 })
 check(v.items[1].text == "owner entry", "location list binds original source window")
 vim.fn.setloclist(owner, {}, "a", { items = { { bufnr = a, lnum = 3, text = "owner append" } } })
@@ -112,15 +96,10 @@ for _, destination in ipairs({ "split", "vsplit", "tab" }) do
   check(results.jump(v, false, destination), "owner-bound loclist " .. destination .. " jump")
   local target = api.nvim_get_current_win()
   check(
-    target ~= owner
-      and api.nvim_win_get_buf(target) == a
-      and api.nvim_win_get_cursor(target)[1] == 3,
+    target ~= owner and api.nvim_win_get_buf(target) == a and api.nvim_win_get_cursor(target)[1] == 3,
     "loclist destination inherits correct owner"
   )
-  check(
-    vim.fn.getloclist(owner, { idx = 0 }).idx == 2,
-    "original owner's native index synchronized"
-  )
+  check(vim.fn.getloclist(owner, { idx = 0 }).idx == 2, "original owner's native index synchronized")
   api.nvim_win_close(target, true)
 end
 api.nvim_win_close(owner, true)

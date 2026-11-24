@@ -23,9 +23,7 @@ local function accepts(action, id, opts)
         return false
       end
     end
-    if
-      action.disabled and context.triggerKind ~= vim.lsp.protocol.CodeActionTriggerKind.Invoked
-    then
+    if action.disabled and context.triggerKind ~= vim.lsp.protocol.CodeActionTriggerKind.Invoked then
       return false
     end
   end

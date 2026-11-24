@@ -71,8 +71,7 @@ function M.describe(info)
   elseif not info.requested then
     return info.enabled and "Management disabled; enabled externally" or "Disabled"
   elseif not info.enabled then
-    return info.pending and "Waiting for a matching filetype"
-      or "Configured; native auto-activation is disabled"
+    return info.pending and "Waiting for a matching filetype" or "Configured; native auto-activation is disabled"
   elseif not info.configured then
     return "Configuration unavailable"
   elseif info.executable == false then

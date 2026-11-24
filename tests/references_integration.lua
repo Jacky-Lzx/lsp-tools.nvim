@@ -98,8 +98,7 @@ local function run()
     return at(1, 6)
   end, "backward mapping returns to the declaration")
   key("2]r", 2)
-  local last_col = assert(vim.api.nvim_buf_get_lines(buf, 6, 7, false)[1]:find("target", 1, true))
-    - 1
+  local last_col = assert(vim.api.nvim_buf_get_lines(buf, 6, 7, false)[1]:find("target", 1, true)) - 1
   wait(function()
     return at(7, last_col)
   end, "count skips two references and handles preceding emoji")
@@ -115,14 +114,8 @@ local function run()
     local plugins = require("lazy.core.config").plugins
     assert(plugins["lsp-tools.nvim"]._.loaded, "configured plugin owns reference navigation")
     assert(not package.loaded["snacks.words"], "configured navigation never loads Snacks.words")
-    assert(
-      vim.fn.maparg("]]", "n") == "" and vim.fn.maparg("[[", "n") == "",
-      "native section keys remain free"
-    )
-    assert(
-      vim.fn.maparg("]r", "t") == "" and vim.fn.maparg("[r", "t") == "",
-      "terminal input remains free"
-    )
+    assert(vim.fn.maparg("]]", "n") == "" and vim.fn.maparg("[[", "n") == "", "native section keys remain free")
+    assert(vim.fn.maparg("]r", "t") == "" and vim.fn.maparg("[r", "t") == "", "terminal input remains free")
   else
     assert(not package.loaded["snacks"], "standalone references require no Snacks")
   end

@@ -1,8 +1,7 @@
 local M = {}
 local request = require("lsp-tools.request")
 local ns = vim.api.nvim_create_namespace("lsp-tools.lightbulb")
-local config =
-  { debounce = 200, request_timeout = 1500, text = "", hl = "DiagnosticHint", sign = false }
+local config = { debounce = 200, request_timeout = 1500, text = "", hl = "DiagnosticHint", sign = false }
 local enabled, group, pending, timer, marked
 local method = "textDocument/codeAction"
 
@@ -47,9 +46,7 @@ local function query()
       params.position = nil
       local diagnostics = {}
       for namespace in pairs(request.diagnostic_namespaces(client)) do
-        for _, diagnostic in
-          ipairs(vim.diagnostic.get(ctx.buf, { namespace = namespace, lnum = ctx.pos[1] - 1 }))
-        do
+        for _, diagnostic in ipairs(vim.diagnostic.get(ctx.buf, { namespace = namespace, lnum = ctx.pos[1] - 1 })) do
           local original = diagnostic.user_data and diagnostic.user_data.lsp
           if original then
             diagnostics[#diagnostics + 1] = original
@@ -67,8 +64,7 @@ local function query()
       if not result.error and type(result.result) == "table" then
         for _, action in ipairs(result.result) do
           if not action.disabled then
-            local icon, hl =
-              require("lsp-tools.icons").get("ui", "lightbulb", config.text, config.hl)
+            local icon, hl = require("lsp-tools.icons").get("ui", "lightbulb", config.text, config.hl)
             if icon == "" then
               return
             end
@@ -104,20 +100,13 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(
-    type(next_config.debounce) == "number" and next_config.debounce >= 0,
-    "debounce must be nonnegative"
-  )
+  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  assert(type(next_config.debounce) == "number" and next_config.debounce >= 0, "debounce must be nonnegative")
   assert(
     type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
     "request_timeout must be positive"
   )
-  assert(
-    type(next_config.text) == "string" and next_config.text ~= "",
-    "lightbulb text must not be empty"
-  )
+  assert(type(next_config.text) == "string" and next_config.text ~= "", "lightbulb text must not be empty")
   M.disable()
   config, enabled = next_config, true
   group = vim.api.nvim_create_augroup("LspToolsLightbulb", { clear = true })

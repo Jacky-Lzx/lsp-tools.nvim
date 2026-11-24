@@ -1,9 +1,6 @@
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local provider = assert(vim.env.LSPCONFIG_DIR)
-assert(
-  vim.fn.filereadable(provider .. "/lsp/lua_ls.lua") == 1,
-  "LSPCONFIG_DIR must contain lsp/lua_ls.lua"
-)
+assert(vim.fn.filereadable(provider .. "/lsp/lua_ls.lua") == 1, "LSPCONFIG_DIR must contain lsp/lua_ls.lua")
 vim.opt.rtp:prepend(provider)
 local project = vim.fn.tempname()
 vim.fn.mkdir(project, "p")
@@ -42,14 +39,8 @@ local function run()
   }, 10000, buf)
   assert(response and not response.err and response.result, "actual LuaLS returns semantic rename")
   vim.lsp.util.apply_workspace_edit(response.result, client.offset_encoding)
-  assert(
-    vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "local message = 'hello'",
-    "real rename edits declaration"
-  )
-  assert(
-    vim.api.nvim_buf_get_lines(buf, 1, 2, false)[1] == "print(message)",
-    "real rename edits reference"
-  )
+  assert(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "local message = 'hello'", "real rename edits declaration")
+  assert(vim.api.nvim_buf_get_lines(buf, 1, 2, false)[1] == "print(message)", "real rename edits reference")
   assert(tools.server_status(buf)[1].managed, "upstream config managed by lsp-tools")
   assert(not package.loaded["lspconfig"], "legacy lspconfig never required")
   tools.setup({ servers = false })
@@ -73,7 +64,5 @@ if not ok then
   io.stderr:write(err .. "\n")
   vim.cmd("cquit 1")
 end
-print(
-  "server integration: actual nvim-lspconfig LuaLS config, root detection, semantic rename and shutdown passed"
-)
+print("server integration: actual nvim-lspconfig LuaLS config, root detection, semantic rename and shutdown passed")
 vim.cmd("qa!")

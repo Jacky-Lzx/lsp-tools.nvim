@@ -120,10 +120,7 @@ local function run()
   wait(function()
     return api.nvim_get_current_win() == source
   end, "Enter returns to source")
-  assert(
-    api.nvim_win_get_cursor(source)[1] == source_row,
-    "item jump uses its original source line"
-  )
+  assert(api.nvim_win_get_cursor(source)[1] == source_row, "item jump uses its original source line")
   wait(function()
     return tools.breadcrumbs({ color = false, icons = false }):find(leaf, 1, true) ~= nil
   end, "breadcrumb follows rich LSP scopes")
@@ -145,10 +142,7 @@ local function run()
   wait(function()
     return not api.nvim_win_is_valid(win)
   end, "q closes the outline")
-  assert(
-    vim.deep_equal(original, api.nvim_buf_get_lines(buf, 0, -1, false)),
-    "presentation source stays unchanged"
-  )
+  assert(vim.deep_equal(original, api.nvim_buf_get_lines(buf, 0, -1, false)), "presentation source stays unchanged")
   tools.setup({
     code_actions = false,
     references = false,

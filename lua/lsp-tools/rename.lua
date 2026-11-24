@@ -99,15 +99,9 @@ local function request(token, method, params, callback)
         return
       end
       if not source_valid(token, true) or not connected(token) then
-        fail(
-          token,
-          "The source position, buffer, or language server changed. Request rename again."
-        )
+        fail(token, "The source position, buffer, or language server changed. Request rename again.")
       elseif err then
-        fail(
-          token,
-          method .. ": " .. tostring(type(err) == "table" and (err.message or err) or err)
-        )
+        fail(token, method .. ": " .. tostring(type(err) == "table" and (err.message or err) or err))
       else
         callback(result)
       end
@@ -132,8 +126,7 @@ local function show(token, edit, baseline)
     notify("The language server returned no rename changes")
     return
   end
-  local ok, data =
-    pcall(workspace.capture, edit, token.client.offset_encoding, token.root, baseline)
+  local ok, data = pcall(workspace.capture, edit, token.client.offset_encoding, token.root, baseline)
   if not ok then
     fail(token, "Cannot preview rename: " .. tostring(data))
     return
@@ -153,8 +146,7 @@ local function show(token, edit, baseline)
   options.title = ("Rename to %s · %d %s · %d %s%s · Enter applies all"):format(
     token.new_name,
     data.files,
-    data.operations > 0 and (data.files == 1 and "path" or "paths")
-      or (data.files == 1 and "file" or "files"),
+    data.operations > 0 and (data.files == 1 and "path" or "paths") or (data.files == 1 and "file" or "files"),
     data.edits,
     data.edits == 1 and "edit" or "edits",
     data.operations > 0 and (" · %d file operations"):format(data.operations) or ""
@@ -189,10 +181,7 @@ local function show(token, edit, baseline)
       return
     end
     local valid, problem = pcall(function()
-      assert(
-        source_valid(token, false) and connected(token),
-        "The source buffer/window or language server changed"
-      )
+      assert(source_valid(token, false) and connected(token), "The source buffer/window or language server changed")
       data.validate()
     end)
     if not valid then
@@ -236,8 +225,7 @@ local function show(token, edit, baseline)
     else
       close(token)
     end
-    local success, err =
-      pcall(vim.lsp.util.apply_workspace_edit, applied, token.client.offset_encoding)
+    local success, err = pcall(vim.lsp.util.apply_workspace_edit, applied, token.client.offset_encoding)
     if not success then
       notify("Rename could not be fully applied: " .. tostring(err))
     end
@@ -301,12 +289,7 @@ local function input(token, default, new_name)
     end)
     if not ok then
       fail(token, "Cannot open rename input: " .. tostring(result))
-    elseif
-      not answered
-      and not token.closed
-      and type(result) == "table"
-      and type(result.cancel) == "function"
-    then
+    elseif not answered and not token.closed and type(result) == "table" and type(result.cancel) == "function" then
       token.input_handle = result
     end
   end
@@ -378,8 +361,7 @@ function M.rename(new_name, opts)
     notify("Rename requires the current file buffer")
     return
   end
-  local clients =
-    vim.lsp.get_clients({ bufnr = buf, name = opts.name, method = "textDocument/rename" })
+  local clients = vim.lsp.get_clients({ bufnr = buf, name = opts.name, method = "textDocument/rename" })
   if opts.filter then
     clients = vim.tbl_filter(opts.filter, clients)
   end
@@ -444,8 +426,7 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  local next_config = vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
   render.validate(next_config)
   assert(
     next_config.input == false or type(next_config.input) == "function",
@@ -479,14 +460,8 @@ watch = function()
       if not token then
         return
       end
-      local detached = event.event == "LspDetach"
-        and token.client
-        and event.data.client_id == token.client.id
-      if
-        detached
-        or not vim.api.nvim_win_is_valid(token.win)
-        or not vim.api.nvim_buf_is_valid(token.buf)
-      then
+      local detached = event.event == "LspDetach" and token.client and event.data.client_id == token.client.id
+      if detached or not vim.api.nvim_win_is_valid(token.win) or not vim.api.nvim_buf_is_valid(token.buf) then
         close(token)
       elseif token.stage ~= "preview" and not source_valid(token, true) then
         close(token)

@@ -31,26 +31,17 @@ for _, name in ipairs({
   "results",
   "pickers",
 }) do
-  check(
-    not package.loaded["lsp-tools." .. name],
-    name .. " stays unloaded until explicitly enabled"
-  )
+  check(not package.loaded["lsp-tools." .. name], name .. " stays unloaded until explicitly enabled")
   check(not pcall(tools.setup, { [name] = "bad" }), "invalid " .. name .. " options fail")
 end
 check(tools.breadcrumbs() == "", "initially disabled breadcrumbs render empty")
 check(not tools.open_outline(), "opening an initially disabled outline does nothing")
 check(not package.loaded["code_actions"], "the old plugin is not loaded")
-check(
-  not package.loaded["git_tools.diff"],
-  "the diff engine stays deferred until a preview needs it"
-)
+check(not package.loaded["git_tools.diff"], "the diff engine stays deferred until a preview needs it")
 tools.setup({ code_actions = { backend = "vim", resolve_timeout = 50 } })
 local adapter = vim.ui.select
 check(adapter ~= original, "public setup enables the code action adapter")
-check(
-  not package.loaded["selection_tools.picker"],
-  "selection UI stays deferred until opening code actions"
-)
+check(not package.loaded["selection_tools.picker"], "selection UI stays deferred until opening code actions")
 tools.setup()
 check(vim.ui.select == adapter, "public setup is idempotent")
 local forwarded
@@ -61,10 +52,7 @@ end
 local options = { context = { only = { "quickfix" } }, apply = true }
 check(tools.code_action(options) == "native-result", "public action returns native results")
 check(vim.deep_equal(forwarded, options), "public action preserves native option values")
-check(
-  options.context.only[1] == "quickfix" and options.apply == true,
-  "public action leaves caller options unchanged"
-)
+check(options.context.only[1] == "quickfix" and options.apply == true, "public action leaves caller options unchanged")
 tools.setup({ code_actions = { enabled = false } })
 check(vim.ui.select == original, "disable restores the previous select provider")
 vim.api.nvim_exec_autocmds("UIEnter", {})

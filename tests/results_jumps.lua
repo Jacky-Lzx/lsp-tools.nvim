@@ -4,10 +4,7 @@ results.setup({ auto_preview = false })
 local source, owner = api.nvim_get_current_buf(), api.nvim_get_current_win()
 api.nvim_buf_set_name(source, vim.fn.tempname() .. ".lua")
 api.nvim_buf_set_lines(source, 0, -1, false, { "😀foo", "bar" })
-local v = results.open(
-  { { bufnr = source, pos = { 1, 4 }, text = "target" } },
-  { id = "jumps", group_by = {} }
-)
+local v = results.open({ { bufnr = source, pos = { 1, 4 }, text = "target" } }, { id = "jumps", group_by = {} })
 local count = 0
 local function check(value, message)
   assert(value, message)
@@ -19,22 +16,13 @@ for _, destination in ipairs({ "split", "vsplit", "tab" }) do
   local key = ({ split = "<LocalLeader>-", vsplit = "<LocalLeader>|", tab = "<LocalLeader>t" })[destination]
   vim.fn.maparg(key, "n", false, true).callback()
   local target = api.nvim_get_current_win()
-  check(
-    target ~= owner and target ~= v.win and api.nvim_win_get_buf(target) == source,
-    destination .. " opens source"
-  )
+  check(target ~= owner and target ~= v.win and api.nvim_win_get_buf(target) == source, destination .. " opens source")
   check(
     api.nvim_win_get_cursor(target)[2] == 4 and #api.nvim_list_wins() == windows + 1,
     destination .. " preserves byte position"
   )
-  check(
-    #api.nvim_list_tabpages() == tabs + (destination == "tab" and 1 or 0),
-    destination .. " preserves tab scope"
-  )
-  check(
-    api.nvim_win_is_valid(v.win) and vim.bo[v.out].filetype == "lsp-tools-results",
-    "list remains open"
-  )
+  check(#api.nvim_list_tabpages() == tabs + (destination == "tab" and 1 or 0), destination .. " preserves tab scope")
+  check(api.nvim_win_is_valid(v.win) and vim.bo[v.out].filetype == "lsp-tools-results", "list remains open")
   api.nvim_win_close(target, true)
 end
 api.nvim_set_current_win(v.win)

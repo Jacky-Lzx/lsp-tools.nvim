@@ -1,7 +1,5 @@
 vim.opt.rtp:prepend(vim.env.GIT_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../git-tools.nvim"))
-vim.opt.rtp:prepend(
-  vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim")
-)
+vim.opt.rtp:prepend(vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim"))
 local function run()
   vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
   if vim.env.SNACKS_DIR then
@@ -126,24 +124,17 @@ local function run()
     if native_input then
       wait(function()
         local layout = require("input-tools").get_layout()
-        return layout
-          and layout.kind == "input"
-          and layout.vim_mode
-          and vim.api.nvim_get_mode().mode == "s"
+        return layout and layout.kind == "input" and layout.vim_mode and vim.api.nvim_get_mode().mode == "s"
       end, "input-tools rename selection opens")
       assert(vim.api.nvim_get_current_line() == "foo", "prepareRename prefills Vim-mode input")
-      assert(
-        vim.ui.input == input_provider_before,
-        "rename preserves the existing global input provider"
-      )
+      assert(vim.ui.input == input_provider_before, "rename preserves the existing global input provider")
       local layout = require("input-tools").get_layout()
       assert(
         layout.row == input_origin.row or layout.row + layout.outer_height == input_origin.row - 1,
         "rename frame is beside the original cursor"
       )
       assert(
-        layout.col
-          == math.max(0, math.min(input_origin.curscol - 1, vim.o.columns - layout.outer_width)),
+        layout.col == math.max(0, math.min(input_origin.curscol - 1, vim.o.columns - layout.outer_width)),
         "rename uses the source cursor screen column"
       )
       assert(layout.width == 32, "rename uses a compact 32-column input")
@@ -157,10 +148,7 @@ local function run()
         "rename name is the only editable input text"
       )
       for _, w in ipairs(vim.api.nvim_list_wins()) do
-        assert(
-          vim.bo[vim.api.nvim_win_get_buf(w)].filetype ~= "snacks_input",
-          "rename opened a competing input"
-        )
+        assert(vim.bo[vim.api.nvim_win_get_buf(w)].filetype ~= "snacks_input", "rename opened a competing input")
       end
       assert(vim.api.nvim_win_get_cursor(0)[2] == 0, "selected rename cursor starts at the front")
       vim.api.nvim_input("bar<Esc>")
@@ -183,10 +171,7 @@ local function run()
       wait(function()
         return vim.bo.filetype == "snacks_input" and vim.api.nvim_get_mode().mode:sub(1, 1) == "i"
       end, "actual rename input opens")
-      assert(
-        vim.api.nvim_buf_get_lines(0, 0, 1, false)[1]:find("foo", 1, true),
-        "original name appears in input"
-      )
+      assert(vim.api.nvim_buf_get_lines(0, 0, 1, false)[1]:find("foo", 1, true), "original name appears in input")
       vim.api.nvim_input("<C-u>bar")
       wait(function()
         return vim.api.nvim_buf_get_lines(0, 0, 1, false)[1] == "bar"
@@ -209,16 +194,10 @@ local function run()
     picker.opts.prompt:find(real and "1 file · 3 edits" or "2 files · 3 edits", 1, true),
     "complete edit totals appear in title"
   )
-  assert(
-    vim.deep_equal(vim.api.nvim_buf_get_lines(buf, 0, -1, false), original),
-    "preview does not mutate the source"
-  )
+  assert(vim.deep_equal(vim.api.nvim_buf_get_lines(buf, 0, -1, false), original), "preview does not mutate the source")
   local function text()
     local b = vim.api.nvim_win_get_buf(picker.preview_win)
-    return b
-        and vim.api.nvim_buf_is_valid(b)
-        and table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false), "\n")
-      or ""
+    return b and vim.api.nvim_buf_is_valid(b) and table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false), "\n") or ""
   end
   wait(function()
     return text():find("bar", 1, true)
@@ -233,10 +212,7 @@ local function run()
     end, "native diff is rendered")
   end
   if not real then
-    assert(
-      picker:current().lines[1]:find("Rename symbol", 1, true),
-      "change annotations appear in preview"
-    )
+    assert(picker:current().lines[1]:find("Rename symbol", 1, true), "change annotations appear in preview")
     local other_item = picker.opts.items[2]
     picker:move(1)
     wait(function()
@@ -258,19 +234,13 @@ local function run()
       after[1] == "local bar = 1" and after[2] == "print(bar)" and after[7] == "print('😀', bar)",
       "real semantic rename applies all outer references"
     )
-    assert(
-      after[4] == "  local foo = 2" and after[5] == "  print(foo)",
-      "shadowed local remains untouched"
-    )
+    assert(after[4] == "  local foo = 2" and after[5] == "  print(foo)", "shadowed local remains untouched")
   else
     assert(
       after[1] == "中文😀bar bar" and vim.api.nvim_buf_get_lines(other, 0, 1, false)[1] == "bar",
       "full cross-file edit applies even when another file is selected"
     )
-    assert(
-      not vim.uv.fs_stat(project .. "/main.lua"),
-      "text renames do not save buffers automatically"
-    )
+    assert(not vim.uv.fs_stat(project .. "/main.lua"), "text renames do not save buffers automatically")
     -- Cancellation and a stale second file use fresh requests and real selection-tools UI.
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, original)
     vim.api.nvim_buf_set_lines(other, 0, -1, false, { "foo" })
@@ -295,10 +265,7 @@ local function run()
     else
       picker:close()
     end
-    assert(
-      vim.api.nvim_buf_get_lines(other, 0, 1, false)[1] == "foo",
-      "cancel leaves all files unchanged"
-    )
+    assert(vim.api.nvim_buf_get_lines(other, 0, 1, false)[1] == "foo", "cancel leaves all files unchanged")
     tools.rename("stale")
     wait(function()
       return current() and current():current()
@@ -344,10 +311,7 @@ if vim.env.LSP_TOOLS_TUI == "1" then
     if not ok then
       io.stderr:write(tostring(err) .. "\n" .. debug.traceback(thread))
       if vim.env.LSP_TOOLS_TEST_TMP then
-        vim.fn.writefile(
-          { tostring(err), debug.traceback(thread) },
-          vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-        )
+        vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       end
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) ~= "dead" then

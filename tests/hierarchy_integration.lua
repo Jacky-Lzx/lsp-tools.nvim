@@ -50,15 +50,10 @@ local function run()
             pending = false
             return
           end
-          client:request(
-            "callHierarchy/incomingCalls",
-            { item = result[1] },
-            function(problem, calls)
-              ready = not problem and calls and #calls > 0
-              pending = false
-            end,
-            buf
-          )
+          client:request("callHierarchy/incomingCalls", { item = result[1] }, function(problem, calls)
+            ready = not problem and calls and #calls > 0
+            pending = false
+          end, buf)
         end,
         buf
       )
@@ -96,19 +91,13 @@ local function run()
   wait(function()
     return s.preview and vim.api.nvim_win_is_valid(s.preview)
   end, "callsite preview opens")
-  local preview = table.concat(
-    vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(s.preview), 0, -1, false),
-    "\n"
-  )
+  local preview = table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(s.preview), 0, -1, false), "\n")
   assert(preview:find("return leaf()", 1, true), "preview contains concrete caller source")
   key("g", 6)
   wait(function()
     return vim.api.nvim_get_current_win() == win
   end, "callsite jump returns source focus")
-  assert(
-    vim.api.nvim_win_get_cursor(win)[1] == 2,
-    "callsite is invocation, not function definition"
-  )
+  assert(vim.api.nvim_win_get_cursor(win)[1] == 2, "callsite is invocation, not function definition")
   if tui then
     key("q")
     wait(function()
@@ -123,9 +112,7 @@ local function run()
     vim.api.nvim_win_set_cursor(win, { 6, 8 })
     local types = assert(hierarchy.open("type"))
     wait(function()
-      return types.trees.supertypes
-        and types.trees.supertypes[1]
-        and types.trees.supertypes[1].children
+      return types.trees.supertypes and types.trees.supertypes[1] and types.trees.supertypes[1].children
     end, "real type supertypes ready")
     assert(types.trees.supertypes[1].children[1].item.name == "Base", "Derived has Base supertype")
     hierarchy.disable()
@@ -145,19 +132,14 @@ local function run()
     )
   end
   client:stop(true)
-  print(
-    "hierarchy integration: real clangd two-level incoming calls, source preview and callsite jump passed"
-  )
+  print("hierarchy integration: real clangd two-level incoming calls, source preview and callsite jump passed")
 end
 if vim.env.LSP_TOOLS_TUI == "1" then
   local thread = coroutine.create(run)
   local function step()
     local ok, err = coroutine.resume(thread)
     if not ok then
-      vim.fn.writefile(
-        { tostring(err), debug.traceback(thread) },
-        vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-      )
+      vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) == "dead" then
       vim.fn.writefile({ "hierarchy terminal passed" }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")

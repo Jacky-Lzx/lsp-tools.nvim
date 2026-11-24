@@ -39,10 +39,7 @@ check(
 check(action.edit.changes[uri] == edits, "display conversion preserves edit URI and object")
 local other, other_uri = buffer(tmp .. "/project-extra/test.md")
 lines = preview.lines({ edit = { changes = { [other_uri] = edits } } }, "utf-16", project)
-check(
-  lines[1] == "--- " .. tmp .. "/project-extra/test.md",
-  "outside files retain absolute paths with prefix boundary"
-)
+check(lines[1] == "--- " .. tmp .. "/project-extra/test.md", "outside files retain absolute paths with prefix boundary")
 local workspace_buf = buffer(tmp .. "/workspace/sub/test.md")
 local client = {
   workspace_folders = {
@@ -51,32 +48,19 @@ local client = {
     { uri = vim.uri_from_fname(tmp .. "/workspace/sub") },
   },
 }
+check(preview.root(workspace_buf, client) == tmp .. "/workspace/sub", "most specific matching LSP workspace is used")
 check(
-  preview.root(workspace_buf, client) == tmp .. "/workspace/sub",
-  "most specific matching LSP workspace is used"
-)
-check(
-  preview.root(workspace_buf, { config = { root_dir = tmp .. "/workspace" } })
-    == tmp .. "/workspace",
+  preview.root(workspace_buf, { config = { root_dir = tmp .. "/workspace" } }) == tmp .. "/workspace",
   "LSP configured root works without workspace folders"
 )
-check(
-  preview.root(workspace_buf, { root_dir = tmp .. "/workspace" }) == tmp .. "/workspace",
-  "LSP root property works"
-)
+check(preview.root(workspace_buf, { root_dir = tmp .. "/workspace" }) == tmp .. "/workspace", "LSP root property works")
 check(
   preview.root(workspace_buf, { root_dir = tmp .. "/unrelated" }) == project .. "/markdown",
   "unrelated LSP root falls back to cwd"
 )
-check(
-  preview.root(workspace_buf, nil) == project .. "/markdown",
-  "missing client falls back to cwd"
-)
-lines = preview.lines(
-  { edit = { documentChanges = { { kind = "create", uri = "untitled:document" } } } },
-  "utf-16",
-  project
-)
+check(preview.root(workspace_buf, nil) == project .. "/markdown", "missing client falls back to cwd")
+lines =
+  preview.lines({ edit = { documentChanges = { { kind = "create", uri = "untitled:document" } } } }, "utf-16", project)
 check(lines[1] == "Create file: untitled:document", "non-file URIs remain unchanged")
 lines = preview.lines({
   edit = {

@@ -58,9 +58,7 @@ end
 
 local function allowed()
   local mode = vim.api.nvim_get_mode().mode
-  return enabled
-    and vim.bo.buftype == ""
-    and (mode == "n" or mode:match("^ni") ~= nil or mode:match("^[ic]") ~= nil)
+  return enabled and vim.bo.buftype == "" and (mode == "n" or mode:match("^ni") ~= nil or mode:match("^[ic]") ~= nil)
 end
 
 local function valid(token, cursor)
@@ -302,12 +300,8 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(
-    type(next_config.debounce) == "number" and next_config.debounce >= 0,
-    "debounce must be nonnegative"
-  )
+  local next_config = vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  assert(type(next_config.debounce) == "number" and next_config.debounce >= 0, "debounce must be nonnegative")
   assert(
     type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
     "request_timeout must be positive"
@@ -319,13 +313,10 @@ function M.setup(opts)
   config = next_config
   enabled = true
   group = vim.api.nvim_create_augroup("LspToolsReferences", { clear = true })
-  vim.api.nvim_create_autocmd(
-    { "CursorMoved", "CursorMovedI", "BufEnter", "WinEnter", "ModeChanged", "LspAttach" },
-    {
-      group = group,
-      callback = refresh,
-    }
-  )
+  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufEnter", "WinEnter", "ModeChanged", "LspAttach" }, {
+    group = group,
+    callback = refresh,
+  })
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP" }, {
     group = group,
     callback = function()

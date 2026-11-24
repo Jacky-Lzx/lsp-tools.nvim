@@ -1,7 +1,5 @@
 vim.opt.rtp:prepend(vim.env.GIT_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../git-tools.nvim"))
-vim.opt.rtp:prepend(
-  vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim")
-)
+vim.opt.rtp:prepend(vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim"))
 local function run()
   vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
   vim.opt.rtp:prepend(vim.env.SNACKS_DIR or (vim.fn.stdpath("data") .. "/lazy/snacks.nvim"))
@@ -53,11 +51,7 @@ local function run()
     assert(line:find("!", 1, true), "code action indicator is visible in terminal")
   end
   local ns = vim.lsp.diagnostic.get_namespace(id, false)
-  vim.diagnostic.set(
-    ns,
-    buf,
-    { { lnum = 0, col = 0, end_col = 5, message = "Fix greeting", severity = 1 } }
-  )
+  vim.diagnostic.set(ns, buf, { { lnum = 0, col = 0, end_col = 5, message = "Fix greeting", severity = 1 } })
   local s = assert(tools.diagnostic())
   if tui then
     vim.api.nvim_input(vim.keycode("<LocalLeader>A"))
@@ -92,9 +86,7 @@ local function run()
   vim.api.nvim_set_current_win(win)
   local info = assert(tools.inspect())
   local report = table.concat(vim.api.nvim_buf_get_lines(info.out, 0, -1, false), "\n")
-  assert(
-    report:find("workflow-fixture", 1, true) and report:find("textDocument/codeAction", 1, true)
-  )
+  assert(report:find("workflow-fixture", 1, true) and report:find("textDocument/codeAction", 1, true))
   assert(#require("lsp-tools.inspect").snapshot(buf).lifecycle > 0, "native lifecycle recorded")
   if tui then
     vim.cmd("redraw!")
@@ -136,16 +128,10 @@ if vim.env.LSP_TOOLS_TUI == "1" then
   local function step()
     local ok, err = coroutine.resume(thread)
     if not ok then
-      vim.fn.writefile(
-        { tostring(err), debug.traceback(thread) },
-        vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-      )
+      vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) == "dead" then
-      vim.fn.writefile(
-        { "diagnostic and inspection terminal passed" },
-        vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-      )
+      vim.fn.writefile({ "diagnostic and inspection terminal passed" }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       vim.cmd("qa!")
     else
       vim.defer_fn(step, 10)

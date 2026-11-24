@@ -78,8 +78,7 @@ local function label(path, v)
   end
   if not v.display_paths[path] then
     local real = canonical(path)
-    v.display_paths[path] =
-      clean(vim.fs.relpath(v.display_cwd, real) or vim.fn.fnamemodify(real, ":~"))
+    v.display_paths[path] = clean(vim.fs.relpath(v.display_cwd, real) or vim.fn.fnamemodify(real, ":~"))
   end
   return v.display_paths[path]
 end
@@ -92,8 +91,7 @@ local function file_icon(path, icons)
   end
   local provider = package.loaded["nvim-web-devicons"]
   if provider then
-    local icon, hl =
-      provider.get_icon(vim.fn.fnamemodify(path or "", ":t"), nil, { default = true })
+    local icon, hl = provider.get_icon(vim.fn.fnamemodify(path or "", ":t"), nil, { default = true })
     if icon then
       return icon .. " ", hl
     end
@@ -108,11 +106,8 @@ local function sign(item, icons)
     return "· ", prefix .. "Guide"
   end
   local config = vim.diagnostic.config().signs
-  local configured = type(config) == "table"
-    and type(config.text) == "table"
-    and config.text[item.severity]
-  local icon = icons and (configured or signs[item.severity])
-    or ({ "E", "W", "I", "H" })[item.severity]
+  local configured = type(config) == "table" and type(config.text) == "table" and config.text[item.severity]
+  local icon = icons and (configured or signs[item.severity]) or ({ "E", "W", "I", "H" })[item.severity]
   if icons then
     return require("lsp-tools.icons").prefix(
       "diagnostic",
@@ -142,19 +137,14 @@ local function indent(line, row, guides, enabled, continuation)
   end
   if row.depth > 0 then
     line:add(
-      row.item
-          and enabled
-          and (continuation and (row.last and "  " or "│ ") or (row.last and "└╴" or "├╴"))
+      row.item and enabled and (continuation and (row.last and "  " or "│ ") or (row.last and "└╴" or "├╴"))
         or "  ",
       prefix .. "Guide"
     )
   end
 end
 local function group(line, row, v)
-  line:add(
-    v.options.icons and require("lsp-tools.icons").prefix("ui", "expanded", "") or "▾ ",
-    prefix .. "Guide"
-  )
+  line:add(v.options.icons and require("lsp-tools.icons").prefix("ui", "expanded", "") or "▾ ", prefix .. "Guide")
   if row.field == "file" then
     local icon, hl = file_icon(row.value, v.options.icons)
     line:add(icon, hl)
@@ -167,8 +157,7 @@ local function group(line, row, v)
     end
   elseif row.field == "directory" then
     line:add(
-      v.options.icons and require("lsp-tools.icons").prefix("directory", row.value or "", "")
-        or "",
+      v.options.icons and require("lsp-tools.icons").prefix("directory", row.value or "", "") or "",
       prefix .. "Directory"
     )
     line:add(label(row.value, v), prefix .. "Directory")
@@ -189,19 +178,13 @@ local function metadata(line, item, v)
     line:add(" " .. item.code, prefix .. "Meta")
   end
   if item.uri then
-    line:add(
-      "  " .. item.pos[1] .. ":" .. (item.column_unknown and "?" or item.pos[2] + 1),
-      prefix .. "Position"
-    )
+    line:add("  " .. item.pos[1] .. ":" .. (item.column_unknown and "?" or item.pos[2] + 1), prefix .. "Position")
   end
 end
 function M.layout(v)
   v.display_cwd = canonical(
     api.nvim_win_is_valid(v.ctx.win)
-        and vim.fn.getcwd(
-          v.ctx.win,
-          api.nvim_tabpage_get_number(api.nvim_win_get_tabpage(v.ctx.win))
-        )
+        and vim.fn.getcwd(v.ctx.win, api.nvim_tabpage_get_number(api.nvim_win_get_tabpage(v.ctx.win)))
       or vim.fn.getcwd()
   )
   v.display_paths = {}
@@ -241,8 +224,7 @@ function M.layout(v)
       local icon, hl = sign(item, v.options.icons)
       line:add(icon, hl)
       local text = item.text:gsub("\r\n", "\n"):gsub("\r", "\n")
-      local parts = v.options.multiline and vim.split(text, "\n", { plain = true })
-        or { clean(text) }
+      local parts = v.options.multiline and vim.split(text, "\n", { plain = true }) or { clean(text) }
       line:add(parts[1], prefix .. "Text")
       metadata(line, item, v)
       push(line, row)
@@ -307,8 +289,7 @@ function M.winbar(v)
     end
   end
   if v.filter.namespace then
-    filters[#filters + 1] = (vim.diagnostic.get_namespaces()[v.filter.namespace] or {}).name
-      or "namespace"
+    filters[#filters + 1] = (vim.diagnostic.get_namespaces()[v.filter.namespace] or {}).name or "namespace"
   end
   for _, field in ipairs({ "source", "code" }) do
     if v.filter[field] then

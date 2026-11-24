@@ -43,10 +43,7 @@ call.callback(nil, { { title = "disabled", disabled = { reason = "no" } } })
 check(#marks() == 0, "disabled actions do not light up")
 call = refresh()
 call.callback(nil, { { title = "fix", data = {} } })
-check(
-  #marks() == 1 and marks()[1][4].virt_text[1][1] == "",
-  "unresolved actions display without resolve"
-)
+check(#marks() == 1 and marks()[1][4].virt_text[1][1] == "", "unresolved actions display without resolve")
 call = refresh()
 vim.api.nvim_win_set_cursor(0, { 2, 0 })
 call.callback(nil, { { title = "old" } })
@@ -68,9 +65,6 @@ call.callback(nil, { { title = "fix" } })
 check(marks()[1][4].sign_text:find("!", 1, true), "sign rendering")
 bulb.disable()
 check(#marks() == 0, "disable clears owned decoration")
-check(
-  #require("lsp-tools.request").history(buf) >= 3,
-  "request outcomes are available for inspection"
-)
+check(#require("lsp-tools.request").history(buf) >= 3, "request outcomes are available for inspection")
 print(("lightbulb: %d assertions passed"):format(count))
 vim.cmd("qa!")

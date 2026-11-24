@@ -167,10 +167,7 @@ local function run()
     move("gj", visible[2])
     move("gk", visible[1])
     move("vj", visible[2])
-    assert(
-      vim.fn.mode() == "v" and vim.fn.getpos("v")[2] == visible[1],
-      "Visual movement retains its selection anchor"
-    )
+    assert(vim.fn.mode() == "v" and vim.fn.getpos("v")[2] == visible[1], "Visual movement retains its selection anchor")
     move("k", visible[1])
     vim.api.nvim_input(vim.keycode("<Esc>"))
     wait(function()
@@ -201,10 +198,7 @@ local function run()
       end
       rendered = rendered .. "\n"
     end
-    assert(
-      rendered:find("Pinned LSP documentation", 1, true),
-      "pinned heading is visible in terminal"
-    )
+    assert(rendered:find("Pinned LSP documentation", 1, true), "pinned heading is visible in terminal")
     vim.api.nvim_input(vim.keycode("<LocalLeader>y"))
     wait(function()
       return vim.fn.getreg('"'):find("greet", 1, true)
@@ -230,10 +224,7 @@ if vim.env.LSP_TOOLS_TUI == "1" then
   local function step()
     local ok, err = coroutine.resume(thread)
     if not ok then
-      vim.fn.writefile(
-        { tostring(err), debug.traceback(thread) },
-        vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-      )
+      vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) == "dead" then
       vim.fn.writefile({ "hover terminal passed" }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")

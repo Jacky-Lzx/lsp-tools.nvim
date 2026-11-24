@@ -56,8 +56,7 @@ function M.normalize(symbols, lines, encoding, uri)
       local location = symbol.location
       if type(symbol.name) == "string" and (not location or location.uri == uri) then
         local extent = range(symbol.range or location and location.range)
-        local selection =
-          range(symbol.selectionRange or symbol.range or location and location.range)
+        local selection = range(symbol.selectionRange or symbol.range or location and location.range)
         if extent and selection then
           local id = tostring(symbol.kind) .. ":" .. symbol.name
           duplicates[id] = (duplicates[id] or 0) + 1
@@ -172,8 +171,7 @@ function M.rows(roots, folds, mode, filetype)
           return false
         end
         children = has_child(node.children)
-        rows[#rows + 1] =
-          { node = node, depth = depth, parent = visible_parent, children = children }
+        rows[#rows + 1] = { node = node, depth = depth, parent = visible_parent, children = children }
         if not folds[node.key] then
           walk(node.children, depth + 1, node)
         end

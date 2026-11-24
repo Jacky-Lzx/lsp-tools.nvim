@@ -16,20 +16,21 @@ local names = {
   "results",
   "pickers",
 }
-local defaults =
-  { code_actions = true, references = true, rename = true, outline = true, breadcrumbs = true }
+local defaults = { code_actions = true, references = true, rename = true, outline = true, breadcrumbs = true }
 local automatic = {
   references = "textDocument/documentHighlight",
   breadcrumbs = "textDocument/documentSymbol",
   lightbulb = "textDocument/codeAction",
   linked_editing = "textDocument/linkedEditingRange",
 }
+
 local lifecycle = require("base_tools.lifecycle")
 local tools = {}
 local hooks = {
   setup = function(module, opts)
     module.setup(opts)
   end,
+
   dispose = function(module)
     module.disable()
   end,
@@ -68,12 +69,7 @@ local function pending_automatic()
 end
 
 local function activate(buf)
-  if
-    activating
-    or not vim.api.nvim_buf_is_valid(buf)
-    or vim.bo[buf].buftype ~= ""
-    or #vim.fn.win_findbuf(buf) == 0
-  then
+  if activating or not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" or #vim.fn.win_findbuf(buf) == 0 then
     return
   end
   activating = true
@@ -146,14 +142,9 @@ local function configure(opts, incremental)
   -- Validate supplied options before changing existing tool state.
   for _, name in ipairs(names) do
     local value = opts[name]
-    assert(
-      value == nil or type(value) == "boolean" or type(value) == "table",
-      name .. " must be a boolean or table"
-    )
+    assert(value == nil or type(value) == "boolean" or type(value) == "table", name .. " must be a boolean or table")
     if not incremental or value ~= nil then
-      local on = value ~= nil
-          and value ~= false
-          and not (type(value) == "table" and value.enabled == false)
+      local on = value ~= nil and value ~= false and not (type(value) == "table" and value.enabled == false)
         or value == nil and defaults[name] == true
       local config = incremental and options[name] or {}
       if on then

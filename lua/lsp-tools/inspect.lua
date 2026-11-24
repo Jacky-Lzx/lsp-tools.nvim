@@ -66,8 +66,7 @@ function M.snapshot(buf)
     end
     for id, pending in pairs(client.requests or {}) do
       if pending.bufnr == buf then
-        info.pending[#info.pending + 1] =
-          { id = id, method = pending.method, status = pending.type }
+        info.pending[#info.pending + 1] = { id = id, method = pending.method, status = pending.type }
       end
     end
     table.sort(info.pending, function(a, b)
@@ -100,14 +99,9 @@ local function render(s)
         .. (server.managed and " (managed): " or " (external/unmanaged): ")
         .. status.describe(server)
       lines[#lines + 1] = "  Command: "
-        .. (
-          type(server.cmd) == "table" and table.concat(server.cmd, " ")
-          or "(function or unavailable)"
-        )
+        .. (type(server.cmd) == "table" and table.concat(server.cmd, " ") or "(function or unavailable)")
       lines[#lines + 1] = "  Root policy: "
-        .. (server.dynamic_root and "dynamic callback" or server.root or vim.inspect(
-          server.root_markers
-        ))
+        .. (server.dynamic_root and "dynamic callback" or server.root or vim.inspect(server.root_markers))
         .. (server.workspace_required and "; workspace required" or "; single files allowed")
     end
     lines[#lines + 1] = ""
@@ -136,9 +130,7 @@ local function render(s)
         providers[#providers + 1] = ("%s (#%d)"):format(client.name, client.id)
       end
     end
-    lines[#lines + 1] = method[1]
-      .. ": "
-      .. (#providers > 0 and table.concat(providers, ", ") or "unsupported")
+    lines[#lines + 1] = method[1] .. ": " .. (#providers > 0 and table.concat(providers, ", ") or "unsupported")
   end
   vim.list_extend(lines, {
     "",
@@ -204,11 +196,7 @@ function M.open(opts)
     end
   end
   if not ctx then
-    vim.notify(
-      "Open a source buffer to inspect LSP providers",
-      vim.log.levels.INFO,
-      { title = "LspToolsInfo" }
-    )
+    vim.notify("Open a source buffer to inspect LSP providers", vim.log.levels.INFO, { title = "LspToolsInfo" })
     return false
   end
   opts = opts or {}

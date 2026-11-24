@@ -19,10 +19,7 @@ function M.open(actions, opts, on_choice, config, on_applied)
         local item = {
           text = format(entry),
           entry = entry,
-          root = require("lsp-tools.code_actions.preview").root(
-            buf,
-            vim.lsp.get_client_by_id(entry.ctx.client_id)
-          ),
+          root = require("lsp-tools.code_actions.preview").root(buf, vim.lsp.get_client_by_id(entry.ctx.client_id)),
           tick = vim.api.nvim_buf_get_changedtick(buf),
         }
         client_actions[entry.action] = item
@@ -80,8 +77,7 @@ function M.open(actions, opts, on_choice, config, on_applied)
       end
     end
     local sent
-    sent, request_id =
-      client:request("codeAction/resolve", vim.deepcopy(action), finish, entry.ctx.bufnr)
+    sent, request_id = client:request("codeAction/resolve", vim.deepcopy(action), finish, entry.ctx.bufnr)
     if not sent then
       finish({ message = "Could not send codeAction/resolve" })
       return
@@ -147,9 +143,7 @@ function M.open(actions, opts, on_choice, config, on_applied)
           ok and not err and sources or nil
         )
         displayed_sources = ok and not err and sources or nil
-        displayed = err and { err }
-          or ok and lines
-          or { "Preview unavailable: " .. tostring(lines) }
+        displayed = err and { err } or ok and lines or { "Preview unavailable: " .. tostring(lines) }
       end)
     end)
     return {
@@ -159,13 +153,7 @@ function M.open(actions, opts, on_choice, config, on_applied)
       resize = function()
         if displayed and not ctx.is_cancelled() then
           stop_render()
-          stop_render = require("lsp-tools.code_actions.render").start(
-            ctx,
-            displayed,
-            config,
-            nil,
-            displayed_sources
-          )
+          stop_render = require("lsp-tools.code_actions.render").start(ctx, displayed, config, nil, displayed_sources)
         end
       end,
     }

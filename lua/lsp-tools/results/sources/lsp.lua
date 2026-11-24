@@ -59,10 +59,7 @@ function M.open(results, opts)
     v.query, v.stale = ctx, false
     v.loading = true
     v.ctx.win = ctx.win
-    v.title = "LSP · "
-      .. vim.fn.fnamemodify(api.nvim_buf_get_name(ctx.buf), ":t")
-      .. ":"
-      .. ctx.pos[1]
+    v.title = "LSP · " .. vim.fn.fnamemodify(api.nvim_buf_get_name(ctx.buf), ":t") .. ":" .. ctx.pos[1]
     v.status = "Loading locations…"
     results.render(v)
     local generation, remaining = v.query_generation, #selected
@@ -96,9 +93,7 @@ function M.open(results, opts)
         end
         for _, response in ipairs(responses) do
           if response.error then
-            errors[#errors + 1] = response.client.name
-              .. ": "
-              .. tostring(response.error.message or response.error)
+            errors[#errors + 1] = response.client.name .. ": " .. tostring(response.error.message or response.error)
           else
             local entries = response.result or {}
             if type(entries) ~= "table" then
@@ -123,8 +118,7 @@ function M.open(results, opts)
                 if seen[key] then
                   seen[key].data.client_ids[#seen[key].data.client_ids + 1] = response.client.id
                 else
-                  item.id, item.section, item.source, item.section_order =
-                    key, method[2], "LSP", method[4]
+                  item.id, item.section, item.source, item.section_order = key, method[2], "LSP", method[4]
                   seen[key] = item
                   items[#items + 1] = item
                 end
@@ -164,10 +158,7 @@ function M.open(results, opts)
     if
       item.bufnr
       and item.data.tick
-      and (
-        not api.nvim_buf_is_valid(item.bufnr)
-        or api.nvim_buf_get_changedtick(item.bufnr) ~= item.data.tick
-      )
+      and (not api.nvim_buf_is_valid(item.bufnr) or api.nvim_buf_get_changedtick(item.bufnr) ~= item.data.tick)
     then
       return false
     end
@@ -201,9 +192,7 @@ function M.open(results, opts)
         if affected then
           cancel(v)
           v.stale = true
-          v.status = "Source changed or client detached; "
-            .. refresh_key(v)
-            .. " refreshes locations"
+          v.status = "Source changed or client detached; " .. refresh_key(v) .. " refreshes locations"
           results.render(v)
         end
       end,

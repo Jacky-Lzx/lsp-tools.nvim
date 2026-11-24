@@ -72,7 +72,5 @@ client:stop(true)
 wait(function()
   return vim.lsp.get_client_by_id(id) == nil
 end, "server exits")
-print(
-  "location results integration: real LuaLS references, definitions and persistent-list source jumps passed"
-)
+print("location results integration: real LuaLS references, definitions and persistent-list source jumps passed")
 vim.cmd("qa!")

@@ -17,10 +17,7 @@ local function check(value, message)
   count = count + 1
 end
 local target = { bufnr = source, pos = { 1, 4 }, text = "first" }
-local v = tools.results(
-  { target, { bufnr = source, pos = { 2, 0 }, text = "second" } },
-  { id = "generic" }
-)
+local v = tools.results({ target, { bufnr = source, pos = { 2, 0 }, text = "second" } }, { id = "generic" })
 results.filter(v, { text = "second" })
 results.close("generic")
 local id = history.list()[1].id
@@ -30,10 +27,7 @@ check(
   "history restores filter, selection and pinned state"
 )
 v = history.restore(results, id, { focus = true })
-check(
-  api.nvim_win_is_valid(v.win) and v.ctx.win == owner,
-  "history can replace its currently focused panel"
-)
+check(api.nvim_win_is_valid(v.win) and v.ctx.win == owner, "history can replace its currently focused panel")
 check(results.jump(v, true), "unchanged snapshot can jump")
 api.nvim_buf_set_lines(source, 0, 1, false, { "changed" })
 local windows = #api.nvim_list_wins()
@@ -85,10 +79,7 @@ attached = true
 api.nvim_buf_set_lines(source, 1, -1, false, { "changed target" })
 check(not results.jump(v), "history rejects source edits")
 results.refresh(v)
-check(
-  #calls == 2 and calls[2].params.position.line == 1 and not v.pinned,
-  "explicit refresh reruns recorded origin"
-)
+check(#calls == 2 and calls[2].params.position.line == 1 and not v.pinned, "explicit refresh reruns recorded origin")
 results.close("lsp")
 check(calls[2].cancelled, "closing refreshed history cancels pending requests")
 api.nvim_set_current_win(owner)
@@ -98,15 +89,9 @@ id = history.list()[1].id
 results.close("qflist")
 vim.fn.setqflist({}, " ", { items = { { bufnr = source, lnum = 1, text = "replacement" } } })
 v = history.restore(results, id, { focus = true })
-check(
-  v.items[1].text == "native" and not results.jump(v),
-  "replaced canonical list cannot redirect an old snapshot"
-)
+check(v.items[1].text == "native" and not results.jump(v), "replaced canonical list cannot redirect an old snapshot")
 results.refresh(v)
-check(
-  v.items[1].text == "replacement" and results.jump(v, true),
-  "explicit refresh uses current native list"
-)
+check(v.items[1].text == "replacement" and results.jump(v, true), "explicit refresh uses current native list")
 results.close("qflist")
 check(#history.list() <= 3, "history is bounded")
 local selected = vim.ui.select

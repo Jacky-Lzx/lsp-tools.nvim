@@ -73,10 +73,7 @@ check(
   "float is bounded and excludes hidden fence rows from height"
 )
 local raw = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
-check(
-  vim.deep_equal(vim.b[buf].lsp_tools_hover_source, lines),
-  "original Markdown is retained separately"
-)
+check(vim.deep_equal(vim.b[buf].lsp_tools_hover_source, lines), "original Markdown is retained separately")
 check(
   raw:find("```rust", 1, true) and raw:find("https://example.com", 1, true),
   "raw Markdown and URLs survive for copying and links"
@@ -92,10 +89,7 @@ api.nvim_win_set_cursor(win, { 1, 0 })
 vim.cmd.normal("j")
 check(api.nvim_win_get_cursor(win)[1] == 3, "j skips the hidden opening fence")
 vim.cmd.normal("2j")
-check(
-  api.nvim_win_get_cursor(win)[1] == 7,
-  "counted j counts visible rows across consecutive fences"
-)
+check(api.nvim_win_get_cursor(win)[1] == 7, "counted j counts visible rows across consecutive fences")
 vim.cmd.normal("2k")
 check(api.nvim_win_get_cursor(win)[1] == 3, "counted k skips fences in reverse")
 vim.cmd.normal(vim.keycode("<Down>"))
@@ -108,10 +102,7 @@ vim.cmd.normal("gk")
 check(api.nvim_win_get_cursor(win)[1] == 3, "reverse screen-line motion skips the closing fence")
 check(vim.fn.maparg("j", "n", false, true).buffer == 1, "navigation is buffer-local")
 vim.cmd.normal("999j")
-check(
-  api.nvim_win_get_cursor(win)[1] == api.nvim_buf_line_count(buf),
-  "large counts stop at the bottom"
-)
+check(api.nvim_win_get_cursor(win)[1] == api.nvim_buf_line_count(buf), "large counts stop at the bottom")
 vim.cmd.normal("999k")
 check(api.nvim_win_get_cursor(win)[1] == 1, "large counts stop at the top")
 api.nvim_set_current_win(source)
@@ -151,10 +142,7 @@ end
 check(marks() == 2, "missing parser still conceals matching fences, preserving nested backticks")
 api.nvim_win_close(win, true)
 buf, win = open({ "literal **stars**", "```rust" }, "plaintext")
-check(
-  vim.bo[buf].filetype ~= "markdown" and marks() == 0,
-  "plaintext is never interpreted as Markdown"
-)
+check(vim.bo[buf].filetype ~= "markdown" and marks() == 0, "plaintext is never interpreted as Markdown")
 api.nvim_win_close(win, true)
 buf, win = open(nil, nil, { max_width = 28, max_height = 4, title = " Custom " })
 check(
@@ -197,15 +185,9 @@ check(
   prose:find("\n  \n   second paragraph continued separately", 1, true),
   "separate paragraphs in list items survive"
 )
-check(
-  vim.wo[win].breakindent and vim.wo[win].breakindentopt == "list:-1",
-  "wrapped list text is indented"
-)
+check(vim.wo[win].breakindent and vim.wo[win].breakindentopt == "list:-1", "wrapped list text is indented")
 check(prose:find("let first = 1; \n let second = 2;", 1, true), "code lines survive")
-check(
-  prose:find("[lsp-hover-1]: https://example.com", 1, true),
-  "link destinations remain available"
-)
+check(prose:find("[lsp-hover-1]: https://example.com", 1, true), "link destinations remain available")
 api.nvim_win_close(win, true)
 local blocking = {
   "In general, issuing a blocking call is problematic. See the [CPU-bound tasks and blocking",
@@ -214,11 +196,7 @@ local blocking = {
 buf, win = open(blocking)
 local blocking_text = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
 check(
-  blocking_text:find(
-    "See the CPU-bound tasks and blocking code section for more information.",
-    1,
-    true
-  ),
+  blocking_text:find("See the CPU-bound tasks and blocking code section for more information.", 1, true),
   "multiline inline link labels and following prose reflow together"
 )
 check(
@@ -265,14 +243,8 @@ local compact, styles = require("lsp-tools.hover.inline").layout({
   "let raw = `untouched`;",
   "```",
 })
-check(
-  compact[1] == "中文 a/b and bold CurDir component.",
-  "inline syntax no longer consumes wrap width"
-)
-check(
-  compact[3] == "`**literal**` stays literal.",
-  "complex code retains literal Markdown punctuation"
-)
+check(compact[1] == "中文 a/b and bold CurDir component.", "inline syntax no longer consumes wrap width")
+check(compact[3] == "`**literal**` stays literal.", "complex code retains literal Markdown punctuation")
 check(compact[6] == "let raw = `untouched`;", "inline compaction does not touch fenced code")
 local code_style
 for _, style in ipairs(styles) do
@@ -285,10 +257,7 @@ for _, style in ipairs(styles) do
 end
 check(code_style == "a/b", "inline highlight offsets account for UTF-8 and removed delimiters")
 local other_buf, other_win = vim.lsp.util.open_floating_preview({ "signature" }, "text", {})
-check(
-  not vim.b[other_buf].lsp_tools_hover_float,
-  "unrelated previews retain their native rendering"
-)
+check(not vim.b[other_buf].lsp_tools_hover_float, "unrelated previews retain their native rendering")
 api.nvim_win_close(other_win, true)
 
 -- Exercise the native signature renderer, including its parameter offsets and overload mapping.
@@ -344,8 +313,7 @@ local function check_parameter(target, expected)
   for _, mark in ipairs(marks) do
     local details = mark[4]
     if details.hl_group == "LspSignatureActiveParameter" then
-      local text =
-        api.nvim_buf_get_text(target, mark[2], mark[3], details.end_row, details.end_col, {})
+      local text = api.nvim_buf_get_text(target, mark[2], mark[3], details.end_row, details.end_col, {})
       check(text[1] == expected, "native signature highlights the active parameter")
       return
     end
@@ -358,23 +326,14 @@ win = vim.b[source_buf].lsp_floating_preview
 buf = api.nvim_win_get_buf(win)
 local signature_config = api.nvim_win_get_config(win)
 check(signature_config.border[1] == "╭", "signature uses the shared rounded border")
-check(
-  vim.wo[win].winhighlight:find("LspToolsHoverBorder", 1, true),
-  "signature uses the shared palette"
-)
+check(vim.wo[win].winhighlight:find("LspToolsHoverBorder", 1, true), "signature uses the shared palette")
 check(api.nvim_win_get_height(win) == 4, "signature honors caller-supplied size limits")
 check(vim.inspect(signature_config.footer):find("↓ 0%", 1, true), "overflowing signature scrolls")
-check(
-  vim.inspect(signature_config.title):find("(1/2)", 1, true),
-  "native overload title is retained"
-)
+check(vim.inspect(signature_config.title):find("(1/2)", 1, true), "native overload title is retained")
 check(not vim.b[buf].render_hook_calls, "hover render callback only runs for hover")
 check(signature_fence_count(buf) == 4, "signature and example fences are concealed")
 local expected_padding = { { 1, true }, { 1, false } }
-check(
-  vim.deep_equal(signature_padding(buf), expected_padding),
-  "padding surrounds only the signature"
-)
+check(vim.deep_equal(signature_padding(buf), expected_padding), "padding surrounds only the signature")
 check_parameter(buf, "first")
 vim.lsp.buf.signature_help({ max_height = 4 })
 check(api.nvim_get_current_win() == win, "repeat signature help focuses the existing float")
@@ -383,26 +342,17 @@ api.nvim_win_set_cursor(win, { 2, 0 })
 vim.cmd.normal("j")
 check(api.nvim_win_get_cursor(win)[1] == 4, "navigation skips the closing signature fence")
 api.nvim_feedkeys(vim.keycode("<C-s>"), "mx", false)
-check(
-  vim.inspect(api.nvim_win_get_config(win).title):find("(2/2)", 1, true),
-  "cycle updates the native title"
-)
+check(vim.inspect(api.nvim_win_get_config(win).title):find("(2/2)", 1, true), "cycle updates the native title")
 check_parameter(buf, "second")
 check(signature_fence_count(buf) == 2, "cycling refreshes concealed rows for the next overload")
-check(
-  vim.deep_equal(signature_padding(buf), expected_padding),
-  "cycling refreshes the signature padding"
-)
+check(vim.deep_equal(signature_padding(buf), expected_padding), "cycling refreshes the signature padding")
 check(api.nvim_win_get_height(win) == 3, "a short signature fits its single row and padding")
 api.nvim_win_close(win, true)
 
 vim.lsp.buf.signature_help({ max_height = 1 })
 win = vim.b[source_buf].lsp_floating_preview
 buf = api.nvim_win_get_buf(win)
-check(
-  #signature_padding(buf) == 0 and api.nvim_win_get_height(win) == 1,
-  "tight floats prioritize the signature"
-)
+check(#signature_padding(buf) == 0 and api.nvim_win_get_height(win) == 1, "tight floats prioritize the signature")
 api.nvim_win_close(win, true)
 
 vim.o.winborder = ""
@@ -433,23 +383,14 @@ if shared and preview.attach then
   local footer = api.nvim_win_get_config(win).footer
   check(vim.inspect(footer):find("↓ 0%", 1, true), "shared footer retains direction arrows")
   require("lsp-tools.hover.scroll").close()
-  check(
-    api.nvim_win_is_valid(win) and api.nvim_buf_is_valid(buf),
-    "detaching leaves the native hover open"
-  )
-  check(
-    #bars() == 0 and not api.nvim_win_get_config(win).footer,
-    "detaching releases the shared scrollbar and footer"
-  )
+  check(api.nvim_win_is_valid(win) and api.nvim_buf_is_valid(buf), "detaching leaves the native hover open")
+  check(#bars() == 0 and not api.nvim_win_get_config(win).footer, "detaching releases the shared scrollbar and footer")
 end
 api.nvim_win_close(win, true)
 vim.o.columns, vim.o.lines = 100, 35
 assert(not pcall(tools.setup, { hover = { float = { on_render = true } } }))
 local wrapper = vim.lsp.util.open_floating_preview
-check(
-  not pcall(tools.setup, { hover = { float = { max_height = 0 } } }),
-  "invalid float options rejected"
-)
+check(not pcall(tools.setup, { hover = { float = { max_height = 0 } } }), "invalid float options rejected")
 check(vim.lsp.util.open_floating_preview == wrapper, "invalid setup preserves existing adapter")
 tools.setup({ hover = { float = false } })
 check(vim.lsp.util.open_floating_preview == original, "float styling can be disabled independently")

@@ -116,11 +116,7 @@ local function check()
     root,
     candidate
   )
-  until_value(
-    "return vim.lsp.get_client_by_id(_G.client_id).initialized",
-    true,
-    "LSP did not initialize"
-  )
+  until_value("return vim.lsp.get_client_by_id(_G.client_id).initialized", true, "LSP did not initialize")
   move("equation", false)
   keys("ea*")
   check_pair("equation*", "star appended at opener did not mirror")
@@ -188,6 +184,4 @@ output:close()
 errors:close()
 process:close()
 assert(ok, err)
-print(
-  "LaTeX linked editing: real UI star insertion/deletion, ciw, Unicode, nested scope, undo/redo and detach passed"
-)
+print("LaTeX linked editing: real UI star insertion/deletion, ciw, Unicode, nested scope, undo/redo and detach passed")

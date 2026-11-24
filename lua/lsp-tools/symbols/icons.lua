@@ -30,9 +30,7 @@ local M = {
 function M.get(name, configured)
   name = name or "Unknown"
   local fallback = (configured or M)[name]
-  local icon = type(fallback) == "table" and fallback.icon
-    or type(fallback) == "string" and fallback
-    or name:sub(1, 1)
+  local icon = type(fallback) == "table" and fallback.icon or type(fallback) == "string" and fallback or name:sub(1, 1)
   local hl = type(fallback) == "table" and fallback.hl or "Identifier"
   return require("lsp-tools.icons").get("lsp", name, icon, hl)
 end

@@ -47,10 +47,7 @@ function M.validate(name, config, complete)
     )
   end
   if config.workspace_required ~= nil then
-    assert(
-      type(config.workspace_required) == "boolean",
-      prefix .. "workspace_required must be boolean"
-    )
+    assert(type(config.workspace_required) == "boolean", prefix .. "workspace_required must be boolean")
   end
   for _, field in ipairs({ "settings", "capabilities" }) do
     if config[field] ~= nil then

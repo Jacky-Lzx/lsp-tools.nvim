@@ -50,10 +50,7 @@ local function preview(p, row, text, context)
       and api.nvim_win_get_cursor(p.preview_win)[1] == row
   end, "selected symbol previews its code at line " .. row)
   local buf = api.nvim_win_get_buf(p.preview_win)
-  check(
-    api.nvim_buf_get_lines(buf, row - 2, row - 1, false)[1] == context,
-    "preview includes surrounding source code"
-  )
+  check(api.nvim_buf_get_lines(buf, row - 2, row - 1, false)[1] == context, "preview includes surrounding source code")
   local top = api.nvim_win_call(p.preview_win, function()
     return vim.fn.line("w0")
   end)
@@ -106,14 +103,10 @@ preview(p, 150, disk_lines[150], disk_lines[149])
 check(vim.fn.bufnr(disk) < 0, "disk preview does not open the target source buffer")
 p:close()
 
-p = open(
-  "workspace_symbols",
-  { { name = "unresolved", kind = 12, location = { uri = vim.uri_from_fname(disk) } } }
-)
+p = open("workspace_symbols", { { name = "unresolved", kind = 12, location = { uri = vim.uri_from_fname(disk) } } })
 wait(function()
-  return table
-    .concat(api.nvim_buf_get_lines(p.preview_buf, 0, -1, false), "\n")
-    :find("Confirm to resolve", 1, true) ~= nil
+  return table.concat(api.nvim_buf_get_lines(p.preview_buf, 0, -1, false), "\n"):find("Confirm to resolve", 1, true)
+    ~= nil
 end, "URI-only workspace symbols explain pending location resolution")
 p:close()
 
@@ -128,10 +121,7 @@ for _ = 1, 2 do
   local contents = item.file == disk and disk_lines or lines
   preview(p, row, contents[row], contents[row - 1])
   local divider = api.nvim_buf_get_lines(p.separator_buf, 0, 1, false)[1]
-  check(
-    vim.startswith(divider, "├─ " .. filename .. " "),
-    "preview divider shows the filename on the left"
-  )
+  check(vim.startswith(divider, "├─ " .. filename .. " "), "preview divider shows the filename on the left")
   check(divider:find(" %S+ %d+%%"), "the preview divider still shows scroll progress")
   p:move(1)
 end

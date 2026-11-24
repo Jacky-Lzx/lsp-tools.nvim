@@ -5,8 +5,7 @@ local function check(value, message)
   assert(value, message)
   count = count + 1
 end
-local interactive =
-  { "rename", "outline", "diagnostics", "hover", "links", "inspect", "hierarchy", "results" }
+local interactive = { "rename", "outline", "diagnostics", "hover", "links", "inspect", "hierarchy", "results" }
 tools.setup({
   references = false,
   breadcrumbs = false,
@@ -36,10 +35,7 @@ check(
   package.loaded["lsp-tools.code_actions"] and package.loaded["lsp-tools.inspect.recorder"],
   "native action adapter and recorder remain available"
 )
-check(
-  not pcall(tools.setup, { rename = { backend = "bad" } }),
-  "deferred diff options are validated at setup"
-)
+check(not pcall(tools.setup, { rename = { backend = "bad" } }), "deferred diff options are validated at setup")
 check(not package.loaded["lsp-tools.rename"], "validation does not load rename")
 vim.api.nvim_exec_autocmds("LspRequest", {
   buffer = 0,
@@ -62,10 +58,7 @@ tools.update({ inspect = false })
 check(not vim.api.nvim_win_is_valid(info.win), "disabling an initialized view closes it")
 check(tools.inspect() == false, "public entry cannot reactivate a disabled tool")
 tools.update({ hover = false })
-check(
-  tools.hover() == false and not package.loaded["lsp-tools.hover"],
-  "disabled unused tools stay unloaded"
-)
+check(tools.hover() == false and not package.loaded["lsp-tools.hover"], "disabled unused tools stay unloaded")
 tools.update({ outline = { width = 30 } })
 vim.cmd("LspToolsOutlineOpen")
 local sidebar
@@ -74,10 +67,7 @@ for _, win in ipairs(vim.api.nvim_list_wins()) do
     sidebar = win
   end
 end
-check(
-  sidebar and vim.api.nvim_win_get_width(sidebar) == 30,
-  "first command initializes outline with saved options"
-)
+check(sidebar and vim.api.nvim_win_get_width(sidebar) == 30, "first command initializes outline with saved options")
 tools.close_outline()
 tools.update({ outline = false })
 vim.cmd("LspToolsOutlineOpen")

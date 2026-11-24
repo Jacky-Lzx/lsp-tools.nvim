@@ -59,8 +59,7 @@ for _, key in ipairs({
   check(vim.fn.maparg(key, "n") == "", key .. " remains a native Vim command")
 end
 check(vim.wo[v.win].foldmethod == "expr", "result hierarchy supplies native expression folds")
-local file_a, file_b, directory =
-  group("file", "src/中文.lua"), group("file", "src/z.lua"), group("directory", "src")
+local file_a, file_b, directory = group("file", "src/中文.lua"), group("file", "src/z.lua"), group("directory", "src")
 native(directory, "zm")
 check(
   vim.wo[v.win].foldlevel == 1 and closed(directory) == -1 and closed(file_a) == file_a,
@@ -70,10 +69,7 @@ native(directory, "zR")
 native(directory, "zj")
 check(api.nvim_win_get_cursor(v.win)[1] == file_b, "native zj moves to the next fold start")
 native(file_a, "zk")
-check(
-  v.line_rows[api.nvim_win_get_cursor(v.win)[1]].item.id == "beta",
-  "native zk moves to the preceding fold end"
-)
+check(v.line_rows[api.nvim_win_get_cursor(v.win)[1]].item.id == "beta", "native zk moves to the preceding fold end")
 local before = api.nvim_buf_get_lines(v.out, 0, -1, false)
 native(file_a, "zc")
 check(closed(file_a) == file_a and closed(file_b) == -1, "zc closes only the selected file")
@@ -106,8 +102,7 @@ local updated = vim.list_extend({
   { id = "alpha-more", bufnr = a, text = "more", pos = { 3, 0 } },
 }, items)
 results.set_items(v, updated)
-directory, file_a, file_b =
-  group("directory", "src"), group("file", "src/中文.lua"), group("file", "src/z.lua")
+directory, file_a, file_b = group("directory", "src"), group("file", "src/中文.lua"), group("file", "src/z.lua")
 check(
   directory > 1 and closed(directory) == directory,
   "refresh preserves a closed directory after earlier lines are inserted"
@@ -128,15 +123,9 @@ check(closed(file_a) == -1 and closed(file_b) == -1, "recursive native open work
 native(1, "zM")
 check(vim.wo[v.win].foldlevel == 0 and closed(directory) == directory, "zM closes all native folds")
 native(1, "zr")
-check(
-  vim.wo[v.win].foldlevel == 1 and closed(directory) == -1 and closed(file_a) == file_a,
-  "zr opens just one level"
-)
+check(vim.wo[v.win].foldlevel == 1 and closed(directory) == -1 and closed(file_a) == file_a, "zr opens just one level")
 results.set_items(v, updated)
-check(
-  vim.wo[v.win].foldlevel == 1 and closed(file_a) == file_a,
-  "refresh preserves foldlevel and manual fold state"
-)
+check(vim.wo[v.win].foldlevel == 1 and closed(file_a) == file_a, "refresh preserves foldlevel and manual fold state")
 native(1, "zn")
 results.set_items(v, updated)
 check(not vim.wo[v.win].foldenable and closed(file_a) == -1, "refresh respects native zn")
@@ -149,10 +138,7 @@ check(
   "native search reveals a diagnostic inside closed groups"
 )
 results.set_items(v, updated)
-check(
-  closed(file_b) == -1 and closed(file_a) == file_a,
-  "refresh preserves folds opened by native search"
-)
+check(closed(file_b) == -1 and closed(file_a) == file_a, "refresh preserves folds opened by native search")
 native(1, "zM")
 results.select(v, "beta")
 check(

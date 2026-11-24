@@ -1,8 +1,6 @@
 vim.opt.rtp:prepend(vim.env.GIT_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../git-tools.nvim"))
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
-vim.opt.rtp:prepend(
-  vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim")
-)
+vim.opt.rtp:prepend(vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim"))
 vim.o.columns, vim.o.lines = 160, 40
 local tools = require("lsp-tools")
 tools.setup({ diagnostics = true, references = false, breadcrumbs = false, outline = false })
@@ -61,7 +59,5 @@ vim.diagnostic.set(ns, buf, {})
 assert(not s.advance and #s.items == 0)
 require("lsp-tools.diagnostics").disable()
 client:stop(true)
-print(
-  "diagnostics integration: real LSP resolve, selection-tools preview, apply and refresh passed"
-)
+print("diagnostics integration: real LSP resolve, selection-tools preview, apply and refresh passed")
 vim.cmd("qa!")

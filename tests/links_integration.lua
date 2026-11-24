@@ -40,10 +40,7 @@ links.open()
 assert(vim.wait(5000, function()
   return opened ~= nil or fallback
 end, 10))
-assert(
-  opened == "https://example.com/semantic",
-  "real TeXquill semantic target opens: " .. tostring(opened)
-)
+assert(opened == "https://example.com/semantic", "real TeXquill semantic target opens: " .. tostring(opened))
 assert(not fallback)
 links.disable()
 client:stop(true)

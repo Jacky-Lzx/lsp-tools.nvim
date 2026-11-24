@@ -7,10 +7,7 @@ local sessions = {}
 local render, refresh
 
 local function identity(d)
-  return table.concat(
-    { d.namespace or "", d.lnum, d.col, d.message, d.code or "", d.source or "" },
-    ":"
-  )
+  return table.concat({ d.namespace or "", d.lnum, d.col, d.message, d.code or "", d.source or "" }, ":")
 end
 
 local function signature(d)
@@ -42,16 +39,8 @@ render = function(s)
   s.related = {}
   if d then
     local severity = vim.diagnostic.severity[d.severity] or "UNKNOWN"
-    lines[#lines + 1] = severity
-      .. " · "
-      .. (d.source or "unknown source")
-      .. " · code "
-      .. tostring(d.code or "—")
-    lines[#lines + 1] = ("%s:%d:%d"):format(
-      vim.api.nvim_buf_get_name(s.ctx.buf),
-      d.lnum + 1,
-      d.col + 1
-    )
+    lines[#lines + 1] = severity .. " · " .. (d.source or "unknown source") .. " · code " .. tostring(d.code or "—")
+    lines[#lines + 1] = ("%s:%d:%d"):format(vim.api.nvim_buf_get_name(s.ctx.buf), d.lnum + 1, d.col + 1)
     vim.list_extend(lines, vim.split(d.message, "\n", { plain = true }))
     local original = d.user_data and d.user_data.lsp or {}
     if original.codeDescription and original.codeDescription.href then
@@ -172,12 +161,7 @@ function M.fix(s, advance)
     timeout = config.request_timeout,
     params = function(client)
       local params = request.position(ctx, client)
-      local line = vim.api.nvim_buf_get_lines(
-        ctx.buf,
-        d.end_lnum or d.lnum,
-        (d.end_lnum or d.lnum) + 1,
-        false
-      )[1] or ""
+      local line = vim.api.nvim_buf_get_lines(ctx.buf, d.end_lnum or d.lnum, (d.end_lnum or d.lnum) + 1, false)[1] or ""
       params.range = {
         start = params.position,
         ["end"] = {
@@ -351,8 +335,7 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
   assert(
     type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
     "request_timeout must be positive"

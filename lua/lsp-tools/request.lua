@@ -145,16 +145,9 @@ function M.start(opts, callback)
       finish(call, { message = tostring(params) })
     else
       local sent, id
-      ok, sent, id = pcall(
-        call.client.request,
-        call.client,
-        opts.method,
-        params,
-        function(err, result, ctx)
-          finish(call, err, result, ctx)
-        end,
-        opts.buf
-      )
+      ok, sent, id = pcall(call.client.request, call.client, opts.method, params, function(err, result, ctx)
+        finish(call, err, result, ctx)
+      end, opts.buf)
       if not ok or not sent then
         finish(call, { message = not ok and tostring(sent) or "Could not send request" })
       elseif not call.done then

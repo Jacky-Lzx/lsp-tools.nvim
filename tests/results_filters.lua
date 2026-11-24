@@ -9,11 +9,7 @@ tools.setup({
 })
 local buf = api.nvim_get_current_buf()
 local one, two = api.nvim_create_namespace("filters-one"), api.nvim_create_namespace("filters-two")
-vim.diagnostic.set(
-  one,
-  buf,
-  { { lnum = 0, col = 0, message = "bad", severity = 1, source = "compiler", code = "E1" } }
-)
+vim.diagnostic.set(one, buf, { { lnum = 0, col = 0, message = "bad", severity = 1, source = "compiler", code = "E1" } })
 vim.diagnostic.set(two, buf, {
   { lnum = 0, col = 0, message = "spelling", severity = 2, source = "Harper", code = "W1" },
   { lnum = 0, col = 0, message = "hint", severity = 4, source = "Harper", code = "H1" },
@@ -62,10 +58,7 @@ choose("Save preset")
 choose("Reset")
 check(#v.filtered == 3, "reset clears filters without clearing native diagnostics")
 choose("Load preset", "Build")
-check(
-  #v.filtered == 1 and v.filter.source == "compiler",
-  "session presets restore complete combinations"
-)
+check(#v.filtered == 1 and v.filter.source == "compiler", "session presets restore complete combinations")
 choose("Load preset", "Warnings")
 check(
   #v.filtered == 1 and v.filtered[1].text == "spelling" and not v.filter.source,

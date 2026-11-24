@@ -26,17 +26,14 @@ local function update(win, view)
   local height = api.nvim_win_get_height(win)
   local total = api.nvim_win_text_height(win, {}).all
   local saved = api.nvim_win_call(win, vim.fn.winsaveview)
-  local before = saved.topline > 1
-      and api.nvim_win_text_height(win, { end_row = saved.topline - 2 }).all
-    or 0
+  local before = saved.topline > 1 and api.nvim_win_text_height(win, { end_row = saved.topline - 2 }).all or 0
   -- skipcol is the number of skipped text columns within a wrapped first line.
   local width = math.max(1, api.nvim_win_get_width(win))
   before = before + math.ceil(saved.skipcol / width)
   local overflow = total > height
   local progress = math.min(1, before / math.max(1, total - height))
   local pos = api.nvim_win_get_position(win)
-  local key =
-    table.concat({ total, height, before, pos[1], pos[2], width, config.zindex or 50 }, ":")
+  local key = table.concat({ total, height, before, pos[1], pos[2], width, config.zindex or 50 }, ":")
   if view.key == key then
     return
   end
@@ -44,11 +41,9 @@ local function update(win, view)
   if config.border and config.border ~= "none" and config.border ~= "" then
     local arrows = (before > 0 and "↑" or "") .. (before + height < total and "↓" or "")
     api.nvim_win_set_config(win, {
-      footer = overflow
-          and {
-            { " " .. arrows .. " " .. math.floor(progress * 100) .. "% ", "LspToolsHoverBorder" },
-          }
-        or "",
+      footer = overflow and {
+        { " " .. arrows .. " " .. math.floor(progress * 100) .. "% ", "LspToolsHoverBorder" },
+      } or "",
       footer_pos = "right",
     })
   end
@@ -75,9 +70,7 @@ local function update(win, view)
   local bar = {
     relative = "editor",
     row = pos[1] + (config.border and config.border[2] and config.border[2] ~= "" and 1 or 0),
-    col = pos[2]
-      + width
-      + (config.border and config.border[8] and config.border[8] ~= "" and 1 or 0),
+    col = pos[2] + width + (config.border and config.border[8] and config.border[8] ~= "" and 1 or 0),
     width = 1,
     height = height,
     style = "minimal",
@@ -89,8 +82,7 @@ local function update(win, view)
   if view.bar and api.nvim_win_is_valid(view.bar) then
     api.nvim_win_set_config(view.bar, bar)
   else
-    view.bar =
-      api.nvim_open_win(view.buf, false, vim.tbl_extend("force", bar, { noautocmd = true }))
+    view.bar = api.nvim_open_win(view.buf, false, vim.tbl_extend("force", bar, { noautocmd = true }))
     vim.wo[view.bar].winhighlight = "Normal:LspToolsHoverBorder,NormalFloat:LspToolsHoverBorder"
     vim.wo[view.bar].wrap = false
   end

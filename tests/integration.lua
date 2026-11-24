@@ -1,7 +1,5 @@
 vim.opt.rtp:prepend(vim.env.GIT_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../git-tools.nvim"))
-vim.opt.rtp:prepend(
-  vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim")
-)
+vim.opt.rtp:prepend(vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim"))
 local function run()
   vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
   vim.o.columns, vim.o.lines = 120, 40
@@ -36,9 +34,7 @@ local function run()
   end
   local function preview_text(picker)
     local buf = vim.api.nvim_win_get_buf(picker.preview_win)
-    return buf
-        and vim.api.nvim_buf_is_valid(buf)
-        and table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+    return buf and vim.api.nvim_buf_is_valid(buf) and table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
       or ""
   end
   vim.cmd("enew")
@@ -83,9 +79,7 @@ local function run()
       or not expect_delta
         and (vim.b[vim.api.nvim_win_get_buf(picker.preview_win)].git_tools_diff or vim.bo[vim.api.nvim_win_get_buf(
           picker.preview_win
-        )].syntax == "diff" or vim.treesitter.highlighter.active[vim.api.nvim_win_get_buf(
-          picker.preview_win
-        )]),
+        )].syntax == "diff" or vim.treesitter.highlighter.active[vim.api.nvim_win_get_buf(picker.preview_win)]),
     "diff highlighting is active"
   )
   assert(#picker.opts.items == 2, "native actions reach selection-tools")
@@ -96,10 +90,7 @@ local function run()
       not text:find("file://", 1, true) and not text:find(project, 1, true),
       "delta output omits URI prefixes and absolute project path"
     )
-    assert(
-      text:find("markdown/test.md:1", 1, true),
-      "delta hunk title uses the project-relative path"
-    )
+    assert(text:find("markdown/test.md:1", 1, true), "delta hunk title uses the project-relative path")
     local _, occurrences = text:gsub("markdown/test%.md", "")
     assert(occurrences == 1, "only the hunk title shows the filename; top file section is hidden")
   end
@@ -116,21 +107,12 @@ local function run()
     wait(function()
       return picker.closed or picker.query == query and preview_text(picker) == "No preview"
     end, "unmatched query clears the preview")
-    assert(
-      not picker.closed and current() == picker,
-      "zero matches keep the code action picker open"
-    )
+    assert(not picker.closed and current() == picker, "zero matches keep the code action picker open")
     assert(#picker.matches == 0 and not picker:current(), "unmatched input selects no action")
     if expect_delta then
-      assert(
-        not vim.api.nvim_buf_is_valid(previous),
-        "unmatched query releases the old delta frame"
-      )
+      assert(not vim.api.nvim_buf_is_valid(previous), "unmatched query releases the old delta frame")
     end
-    assert(
-      vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "hello world",
-      "typing never applies an edit"
-    )
+    assert(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "hello world", "typing never applies an edit")
     if tui then
       assert(vim.api.nvim_get_current_win() == picker.input_win, "unmatched input retains focus")
       vim.api.nvim_input(string.rep("<BS>", #query))
@@ -146,18 +128,12 @@ local function run()
     wait(function()
       return preview_text(picker):find("No text edit", 1, true)
     end, "switching from delta to command-only preview")
-    assert(
-      vim.bo[vim.api.nvim_win_get_buf(picker.preview_win)].buftype ~= "terminal",
-      "old terminal buffer is cleared"
-    )
+    assert(vim.bo[vim.api.nvim_win_get_buf(picker.preview_win)].buftype ~= "terminal", "old terminal buffer is cleared")
     picker:move(-1)
     wait(function()
       return preview_text(picker):find("你好😀 world", 1, true)
     end, "switching back to delta preview")
-    assert(
-      vim.bo[vim.api.nvim_win_get_buf(picker.preview_win)].buftype == "terminal",
-      "ANSI preview is recreated"
-    )
+    assert(vim.bo[vim.api.nvim_win_get_buf(picker.preview_win)].buftype == "terminal", "ANSI preview is recreated")
   end
   if tui then
     vim.api.nvim_input("<CR>")
@@ -167,10 +143,7 @@ local function run()
   wait(function()
     return not current()
   end, "confirmation closes picker")
-  assert(
-    vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "你好😀 world",
-    "real native workspace edit applies"
-  )
+  assert(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "你好😀 world", "real native workspace edit applies")
   if tui then
     assert(vim.api.nvim_get_current_buf() == buf, "Enter returns focus to the source buffer")
   end
@@ -234,10 +207,7 @@ if vim.env.LSP_TOOLS_TUI == "1" then
     if not ok then
       io.stderr:write(tostring(err) .. "\n" .. debug.traceback(thread))
       if vim.env.LSP_TOOLS_TEST_TMP then
-        vim.fn.writefile(
-          { tostring(err), debug.traceback(thread) },
-          vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-        )
+        vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       end
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) ~= "dead" then

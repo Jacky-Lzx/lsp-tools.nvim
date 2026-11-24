@@ -5,10 +5,7 @@ local shared = vim.deepcopy(defaults)
 function M.validate(opts)
   assert(type(opts) == "table", "UI options must be a table")
   if opts.key_prefix ~= nil then
-    assert(
-      type(opts.key_prefix) == "string" and opts.key_prefix ~= "",
-      "key_prefix must be a nonempty string"
-    )
+    assert(type(opts.key_prefix) == "string" and opts.key_prefix ~= "", "key_prefix must be a nonempty string")
   end
   if opts.keymaps ~= nil then
     assert(type(opts.keymaps) == "table", "keymaps must be an action table")
@@ -61,11 +58,9 @@ function M.new(buf, opts)
       value = { value }
     end
     return vim.tbl_map(function(key)
-      return (
-        key:gsub("<prefix>", function()
-          return self.options.key_prefix or shared.key_prefix
-        end)
-      )
+      return (key:gsub("<prefix>", function()
+        return self.options.key_prefix or shared.key_prefix
+      end))
     end, value or {})
   end
   function self:map(action, default, callback, desc)
@@ -86,12 +81,7 @@ function M.new(buf, opts)
           return M.label(key) ~= label
         end, self.actions[previous.action] or {})
       end
-      vim.keymap.set(
-        "n",
-        lhs,
-        callback,
-        { buffer = self.buf, silent = true, desc = desc or action }
-      )
+      vim.keymap.set("n", lhs, callback, { buffer = self.buf, silent = true, desc = desc or action })
       self.entries[label] = { lhs = label, desc = desc or action, action = action }
     end
     return keys
@@ -148,8 +138,7 @@ function M.new(buf, opts)
     api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.bo[buf].bufhidden, vim.bo[buf].modifiable = "wipe", false
     vim.bo[buf].filetype = "lsp-tools-results"
-    local width, height =
-      math.max(1, math.min(76, vim.o.columns - 4)), math.max(1, math.min(#lines, vim.o.lines - 6))
+    local width, height = math.max(1, math.min(76, vim.o.columns - 4)), math.max(1, math.min(#lines, vim.o.lines - 6))
     self.help = api.nvim_open_win(buf, true, {
       relative = "editor",
       row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),

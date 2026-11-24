@@ -1,7 +1,5 @@
 vim.opt.rtp:prepend(vim.env.GIT_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../git-tools.nvim"))
-vim.opt.rtp:prepend(
-  vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim")
-)
+vim.opt.rtp:prepend(vim.env.SELECTION_TOOLS_DIR or (vim.env.LSP_TOOLS_ROOT .. "/../selection-tools.nvim"))
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 vim.opt.rtp:prepend(vim.env.SNACKS_DIR or (vim.fn.stdpath("data") .. "/lazy/snacks.nvim"))
 local tools = require("lsp-tools")
@@ -33,11 +31,7 @@ wait(function()
   return client.initialized
 end, "server initializes")
 local ns = vim.lsp.diagnostic.get_namespace(id, false)
-vim.diagnostic.set(
-  ns,
-  a,
-  { { lnum = 0, col = 0, end_col = 5, message = "first error", severity = 1 } }
-)
+vim.diagnostic.set(ns, a, { { lnum = 0, col = 0, end_col = 5, message = "first error", severity = 1 } })
 vim.diagnostic.set(ns, b, { { lnum = 0, col = 0, message = "second error", severity = 1 } })
 local v = tools.diagnostics({ focus = true, group_by = {} })
 vim.fn.maparg("<LocalLeader>A", "n", false, true).callback()
@@ -70,7 +64,5 @@ client:stop(true)
 wait(function()
   return vim.lsp.get_client_by_id(id) == nil
 end, "server exits")
-print(
-  "diagnostic overview integration: actual resolve/preview/apply and cross-file continuation passed"
-)
+print("diagnostic overview integration: actual resolve/preview/apply and cross-file continuation passed")
 vim.cmd("qa!")

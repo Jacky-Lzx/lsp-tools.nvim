@@ -137,9 +137,7 @@ local function run()
     return not api.nvim_win_is_valid(v.win)
   end, "picker snapshot closes cleanly")
   assert(#api.nvim_list_wins() == 1, "no leaked picker, preview or result windows")
-  print(
-    "result workflows: diagnostics, fold/preview keys and actual Snacks import/source jumps passed"
-  )
+  print("result workflows: diagnostics, fold/preview keys and actual Snacks import/source jumps passed")
 end
 
 if vim.env.LSP_TOOLS_TUI == "1" then
@@ -147,10 +145,7 @@ if vim.env.LSP_TOOLS_TUI == "1" then
   local function step()
     local ok, err = coroutine.resume(thread)
     if not ok then
-      vim.fn.writefile(
-        { tostring(err), debug.traceback(thread) },
-        vim.env.LSP_TOOLS_TEST_TMP .. "/result"
-      )
+      vim.fn.writefile({ tostring(err), debug.traceback(thread) }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
       vim.cmd("cquit 1")
     elseif coroutine.status(thread) == "dead" then
       vim.fn.writefile(

@@ -56,13 +56,7 @@ local symbols = {
 }
 local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
 api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".rs")
-api.nvim_buf_set_lines(
-  buf,
-  0,
-  -1,
-  false,
-  { "impl Circuit {", "😀fn next() {", "}", "tail", "}", "outside" }
-)
+api.nvim_buf_set_lines(buf, 0, -1, false, { "impl Circuit {", "😀fn next() {", "}", "tail", "}", "outside" })
 local function setup(opts)
   tools.setup({
     code_actions = false,
@@ -89,10 +83,7 @@ check(#breadcrumbs.get(win) == 2, "public path is outer to inner")
 local path = breadcrumbs.get(win)
 path[1].name = "changed"
 check(breadcrumbs.get(win)[1].name == "impl Circuit", "callers cannot mutate cached symbols")
-local rendered = api.nvim_eval_statusline(
-  vim.wo[win].winbar,
-  { winid = win, use_winbar = true, highlights = true }
-)
+local rendered = api.nvim_eval_statusline(vim.wo[win].winbar, { winid = win, use_winbar = true, highlights = true })
 check(rendered.str:find("next%{bad} name", 1, true), "native winbar evaluates escaped names safely")
 check(#rendered.highlights > 1, "native winbar has semantic highlights")
 local requested = #calls
@@ -110,10 +101,7 @@ local split = api.nvim_get_current_win()
 api.nvim_win_set_cursor(split, { 2, 4 })
 flush()
 check(#calls == requested, "splits share one document request/cache")
-check(
-  text(split):find("next", 1, true) and text(win) == "impl Circuit",
-  "each split uses its own cursor"
-)
+check(text(split):find("next", 1, true) and text(win) == "impl Circuit", "each split uses its own cursor")
 vim.g.statusline_winid = win
 check(
   tools.breadcrumbs({ icons = false, color = false }) == "impl Circuit",
@@ -129,10 +117,7 @@ vim.wo[split].winbar = ""
 setup({ winbar = true })
 reply()
 breadcrumbs.disable()
-check(
-  vim.wo[split].winbar == "" and vim.wo[win].winbar == "",
-  "disable restores inherited split winbars"
-)
+check(vim.wo[split].winbar == "" and vim.wo[win].winbar == "", "disable restores inherited split winbars")
 api.nvim_win_close(split, true)
 api.nvim_set_current_win(win)
 setup()
@@ -224,12 +209,8 @@ reply({
   },
 })
 check(text() == "Alpha", "auto mode follows enclosing LaTeX sections")
-check(
-  tools.breadcrumbs({ winid = win }):find("§ Alpha", 1, true),
-  "icons accept partial string overrides"
-)
-local float =
-  api.nvim_open_win(buf, false, { relative = "editor", row = 2, col = 2, width = 20, height = 3 })
+check(tools.breadcrumbs({ winid = win }):find("§ Alpha", 1, true), "icons accept partial string overrides")
+local float = api.nvim_open_win(buf, false, { relative = "editor", row = 2, col = 2, width = 20, height = 3 })
 check(text(float) == "", "floating windows have no breadcrumbs")
 api.nvim_win_close(float, true)
 vim.bo[buf].buftype = "nofile"
@@ -253,8 +234,7 @@ vim.cmd("enew!")
 flush()
 check(pending.cancelled, "hiding the last source window cancels its document request")
 check(
-  #api.nvim_buf_get_extmarks(buf, api.nvim_create_namespace("lsp-tools.breadcrumbs"), 0, -1, {})
-    == 0,
+  #api.nvim_buf_get_extmarks(buf, api.nvim_create_namespace("lsp-tools.breadcrumbs"), 0, -1, {}) == 0,
   "hiding a buffer releases tracked ranges"
 )
 pending.callback(nil, symbols)

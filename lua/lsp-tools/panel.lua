@@ -57,8 +57,7 @@ function M.close(s, wiping)
   if vim.api.nvim_win_is_valid(s.win) and vim.api.nvim_win_get_buf(s.win) == s.out then
     local ok = pcall(vim.api.nvim_win_close, s.win, true)
     if not ok and vim.api.nvim_win_is_valid(s.win) then
-      local buf = vim.api.nvim_buf_is_valid(s.ctx.buf) and s.ctx.buf
-        or vim.api.nvim_create_buf(true, false)
+      local buf = vim.api.nvim_buf_is_valid(s.ctx.buf) and s.ctx.buf or vim.api.nvim_create_buf(true, false)
       vim.wo[s.win].winfixbuf = false
       vim.api.nvim_win_set_buf(s.win, buf)
       window.set(s.win, s.source_options or {})

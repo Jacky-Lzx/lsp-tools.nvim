@@ -60,10 +60,7 @@ check(opened == "https://example.com/docs", "open Markdown documentation URL")
 key("<LocalLeader>b")
 vim.api.nvim_win_set_cursor(win, { 2, 0 })
 vim.api.nvim_exec_autocmds("CursorMoved", {})
-check(
-  #calls == 1 and text():find("foo(x)", 1, true),
-  "pinned documentation does not request on movement"
-)
+check(#calls == 1 and text():find("foo(x)", 1, true), "pinned documentation does not request on movement")
 key("<LocalLeader>f")
 calls[#calls].callback(nil, { contents = "bar docs" })
 check(s.follow and text():find("bar docs", 1, true), "follow mode refreshes the source position")
@@ -95,10 +92,7 @@ check(
 -- Explicitly unlocking the window still exercises forced-replacement cleanup.
 vim.wo[tool_win].winfixbuf = false
 vim.api.nvim_win_set_buf(tool_win, replacement)
-check(
-  pending.cancelled and not panel.alive(s),
-  "replacing tool buffer cancels its outstanding request"
-)
+check(pending.cancelled and not panel.alive(s), "replacing tool buffer cancels its outstanding request")
 check(
   vim.api.nvim_win_is_valid(tool_win) and vim.api.nvim_win_get_buf(tool_win) == replacement,
   "replaced tool window is preserved"

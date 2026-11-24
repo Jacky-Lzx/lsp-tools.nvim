@@ -10,9 +10,7 @@ function M.stamp(v)
     if item.uri and not targets[item.uri] then
       targets[item.uri] = {
         buf = item.bufnr,
-        tick = item.bufnr and api.nvim_buf_is_loaded(item.bufnr) and api.nvim_buf_get_changedtick(
-          item.bufnr
-        ) or nil,
+        tick = item.bufnr and api.nvim_buf_is_loaded(item.bufnr) and api.nvim_buf_get_changedtick(item.bufnr) or nil,
         path = item.filename,
         stat = stat(item.filename),
       }

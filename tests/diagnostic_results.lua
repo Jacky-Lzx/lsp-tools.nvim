@@ -16,21 +16,15 @@ local function buffer(path)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "first", "second", "third" })
   return buf
 end
-local one, two, other =
-  buffer(root .. "/one.lua"), buffer(root .. "/two.lua"), buffer(root .. "-other/outside.lua")
+local one, two, other = buffer(root .. "/one.lua"), buffer(root .. "/two.lua"), buffer(root .. "-other/outside.lua")
 vim.api.nvim_win_set_buf(0, one)
-local ns, lint =
-  vim.api.nvim_create_namespace("test-server"), vim.api.nvim_create_namespace("test-lint")
+local ns, lint = vim.api.nvim_create_namespace("test-server"), vim.api.nvim_create_namespace("test-lint")
 vim.diagnostic.set(
   ns,
   one,
   { { lnum = 0, col = 0, message = "server error", severity = 1, code = "E1", source = "server" } }
 )
-vim.diagnostic.set(
-  lint,
-  one,
-  { { lnum = 0, col = 0, message = "lint warning", severity = 2, source = "lint" } }
-)
+vim.diagnostic.set(lint, one, { { lnum = 0, col = 0, message = "lint warning", severity = 2, source = "lint" } })
 vim.diagnostic.set(ns, two, { { lnum = 1, col = 0, message = "other error", severity = 1 } })
 vim.diagnostic.set(ns, other, { { lnum = 2, col = 0, message = "outside", severity = 1 } })
 local v = tools.diagnostics({ root = root, focus = false })
@@ -124,10 +118,7 @@ check(
   "wiping a diagnostic source still refreshes the overview"
 )
 results.close("diagnostics")
-check(
-  not results.current("diagnostics") and not vim.api.nvim_buf_is_valid(v.out),
-  "closing releases overview"
-)
+check(not results.current("diagnostics") and not vim.api.nvim_buf_is_valid(v.out), "closing releases overview")
 vim.fn.delete(root, "rf")
 print(("diagnostic results: %d assertions passed"):format(count))
 vim.cmd("qa!")

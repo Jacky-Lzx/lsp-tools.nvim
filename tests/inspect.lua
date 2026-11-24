@@ -56,8 +56,7 @@ check(
   "roots and workspace folders"
 )
 check(
-  snapshot.clients[1].methods["textDocument/rename"]
-    and not snapshot.clients[2].methods["textDocument/rename"],
+  snapshot.clients[1].methods["textDocument/rename"] and not snapshot.clients[2].methods["textDocument/rename"],
   "buffer capabilities differ per client"
 )
 local s = assert(inspect.open())
@@ -65,8 +64,7 @@ local function text()
   return table.concat(vim.api.nvim_buf_get_lines(s.out, 0, -1, false), "\n")
 end
 check(
-  text():find("Request #5 pending", 1, true)
-    and text():find("Linked editing: first capable", 1, true),
+  text():find("Request #5 pending", 1, true) and text():find("Linked editing: first capable", 1, true),
   "pending requests and selection policy"
 )
 check(
@@ -97,10 +95,7 @@ vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "inspection source" })
 vim.cmd("checkhealth lsp-tools")
 local from_health = assert(inspect.open(), "Info opens from the health buffer")
 check(from_health.ctx.buf == buf, "Info keeps the original source context across health tabs")
-check(
-  vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1] == "inspection source",
-  "Info preserves source contents"
-)
+check(vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1] == "inspection source", "Info preserves source contents")
 inspect.disable()
 check(not require("lsp-tools.panel").alive(from_health), "disable closes owned panel")
 print(("inspection: %d assertions passed"):format(count))

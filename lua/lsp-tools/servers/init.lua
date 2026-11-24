@@ -38,10 +38,7 @@ local function enable(names)
     for _, name in ipairs(names) do
       if waiting[name] and waiting[name].deferred then
         local config = vim.lsp.config[name]
-        assert(
-          config,
-          "No LSP config for " .. name .. "; load nvim-lspconfig first or supply a custom cmd"
-        )
+        assert(config, "No LSP config for " .. name .. "; load nvim-lspconfig first or supply a custom cmd")
         require("lsp-tools.servers.config").validate(name, config, true)
       end
     end
@@ -89,8 +86,7 @@ function M.prepare(opts, mode, hints, source)
     end
     next_filetypes[name] = vim.deepcopy(value)
   end
-  local pending =
-    { updates = {}, matches = {}, activation = mode, filetypes = next_filetypes, provider = source }
+  local pending = { updates = {}, matches = {}, activation = mode, filetypes = next_filetypes, provider = source }
   if opts == false then
     for name in pairs(entries) do
       pending.updates[name] = false
@@ -106,10 +102,7 @@ function M.prepare(opts, mode, hints, source)
   end
   for name, value in pairs(requests) do
     validation.name(name)
-    assert(
-      type(value) == "boolean" or type(value) == "table",
-      "servers." .. name .. " must be a boolean or table"
-    )
+    assert(type(value) == "boolean" or type(value) == "table", "servers." .. name .. " must be a boolean or table")
     if type(value) == "table" then
       validation.validate(name, value)
     end
@@ -127,9 +120,7 @@ function M.prepare(opts, mode, hints, source)
         base or type(value) == "table" and value.cmd ~= nil,
         "No LSP config for " .. name .. "; load nvim-lspconfig first or supply a custom cmd"
       )
-      local resolved = type(value) == "table"
-          and vim.tbl_deep_extend("force", {}, base or {}, value)
-        or base
+      local resolved = type(value) == "table" and vim.tbl_deep_extend("force", {}, base or {}, value) or base
       validation.validate(name, resolved, true)
       pending.matches[name] = { filetypes = vim.deepcopy(resolved.filetypes) }
     end

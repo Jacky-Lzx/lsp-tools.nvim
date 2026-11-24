@@ -32,12 +32,7 @@ local function disk(uri)
   return stat and { size = stat.size, mtime = stat.mtime } or false
 end
 local function node(s, item, parent, sites)
-  if
-    type(item) ~= "table"
-    or not item.uri
-    or not item.name
-    or not (item.selectionRange or item.range)
-  then
+  if type(item) ~= "table" or not item.uri or not item.name or not (item.selectionRange or item.range) then
     return
   end
   local ok, id = pcall(key, item)
@@ -73,22 +68,14 @@ local function fresh(s, n)
   if not panel.alive(s) or vim.lsp.get_client_by_id(s.client.id) ~= s.client then
     return false
   end
-  if
-    not vim.api.nvim_buf_is_valid(s.ctx.buf)
-    or vim.api.nvim_buf_get_changedtick(s.ctx.buf) ~= s.ctx.tick
-  then
+  if not vim.api.nvim_buf_is_valid(s.ctx.buf) or vim.api.nvim_buf_get_changedtick(s.ctx.buf) ~= s.ctx.tick then
     return false
   end
   if n then
     if n.parent and not fresh(s, n.parent) then
       return false
     end
-    if
-      n.buf
-      and (
-        not vim.api.nvim_buf_is_valid(n.buf) or vim.api.nvim_buf_get_changedtick(n.buf) ~= n.tick
-      )
-    then
+    if n.buf and (not vim.api.nvim_buf_is_valid(n.buf) or vim.api.nvim_buf_get_changedtick(n.buf) ~= n.tick) then
       return false
     end
     if not vim.deep_equal(n.disk, disk(n.item.uri)) then
@@ -200,9 +187,7 @@ expand = function(s, n)
     s.pending[n], n.loading = nil, false
     local response = results[1]
     if not fresh(s, n) or not response or response.error then
-      s.status = response
-          and response.error
-          and (response.error.message or tostring(response.error))
+      s.status = response and response.error and (response.error.message or tostring(response.error))
         or "Source changed; r to refresh"
       render(s)
       return
@@ -215,8 +200,7 @@ expand = function(s, n)
         item = direction == "incoming" and entry.from or entry.to
         if item then
           for _, range in ipairs(entry.fromRanges or {}) do
-            sites[#sites + 1] =
-              { uri = direction == "incoming" and item.uri or n.item.uri, range = range }
+            sites[#sites + 1] = { uri = direction == "incoming" and item.uri or n.item.uri, range = range }
           end
         end
       end
@@ -229,9 +213,7 @@ expand = function(s, n)
     table.sort(n.children, function(a, b)
       return a.key < b.key
     end)
-    s.status = s.count >= config.max_nodes
-        and "Node limit reached; narrow the query or raise max_nodes"
-      or nil
+    s.status = s.count >= config.max_nodes and "Node limit reached; narrow the query or raise max_nodes" or nil
     render(s)
   end)
   if pending.active then
@@ -313,9 +295,7 @@ prepare = function(s)
     s.pending[s] = nil
     local response = results[1]
     if not request.valid(ctx, true, true) or not response or response.error then
-      s.status = response
-          and response.error
-          and (response.error.message or tostring(response.error))
+      s.status = response and response.error and (response.error.message or tostring(response.error))
         or "Source changed; r to refresh"
       render(s)
       return
@@ -351,11 +331,7 @@ local function open(ctx, client, kind, direction, opts)
   s.on_close = function()
     cancel(s)
     sessions[s] = nil
-    if
-      s.preview
-      and vim.api.nvim_win_is_valid(s.preview)
-      and vim.api.nvim_win_get_buf(s.preview) == s.preview_buf
-    then
+    if s.preview and vim.api.nvim_win_is_valid(s.preview) and vim.api.nvim_win_get_buf(s.preview) == s.preview_buf then
       vim.api.nvim_win_close(s.preview, true)
     end
   end
@@ -499,13 +475,9 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
   for _, name in ipairs({ "request_timeout", "max_nodes", "max_depth" }) do
-    assert(
-      type(next_config[name]) == "number" and next_config[name] > 0,
-      name .. " must be positive"
-    )
+    assert(type(next_config[name]) == "number" and next_config[name] > 0, name .. " must be positive")
   end
   M.disable()
   config, enabled = next_config, true

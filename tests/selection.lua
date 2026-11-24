@@ -48,10 +48,7 @@ flush()
 assert(applied == 0 and not p.closed, "moving away and back invalidates pending confirmation")
 p:confirm()
 flush()
-assert(
-  applied == 1 and p.closed and cancelled == 0,
-  "cached action applies once without cancellation"
-)
+assert(applied == 1 and p.closed and cancelled == 0, "cached action applies once without cancellation")
 p = open()
 api.nvim_buf_set_lines(buf, 0, -1, false, { "changed" })
 p:confirm()
@@ -66,10 +63,7 @@ assert(cancelled == 1)
 p = open()
 local old = p
 p = open()
-assert(
-  old.closed and not p.closed and cancelled == 2,
-  "replacement cleans up only the previous transaction"
-)
+assert(old.closed and not p.closed and cancelled == 2, "replacement cleans up only the previous transaction")
 p:close()
 assert(cancelled == 3 and not require("lsp-tools.selection").current())
 p = open()
@@ -79,17 +73,11 @@ p:move(1)
 p:confirm()
 calls[#calls](nil, { title = "Second", edit = { changes = {} } })
 flush()
-assert(
-  p.closed and applied == 2 and cancelled == 3,
-  "a new selection can confirm while an obsolete resolve is pending"
-)
+assert(p.closed and applied == 2 and cancelled == 3, "a new selection can confirm while an obsolete resolve is pending")
 late(nil, { title = "First", edit = { changes = {} } })
 flush()
 assert(applied == 2, "late obsolete confirmation cannot apply after the new choice")
-assert(
-  not package.loaded["snacks"] and not package.loaded["snacks.picker"],
-  "code actions use no Snacks UI"
-)
+assert(not package.loaded["snacks"] and not package.loaded["snacks.picker"], "code actions use no Snacks UI")
 print(
   "selection adapter: stale async confirmation, reject/retry, replacement, apply and cancellation passed without Snacks"
 )

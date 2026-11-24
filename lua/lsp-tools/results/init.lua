@@ -40,11 +40,7 @@ local function selected(v)
   return row and row.item, row
 end
 local function close_preview(v)
-  if
-    v.preview
-    and api.nvim_win_is_valid(v.preview.win)
-    and api.nvim_win_get_buf(v.preview.win) == v.preview.buf
-  then
+  if v.preview and api.nvim_win_is_valid(v.preview.win) and api.nvim_win_get_buf(v.preview.win) == v.preview.buf then
     pcall(api.nvim_win_close, v.preview.win, true)
   end
   if v.preview and api.nvim_buf_is_valid(v.preview.buf) then
@@ -94,8 +90,7 @@ local function help(v)
   api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].bufhidden, vim.bo[buf].modifiable = "wipe", false
   vim.bo[buf].filetype = "lsp-tools-results"
-  local width, height =
-    math.max(1, math.min(64, vim.o.columns - 4)), math.max(1, math.min(#lines, vim.o.lines - 6))
+  local width, height = math.max(1, math.min(64, vim.o.columns - 4)), math.max(1, math.min(#lines, vim.o.lines - 6))
   local win = api.nvim_open_win(buf, true, {
     relative = "editor",
     row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
@@ -109,13 +104,7 @@ local function help(v)
   require("lsp-tools.window").apply(win)
   v.help = { win = win, buf = buf }
   for i in ipairs(lines) do
-    api.nvim_buf_set_extmark(
-      buf,
-      ns,
-      i - 1,
-      2,
-      { end_col = 2 + #mappings[i].lhs, hl_group = "Special" }
-    )
+    api.nvim_buf_set_extmark(buf, ns, i - 1, 2, { end_col = 2 + #mappings[i].lhs, hl_group = "Special" })
   end
   local bindings = require("lsp-tools.keymaps").new(buf, v.options)
   local function close()
@@ -194,10 +183,7 @@ local function location(item)
 end
 function M.jump(v, keep_focus, destination)
   destination = destination or "current"
-  assert(
-    vim.tbl_contains({ "current", "split", "vsplit", "tab" }, destination),
-    "invalid jump destination"
-  )
+  assert(vim.tbl_contains({ "current", "split", "vsplit", "tab" }, destination), "invalid jump destination")
   local item = selected(v)
   if not item then
     return false
@@ -268,13 +254,7 @@ preview = function(v, changes)
     return
   end
   local focused = v.preview and api.nvim_get_current_win() == v.preview.win
-  v.preview_options = vim.tbl_deep_extend(
-    "force",
-    {},
-    v.options.preview or {},
-    v.preview_options or {},
-    changes or {}
-  )
+  v.preview_options = vim.tbl_deep_extend("force", {}, v.options.preview or {}, v.preview_options or {}, changes or {})
   close_preview(v)
   v.preview = require("lsp-tools.results.preview").open(item, v.preview_options, {
     options = v.options,
@@ -324,21 +304,14 @@ render = function(v)
   local old, old_row = selected(v)
   local id = v.selected_id or (old and old.id)
   local key = old_row and old_row.key
-  v.rows, v.filtered =
-    model.rows(v.items, { filter = v.filter, sort = v.sort, group_by = v.group_by })
+  v.rows, v.filtered = model.rows(v.items, { filter = v.filter, sort = v.sort, group_by = v.group_by })
   local layout = view.layout(v)
   v.line_rows, v.row_lines = layout.line_rows, layout.row_lines
   panel.write(v, layout.lines)
   api.nvim_buf_clear_namespace(v.out, ns, 0, -1)
   for line, spans in ipairs(layout.highlights) do
     for _, span in ipairs(spans) do
-      api.nvim_buf_set_extmark(
-        v.out,
-        ns,
-        line - 1,
-        span[1],
-        { end_col = span[2], hl_group = span[3] }
-      )
+      api.nvim_buf_set_extmark(v.out, ns, line - 1, span[1], { end_col = span[2], hl_group = span[3] })
     end
   end
   folds.apply(v, layout)
@@ -514,16 +487,12 @@ function M.open(items, opts)
     -- including stale entries for buffers that have already been wiped.
     vim.wo[v.win][0][name] = value
   end
-  v.cache_key, v.tab, v.options, v.title =
-    cache_key, tab, options, opts.title or saved.title or "Results"
-  v.filter, v.folds =
-    vim.deepcopy(opts.filter or saved.filter or {}), vim.deepcopy(saved.folds or {})
+  v.cache_key, v.tab, v.options, v.title = cache_key, tab, options, opts.title or saved.title or "Results"
+  v.filter, v.folds = vim.deepcopy(opts.filter or saved.filter or {}), vim.deepcopy(saved.folds or {})
   v.sort, v.group_by =
-    opts.sort or saved.sort or options.sort,
-    vim.deepcopy(opts.group_by or saved.group_by or options.group_by)
+    opts.sort or saved.sort or options.sort, vim.deepcopy(opts.group_by or saved.group_by or options.group_by)
   v.fold_level, v.fold_enable = saved.fold_level or #v.group_by, saved.fold_enable ~= false
-  v.pinned, v.auto_preview =
-    opts.pinned == nil and saved.pinned or opts.pinned, options.auto_preview
+  v.pinned, v.auto_preview = opts.pinned == nil and saved.pinned or opts.pinned, options.auto_preview
   v.raw, v.items, v.rows = {}, {}, {}
   v.line_rows, v.row_lines = {}, {}
   v.keymaps = v.bindings.entries
@@ -822,21 +791,15 @@ end
 local setup_defaults = vim.deepcopy(config)
 
 function M.setup(opts)
-  local next_config =
-    vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  local next_config = vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
   assert(
     next_config.position == "bottom" or next_config.position == "right",
     "results.position must be bottom or right"
   )
-  assert(
-    next_config.max_items > 0 and next_config.max_items % 1 == 0,
-    "max_items must be a positive integer"
-  )
+  assert(next_config.max_items > 0 and next_config.max_items % 1 == 0, "max_items must be a positive integer")
   assert(next_config.debounce >= 0, "debounce must be nonnegative")
   assert(
-    type(next_config.history) == "number"
-      and next_config.history >= 0
-      and next_config.history % 1 == 0,
+    type(next_config.history) == "number" and next_config.history >= 0 and next_config.history % 1 == 0,
     "history must be a nonnegative integer"
   )
   M.disable()

@@ -56,8 +56,7 @@ hierarchy.setup({ request_timeout = 25 })
 local s = assert(hierarchy.open("call"))
 calls[#calls].callback(nil, { root })
 check(
-  calls[#calls].method == "callHierarchy/incomingCalls"
-    and calls[#calls].params.item.data.opaque == "root",
+  calls[#calls].method == "callHierarchy/incomingCalls" and calls[#calls].params.item.data.opaque == "root",
   "lazy calls preserve opaque server data"
 )
 calls[#calls].callback(nil, { { from = child, fromRanges = { child.range } } })
@@ -99,10 +98,7 @@ key("<LocalLeader>d")
 check(calls[#calls].method == "callHierarchy/outgoingCalls", "direction switches lazily")
 calls[#calls].callback(nil, { { to = child, fromRanges = { root.range } } })
 key("<LocalLeader>d")
-check(
-  s.trees.incoming[1].children[1] == n and n.expanded,
-  "direction switches preserve expanded tree"
-)
+check(s.trees.incoming[1].children[1] == n and n.expanded, "direction switches preserve expanded tree")
 key("<CR>", 5)
 check(
   vim.api.nvim_get_current_win() == win and vim.api.nvim_win_get_cursor(win)[2] == 4,
@@ -128,10 +124,7 @@ check(pending.cancelled and s.status:find("timed out", 1, true), "child requests
 vim.api.nvim_buf_set_lines(buf, 2, 3, false, { "edited" })
 total = #calls
 key("l", 5)
-check(
-  #calls == total and s.status:find("Source changed", 1, true),
-  "edited documents reject stale expansions"
-)
+check(#calls == total and s.status:find("Source changed", 1, true), "edited documents reject stale expansions")
 hierarchy.disable()
 check(not require("lsp-tools.panel").alive(s), "disable closes tree")
 print(("hierarchies: %d assertions passed"):format(count))

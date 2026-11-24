@@ -37,6 +37,4 @@ servers.apply(servers.prepare(false))
 vim.lsp.start = start
 vim.opt.runtimepath:remove(dir)
 vim.fn.delete(dir, "rf")
-print(
-  "server provider: deferred registration, native resolution, once-only loading and validation passed"
-)
+print("server provider: deferred registration, native resolution, once-only loading and validation passed")

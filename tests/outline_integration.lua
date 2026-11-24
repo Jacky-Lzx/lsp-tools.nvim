@@ -107,16 +107,11 @@ local function run()
   end
   if tex then
     assert(
-      not text():find("mycmd")
-        and not text():find("sec:beta")
-        and not text():find("Paragraph detail"),
+      not text():find("mycmd") and not text():find("sec:beta") and not text():find("Paragraph detail"),
       "compact article shows headings through subsubsection"
     )
   else
-    assert(
-      not text():find(child) and not text():find("implementation_value"),
-      "compact hides local symbols"
-    )
+    assert(not text():find(child) and not text():find("implementation_value"), "compact hides local symbols")
     api.nvim_set_current_win(win)
     key("m")
     wait(function()

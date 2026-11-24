@@ -24,7 +24,5 @@ for _, tool in ipairs({ "rename", "code_actions" }) do
     assert(not pcall(config.tool, tool, invalid), "Invalid diff options must be rejected")
   end
 end
-print(
-  "LSP native diff configuration: rename/code actions accept native options and reject invalid values"
-)
+print("LSP native diff configuration: rename/code actions accept native options and reject invalid values")
 vim.cmd("qa!")
