@@ -173,8 +173,54 @@ try:
         'See the CPU-bound tasks and blocking code section for more information.'
     ], rows
     lua("vim.api.nvim_win_close(win,true);h.disable()")
+
+    lua("""
+      h.setup({})
+      vim.api.nvim_set_hl(0,'@keyword.vim',{fg='#ff9900'})
+      vim.api.nvim_set_hl(0,'@markup.link.vimdoc',{fg='#55ddff'})
+      vim.api.nvim_set_hl(0,'@variable.parameter.vimdoc',{fg='#ff88ff'})
+      local source={
+        '```lua', 'function table.tempname()', '  -> string', '```', '', '---', '',
+        ' Generates a temporary filename in the Nvim root',
+        ' |tempdir|. Example: >vim',
+        '   let tmpfile = tempname()',
+        '   exe "redir > " .. tmpfile',
+        ' <See {name} for another example: >vim',
+        '   call delete(tmpfile)',
+        ' <', '',
+        '|Name|Value|', '|---|---|', '|first|second|', '',
+        '```text', '|literal| >vim', '```', '',
+        '>vim', '  let this stay quoted',
+      }
+      buf,win=vim.lsp.util.open_floating_preview(source,'markdown',
+        {focus_id='textDocument/hover',max_width=80,max_height=24})
+      assert(vim.deep_equal(vim.b[buf].lsp_tools_hover_source,source))
+      vim.cmd('redraw!')
+    """)
+    lua("return true")
+    position = lua("return vim.api.nvim_win_get_position(win)")
+    width = lua("return vim.api.nvim_win_get_width(win)")
+    height = lua("return vim.api.nvim_win_get_height(win)")
+    cells = [row[position[1]+1:position[1]+1+width]
+             for row in ui.grid[position[0]+1:position[0]+1+height]]
+    rows = ["".join(cell[0] for cell in row) for row in cells]
+    for token, color in (("tempdir", 0x55DDFF), ("let", 0xFF9900), ("call", 0xFF9900), ("{name}", 0xFF88FF)):
+        row, col = next((i, row.index(token)) for i, row in enumerate(rows) if token in row)
+        assert all(ui.attrs[cell[1]].get("foreground") == color
+                   for cell in cells[row][col:col+len(token)]), (token, rows)
+    assert any(row.strip() == 'let tmpfile = tempname()' for row in rows), rows
+    assert any(row.strip() == 'exe "redir > " .. tmpfile' for row in rows), rows
+    assert any(row.strip() == 'See {name} for another example:' for row in rows), rows
+    assert any(row.strip() == 'call delete(tmpfile)' for row in rows), rows
+    assert any('first' in row and 'second' in row for row in rows), rows
+    row, col = next((i, row.index('let this stay quoted')) for i, row in enumerate(rows) if 'let this stay quoted' in row)
+    assert ui.attrs[cells[row][col][1]].get("foreground") != 0xFF9900, rows
+    assert [row.strip() for row in rows if '>vim' in row] == ['|literal| >vim', '>vim'], rows
+    assert not any('|tempdir|' in row or '```' in row or row.strip() == '<' for row in rows), rows
+    lua("vim.api.nvim_win_close(win,true);h.disable()")
 finally:
     ui.close()
 print("hover theme UI: transparent menu separation, shared float border/content and rollback passed")
 print("hover wrapping UI: long concealed links and prose reflow at wide/narrow widths passed")
 print("hover list UI: bullets, nested/numbered lists and paragraph continuation alignment passed")
+print("hover Vimdoc UI: help link and Vimscript colors, example layout and delimiter concealment passed")

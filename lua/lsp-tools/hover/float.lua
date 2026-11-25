@@ -14,7 +14,13 @@ local function paragraphs(contents)
   local source = table.concat(lines, "\n")
   local ok, parser = pcall(vim.treesitter.get_string_parser, source, "markdown")
   if not ok then
-    return lines
+    return lines, false
+  end
+  local normalized, layout = pcall(require("lsp-tools.hover.vimdoc").markdown_examples, lines, parser, source)
+  local has_examples = normalized and layout ~= nil
+  if has_examples then
+    lines = layout
+    parser = vim.treesitter.get_string_parser(table.concat(lines, "\n"), "markdown")
   end
   local joins = {}
   local function reflow(node)
@@ -107,7 +113,7 @@ local function paragraphs(contents)
     result[#result + 1] = ""
     vim.list_extend(result, references)
   end
-  return result
+  return result, has_examples
 end
 
 local function navigation(buf, hidden)
@@ -258,7 +264,7 @@ local function open_link()
   end
 end
 
-local function render(buf, win, markdown, opts, styles)
+local function render(buf, win, markdown, opts, styles, has_examples)
   require("lsp-tools.window").apply(win, {
     linebreak = true,
     breakindent = true,
@@ -301,6 +307,7 @@ local function render(buf, win, markdown, opts, styles)
     else
       hidden, fenced = conceal_fences(buf, lines)
     end
+    require("lsp-tools.hover.vimdoc").highlight(buf, ns, lines, 1, fenced, has_examples)
     for row, line in ipairs(lines) do
       if not fenced[row] then
         if line:match("^%s*%[lsp%-hover%-x*%d+%]:") then
@@ -400,9 +407,10 @@ function M.setup(opts)
       return buf, win
     end
     local markdown = syntax == "markdown"
-    local display, styles = contents, {}
+    local display, styles, has_examples = contents, {}, false
     if markdown then
-      display, styles = require("lsp-tools.hover.inline").layout(paragraphs(contents))
+      display, has_examples = paragraphs(contents)
+      display, styles = require("lsp-tools.hover.inline").layout(display)
     end
     local padded = { " " }
     for _, line in ipairs(display) do
@@ -415,7 +423,7 @@ function M.setup(opts)
     if not vim.b[buf].lsp_tools_hover_float then
       vim.b[buf].lsp_tools_hover_float = true
       vim.b[buf].lsp_tools_hover_source = contents
-      render(buf, win, markdown, styled, styles)
+      render(buf, win, markdown, styled, styles, has_examples)
       if opts.on_render then
         local ok, err = pcall(opts.on_render, { buf = buf, win = win, contents = contents, syntax = syntax })
         if not ok then

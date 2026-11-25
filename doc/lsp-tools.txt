@@ -492,10 +492,11 @@ theme overrides; otherwise `NormalFloat` supplies the background. Public
 background is borrowed. Code fences stay hidden even after `KK` focuses the
 float. Move the cursor onto link text and press `gx` to open its URL.
 Markdown and injected code highlighting start independently of legacy
-`:syntax` settings. `q` closes the focused float, and moving the source cursor
-dismisses it as usual. Results from capable clients are labeled and sorted by
-client ID; Unicode positions use each client's encoding. No Snacks dependency
-is needed.
+`:syntax` settings. Vim help excerpts retain their examples and highlight help
+references, arguments and Vimscript. `q` closes the focused float, and moving
+the source cursor dismisses it as usual. Results from capable clients are labeled
+and sorted by client ID; Unicode positions use each client's encoding. No Snacks
+dependency is needed.
 
 Native `vim.lsp.buf.signature_help()` shares the hover float's border, theme
 colors, size limits and scrollbar. A blank display line above and below the
