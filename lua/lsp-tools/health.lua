@@ -1,6 +1,6 @@
 local M = {}
 
-local required_base_tools = "^0.1.0"
+local required_base_tools = "^0.1.5"
 
 function M.check()
   vim.health.start("lsp-tools.nvim")

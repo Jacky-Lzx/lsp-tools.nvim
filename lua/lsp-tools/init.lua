@@ -348,6 +348,42 @@ function M.code_action(opts)
   return vim.lsp.buf.code_action(opts)
 end
 
+---Handle a server's single-action window/showMessageRequest as a confirmation.
+---Assign this function to the handler table for the servers that should use it.
+---@param err lsp.ResponseError?
+---@param params lsp.ShowMessageRequestParams
+---@param ctx lsp.HandlerContext
+---@return lsp.MessageActionItem|vim.NIL
+function M.confirm_message_request(err, params, ctx)
+  local thread, is_main = coroutine.running()
+  local actions = params and params.actions
+  local action = type(actions) == "table" and #actions == 1 and actions[1]
+  local title = type(action) == "table" and action.title
+  if
+    err
+    or not thread
+    or is_main
+    or type(title) ~= "string"
+    or not title:match("%S")
+    or title:find("[\r\n]")
+    or type(params.message) ~= "string"
+    or params.message == ""
+  then
+    return vim.lsp.handlers["window/showMessageRequest"](err, params, ctx)
+  end
+
+  require("base_tools.select").confirm({
+    prompt = params.message,
+    yes_label = title,
+    no_label = "Cancel",
+  }, function(accepted)
+    vim.schedule(function()
+      coroutine.resume(thread, accepted and action or vim.NIL)
+    end)
+  end)
+  return coroutine.yield()
+end
+
 ---Open persistent diagnostic details and contextual fixes for this buffer.
 function M.diagnostic(opts)
   return call("diagnostics", "open", opts)

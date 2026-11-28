@@ -100,5 +100,47 @@ tools.setup({
   outline = false,
   breadcrumbs = false,
 })
+local method = "window/showMessageRequest"
+local original_handler = vim.lsp.handlers[method]
+local params = { message = "Update references?", actions = { { title = "Update", details = "Preserve this field" } } }
+local ctx = { method = method, client_id = 1 }
+for _, choice in ipairs({ { "<CR>", vim.NIL }, { "y", params.actions[1] }, { "<Esc>", vim.NIL } }) do
+  local result
+  local origin = vim.api.nvim_get_current_win()
+  local thread = coroutine.create(function()
+    result = tools.confirm_message_request(nil, params, ctx)
+  end)
+  check(coroutine.resume(thread), "confirmation did not open")
+  local choice_win = vim.api.nvim_get_current_win()
+  check(choice_win ~= origin, "confirmation did not focus its window")
+  local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+  check(
+    text:find(params.message, 1, true) and text:match("Update%s+Cancel"),
+    "confirmation lost the server prompt or action"
+  )
+  assert(vim.fn.maparg(choice[1], "n", false, true).callback)()
+  assert(vim.wait(1000, function()
+    return coroutine.status(thread) == "dead"
+  end))
+  check(result == choice[2], "confirmation did not return the original action or null")
+  check(vim.api.nvim_get_current_win() == origin, "confirmation did not restore focus")
+end
+check(vim.lsp.handlers[method] == original_handler, "confirmation replaced the global handler")
+
+vim.lsp.handlers[method] = function(_, other, source)
+  check(#other.actions == 2 and source == ctx, "native fallback lost the request")
+  return other.actions[2]
+end
+local multi = { message = "Choose", actions = { { title = "First" }, { title = "Second" } } }
+local thread = coroutine.create(function()
+  check(
+    tools.confirm_message_request(nil, multi, ctx) == multi.actions[2],
+    "multiple actions did not use the native handler"
+  )
+end)
+local ok, err = coroutine.resume(thread)
+check(ok and coroutine.status(thread) == "dead", err)
+vim.lsp.handlers[method] = original_handler
+
 print(("lsp-tools public API: %d assertions passed"):format(count))
 vim.cmd("qa!")
