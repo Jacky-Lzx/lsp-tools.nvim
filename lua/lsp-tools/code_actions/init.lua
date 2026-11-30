@@ -1,4 +1,5 @@
 local M = {}
+
 local config = {
   request_timeout = 3000,
   resolve_timeout = 3000,
@@ -6,6 +7,7 @@ local config = {
   delta = { command = "delta", args = {}, timeout = 2000 },
   picker = {},
 }
+
 local installed, previous_select
 local enabled = false
 local setup_group
@@ -24,6 +26,7 @@ function M.pick(entries, on_applied, on_cancel)
     notify("Enable code_actions to preview diagnostic fixes")
     return false
   end
+
   return select(entries, {
     format_item = function(entry)
       return entry.action.title
@@ -118,6 +121,7 @@ function M.code_action(opts)
   if not enabled then
     return vim.lsp.buf.code_action(opts)
   end
+
   return require("lsp-tools.code_actions.request").start(opts, config, select)
 end
 

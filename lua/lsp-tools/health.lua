@@ -36,14 +36,17 @@ function M.check()
   local function problem(level, message, advice)
     issues[#issues + 1] = { level = level, message = message, advice = advice }
   end
+
   local plugin = package.loaded["lsp-tools"]
   local config = plugin and plugin.configuration()
   if not config or not next(config.enabled) then
     vim.health.info("Not configured; LSP tool checks skipped.")
     return
   end
+
   local function check_dependency(name, module, required)
     local advice = { ("Install or update %s to %s, or disable the affected tools"):format(name, required) }
+
     local installed, reason = dependency.check(module, required)
     if installed then
       vim.health.ok(("%s %s is compatible."):format(name, installed))
@@ -51,12 +54,14 @@ function M.check()
       problem("error", name .. ": " .. reason, advice)
     end
   end
+
   if config.enabled.code_actions or config.enabled.rename or config.enabled.pickers then
     check_dependency("selection-tools.nvim", "selection_tools", required_selection_tools)
   end
   if config.enabled.code_actions or config.enabled.rename then
     check_dependency("git-tools.nvim", "git_tools", required_git_tools)
   end
+
   local missing = {}
   for _, name in ipairs({ "code_actions", "rename" }) do
     local opts = config.options[name] or {}
@@ -66,6 +71,7 @@ function M.check()
       table.insert(missing[cmd], name)
     end
   end
+
   for cmd, tools in pairs(missing) do
     problem(
       "warn",
@@ -73,6 +79,7 @@ function M.check()
       { 'Install the configured delta executable or choose backend = "vim"' }
     )
   end
+
   if package.loaded["lsp-tools.servers"] then
     local status = require("lsp-tools.servers.status")
     for _, server in ipairs(status.snapshot()) do
@@ -87,6 +94,7 @@ function M.check()
       end
     end
   end
+
   local lualine = package.loaded.lualine
   if config.enabled.results and type(lualine) == "table" and type(lualine.get_config) == "function" then
     local ok, value = pcall(lualine.get_config)
@@ -109,12 +117,15 @@ function M.check()
     end
     return a.message < b.message
   end)
+
   for _, issue in ipairs(issues) do
     vim.health[issue.level](issue.message, issue.advice)
   end
+
   if #issues == 0 then
     vim.health.ok("Enabled LSP tools and server configurations are valid.")
   end
+
   vim.health.info("Details: :LspToolsInfo")
 end
 

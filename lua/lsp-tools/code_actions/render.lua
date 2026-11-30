@@ -6,6 +6,7 @@ function M.start(ctx, lines, config, valid, sources)
   opts.sources = sources or ctx.item and ctx.item.sources
   opts.cwd = ctx.item and ctx.item.root or nil
   local handle = require("git_tools.diff").render(ctx, lines, opts, valid)
+
   return function()
     handle:close()
   end
