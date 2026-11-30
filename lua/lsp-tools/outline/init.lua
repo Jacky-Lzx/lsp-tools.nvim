@@ -620,15 +620,6 @@ function M.setup(opts)
     return
   end
   highlights()
-  for name, callback in pairs({
-    LspToolsOutline = M.toggle,
-    LspToolsOutlineOpen = M.open,
-    LspToolsOutlineClose = M.close,
-  }) do
-    require("lsp-tools.user_command").create(name, function()
-      callback()
-    end, { force = true, desc = name })
-  end
 end
 
 watch = function()

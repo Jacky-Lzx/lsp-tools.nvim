@@ -60,7 +60,14 @@ check(tools.inspect() == false, "public entry cannot reactivate a disabled tool"
 tools.update({ hover = false })
 check(tools.hover() == false and not package.loaded["lsp-tools.hover"], "disabled unused tools stay unloaded")
 tools.update({ outline = { width = 30 } })
+vim.cmd("LspToolsOutlineClose")
+check(not package.loaded["lsp-tools.outline"], "closing an unopened outline keeps it deferred")
+local open_command = vim.api.nvim_get_commands({}).LspToolsOutlineOpen
 vim.cmd("LspToolsOutlineOpen")
+check(
+  vim.deep_equal(open_command, vim.api.nvim_get_commands({}).LspToolsOutlineOpen),
+  "first open keeps the registered command"
+)
 local sidebar
 for _, win in ipairs(vim.api.nvim_list_wins()) do
   if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "lsp-tools-outline" then
@@ -89,5 +96,10 @@ tools.setup({
   hierarchy = false,
   results = false,
 })
+tools.dispose()
+check(
+  vim.fn.exists(":LspToolsInfo") == 0 and vim.fn.exists(":LspToolsOutlineOpen") == 0,
+  "plugin disposal removes its commands"
+)
 print(("lazy tools: %d assertions passed"):format(count))
 vim.cmd("qa!")

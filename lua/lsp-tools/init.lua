@@ -205,20 +205,7 @@ local function configure(opts, incremental)
     end
   end
   watch_automatic()
-  require("lsp-tools.user_command").create("LspToolsInfo", function()
-    return M.inspect()
-  end, { desc = "Inspect LSP clients, roots, providers and requests" })
-  if enabled.outline then
-    for command, method in pairs({
-      LspToolsOutline = "toggle_outline",
-      LspToolsOutlineOpen = "open_outline",
-      LspToolsOutlineClose = "close_outline",
-    }) do
-      require("lsp-tools.user_command").create(command, function()
-        return M[method]()
-      end, { force = true, desc = command })
-    end
-  end
+  require("lsp-tools.commands").setup(M, enabled)
   if servers then
     servers.apply(server_updates)
   end
@@ -254,15 +241,7 @@ function M.dispose()
   if servers then
     servers.dispose()
   end
-  local commands = require("lsp-tools.user_command")
-  for _, name in ipairs({
-    "LspToolsInfo",
-    "LspToolsOutline",
-    "LspToolsOutlineOpen",
-    "LspToolsOutlineClose",
-  }) do
-    commands.delete(name)
-  end
+  require("lsp-tools.commands").dispose()
   options, enabled = {}, {}
   require("lsp-tools.keymaps").configure({})
 end
