@@ -16,6 +16,11 @@ function M.setup(tools, enabled)
   registry.create_group(name, {
     default = "menu",
     menu = {
+      select = function(items, opts, on_choice)
+        local ok, adapter = pcall(require, "selection_tools.command_menu")
+        local select = ok and adapter or vim.ui.select
+        return select(items, opts, on_choice)
+      end,
       items = function()
         local items = { { id = "info", label = "LSP information", run = tools.inspect } }
         if enabled.outline then

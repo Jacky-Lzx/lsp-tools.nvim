@@ -18,6 +18,10 @@ local function exists()
 end
 
 local menu, choose
+local adapter = "selection_tools.command_menu"
+package.preload[adapter] = function()
+  error("command menu adapter unavailable")
+end
 vim.ui.select = function(items, opts, callback)
   assert(opts.prompt == "LspTools")
   menu, choose = items, callback
@@ -54,6 +58,15 @@ vim.cmd("LspTools")
 assert(vim.deep_equal(menu_ids(), { "info", "outline toggle", "outline open", "outline close" }))
 choose(menu[3])
 assert(#calls == 6 and calls[6] == "open")
+
+package.preload[adapter] = nil
+package.loaded[adapter] = nil
+vim.cmd("LspTools")
+local picker = assert(require("selection_tools").current())
+local rows = vim.api.nvim_buf_get_lines(picker.list_buf, 0, -1, false)
+assert(rows[1]:find("info%s+LSP information"))
+assert(rows[3]:find("outline open%s+Open Outline"))
+picker:close()
 
 vim.api.nvim_create_user_command("LspTools", function()
   calls[#calls + 1] = "user"

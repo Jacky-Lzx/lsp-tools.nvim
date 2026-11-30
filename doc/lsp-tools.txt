@@ -13,7 +13,7 @@ CONTENTS                                                           *lsp-tools*
 ==============================================================================
 QUICK START                                             *lsp-tools-quickstart*
 
-Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.6). Install your
+Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.7). Install your
 language servers separately. Search pickers, code actions and rename require
 selection-tools.nvim 0.1.x. Code-action and rename previews also require
 git-tools.nvim 0.1.x.
