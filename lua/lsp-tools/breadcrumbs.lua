@@ -360,11 +360,7 @@ function M.setup(opts)
       redraw()
     end,
   })
-  api.nvim_create_autocmd("User", {
-    group = group,
-    pattern = { "ThemeToolsIconsChanged", "ThemeToolsReady" },
-    callback = redraw,
-  })
+  require("lsp-tools.icons").watch(group, redraw)
   scan()
 end
 

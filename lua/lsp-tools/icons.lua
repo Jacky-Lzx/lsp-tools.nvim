@@ -25,4 +25,13 @@ function M.prefix(category, name, fallback, hl)
   local icon, group = M.get(category, name, fallback, hl)
   return icon ~= "" and (icon .. " ") or "", group
 end
+
+function M.watch(group, callback)
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = { "ThemeToolsIconsChanged", "ThemeToolsReady" },
+    callback = callback,
+  })
+end
+
 return M

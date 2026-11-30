@@ -805,14 +805,11 @@ function M.setup(opts)
   M.disable()
   view.setup()
   config, enabled = next_config, true
-  api.nvim_create_autocmd("User", {
-    group = api.nvim_create_augroup("LspToolsResultsIcons", { clear = true }),
-    pattern = { "ThemeToolsIconsChanged", "ThemeToolsReady" },
-    callback = function()
-      for v in pairs(sessions) do
-        render(v)
-      end
-    end,
-  })
+  local group = api.nvim_create_augroup("LspToolsResultsIcons", { clear = true })
+  require("lsp-tools.icons").watch(group, function()
+    for v in pairs(sessions) do
+      render(v)
+    end
+  end)
 end
 return M

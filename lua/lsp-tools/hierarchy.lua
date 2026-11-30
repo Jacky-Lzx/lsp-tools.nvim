@@ -410,13 +410,9 @@ local function open(ctx, client, kind, direction, opts)
       end
     end
   end)
-  vim.api.nvim_create_autocmd("User", {
-    group = s.group,
-    pattern = { "ThemeToolsIconsChanged", "ThemeToolsReady" },
-    callback = function()
-      render(s)
-    end,
-  })
+  require("lsp-tools.icons").watch(s.group, function()
+    render(s)
+  end)
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "LspDetach" }, {
     group = s.group,
     callback = function(ev)

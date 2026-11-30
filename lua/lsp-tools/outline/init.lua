@@ -692,15 +692,11 @@ watch = function()
     end,
   })
   api.nvim_create_autocmd("ColorScheme", { group = group, callback = highlights })
-  api.nvim_create_autocmd("User", {
-    group = group,
-    pattern = { "ThemeToolsIconsChanged", "ThemeToolsReady" },
-    callback = function()
-      for _, s in pairs(sessions) do
-        render(s)
-      end
-    end,
-  })
+  require("lsp-tools.icons").watch(group, function()
+    for _, s in pairs(sessions) do
+      render(s)
+    end
+  end)
 end
 
 return M

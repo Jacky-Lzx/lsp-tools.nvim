@@ -121,11 +121,7 @@ function M.setup(opts)
     { "InsertEnter", "BufLeave", "WinLeave", "BufWipeout", "LspDetach" },
     { group = group, callback = clear }
   )
-  vim.api.nvim_create_autocmd("User", {
-    group = group,
-    pattern = { "ThemeToolsIconsChanged", "ThemeToolsReady" },
-    callback = schedule,
-  })
+  require("lsp-tools.icons").watch(group, schedule)
   schedule()
 end
 
