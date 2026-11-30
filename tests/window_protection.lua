@@ -146,10 +146,11 @@ local function run()
     return not v.help and api.nvim_get_current_win() == v.win
   end)
   for _, layout in ipairs({ "float", "right", "bottom" }) do
-    -- Open from the editor so split previews must clear editor-local options too.
-    api.nvim_set_current_win(owner)
+    local previous = v.preview
     v.preview_options = { layout = layout }
-    results.preview(v)
+    key("<LocalLeader>p", function()
+      return v.preview and v.preview ~= previous and api.nvim_win_is_valid(v.preview.win)
+    end)
     protected(v.preview.win, v.preview.buf, layout .. " source preview")
     defaults(v.preview.win, layout .. " source preview", true)
     check(not vim.wo[v.preview.win].foldenable, layout .. " source preview disables folds")
