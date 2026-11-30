@@ -1,6 +1,8 @@
 local M = {}
 
-local required_base_tools = "^0.1.5"
+local required_base_tools = "^0.1.6"
+local required_selection_tools = "^0.1.0"
+local required_git_tools = "^0.1.0"
 
 function M.check()
   vim.health.start("lsp-tools.nvim")
@@ -9,18 +11,20 @@ function M.check()
     return
   end
 
-  local ok, base_tools = pcall(require, "base_tools")
+  local ok, dependency = pcall(function()
+    require("base_tools")
+    return require("base_tools.dependency")
+  end)
   if not ok then
-    vim.health.error("Could not load base-tools.nvim:\n" .. tostring(base_tools), {
-      "Install base-tools.nvim " .. required_base_tools,
+    vim.health.error("Could not load base-tools.nvim dependency checks:\n" .. tostring(dependency), {
+      "Install or upgrade base-tools.nvim to " .. required_base_tools,
     })
     return
   end
 
-  local version = type(base_tools) == "table" and base_tools.version
-  if type(version) ~= "string" or not vim.version.range(required_base_tools):has(version) then
-    local found = type(version) == "string" and version or "no version reported"
-    vim.health.error(("base-tools.nvim %s is required (found %s)"):format(required_base_tools, found), {
+  local version, err = dependency.check("base_tools", required_base_tools)
+  if not version then
+    vim.health.error("base-tools.nvim: " .. err, {
       "Install a compatible base-tools.nvim version",
     })
     return
@@ -38,25 +42,20 @@ function M.check()
     vim.health.info("Not configured; LSP tool checks skipped.")
     return
   end
-  local function available(path)
-    return #vim.api.nvim_get_runtime_file(path, false) > 0
+  local function check_dependency(name, module, required)
+    local advice = { ("Install or update %s to %s, or disable the affected tools"):format(name, required) }
+    local installed, reason = dependency.check(module, required)
+    if installed then
+      vim.health.ok(("%s %s is compatible."):format(name, installed))
+    else
+      problem("error", name .. ": " .. reason, advice)
+    end
   end
-  if
-    (config.enabled.code_actions or config.enabled.rename or config.enabled.pickers)
-    and not available("lua/selection_tools/init.lua")
-  then
-    problem(
-      "error",
-      "selection-tools is unavailable; enabled action, rename or location pickers cannot open.",
-      { "Install/mount selection-tools.nvim or disable the affected tools" }
-    )
+  if config.enabled.code_actions or config.enabled.rename or config.enabled.pickers then
+    check_dependency("selection-tools.nvim", "selection_tools", required_selection_tools)
   end
-  if (config.enabled.code_actions or config.enabled.rename) and not available("lua/git_tools/diff/init.lua") then
-    problem(
-      "error",
-      "git-tools is unavailable; enabled action or rename previews cannot open.",
-      { "Install/mount git-tools.nvim or disable the affected tools" }
-    )
+  if config.enabled.code_actions or config.enabled.rename then
+    check_dependency("git-tools.nvim", "git_tools", required_git_tools)
   end
   local missing = {}
   for _, name in ipairs({ "code_actions", "rename" }) do

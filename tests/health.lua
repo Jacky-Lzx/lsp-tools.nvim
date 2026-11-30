@@ -47,6 +47,9 @@ package.loaded.lualine = {
 }
 active = { winbar = { lualine_c = { "filename" } }, options = { disabled_filetypes = { winbar = {} } } }
 health.check()
+check(has("ok", "base-tools.nvim 0.1."), "base-tools version reported")
+check(has("ok", "selection-tools.nvim 0.1."), "selection-tools version reported for rename")
+check(has("ok", "git-tools.nvim 0.1."), "git-tools version reported for rename previews")
 check(has("warn", "executable missing; rename"), "missing configured delta is actionable")
 check(has("warn", "result titles may flicker"), "lualine ownership conflict detected")
 check(not has("warn", "No LSP clients"), "an idle server is not a warning")
@@ -57,7 +60,9 @@ check(root_calls == 0, "health does not invoke dynamic root callbacks")
 check(
   not package.loaded["lsp-tools.results"]
     and not package.loaded["lsp-tools.rename"]
+    and not package.loaded["git_tools"]
     and not package.loaded["git_tools.diff"]
+    and not package.loaded["selection_tools"]
     and not package.loaded["selection_tools.picker"]
     and not package.loaded["snacks.picker"],
   "health does not load interactive implementations or providers"
@@ -74,6 +79,50 @@ check(
     and vim.deep_equal(contents, vim.api.nvim_buf_get_lines(0, 0, -1, false))
     and vim.deep_equal(maps, vim.api.nvim_get_keymap("n")),
   "health leaves source and global mappings unchanged"
+)
+
+local function check_with_loaded_version(module, version)
+  local original = package.loaded[module]
+  package.loaded[module] = version
+  reports = {}
+  health.check()
+  package.loaded[module] = original
+end
+check_with_loaded_version("selection_tools.version", "0.2.0")
+check(has("error", "selection-tools.nvim: requires ^0.1.0 (found 0.2.0)"), "incompatible selection-tools diagnosed")
+check_with_loaded_version("git_tools.version", "unknown")
+check(has("error", "git-tools.nvim: invalid version metadata"), "invalid git-tools version diagnosed")
+check_with_loaded_version("base_tools.version", "0.1.5")
+check(has("error", "base-tools.nvim: requires ^0.1.6 (found 0.1.5)"), "older base-tools version diagnosed")
+
+local dependency_module = "base_tools.dependency"
+local dependency = package.loaded[dependency_module]
+package.loaded[dependency_module] = nil
+package.preload[dependency_module] = function()
+  error("fixture dependency loader failure")
+end
+reports = {}
+health.check()
+package.preload[dependency_module] = nil
+package.loaded[dependency_module] = dependency
+check(has("error", "fixture dependency loader failure"), "unavailable checker retains its loader error")
+
+vim.opt.rtp:remove(vim.env.SELECTION_TOOLS_DIR)
+vim.opt.rtp:remove(vim.env.GIT_TOOLS_DIR)
+reports = {}
+health.check()
+check(
+  has("error", "selection-tools.nvim: version metadata is unavailable"),
+  "missing selection-tools version diagnosed"
+)
+check(has("error", "git-tools.nvim: version metadata is unavailable"), "missing git-tools version diagnosed")
+
+tools.setup({ code_actions = false, rename = false, pickers = false })
+reports = {}
+health.check()
+check(
+  not has("error", "selection-tools.nvim") and not has("error", "git-tools.nvim"),
+  "disabled dependency consumers skip optional checks"
 )
 print(("health checks: %d assertions passed"):format(count))
 vim.cmd("qa!")

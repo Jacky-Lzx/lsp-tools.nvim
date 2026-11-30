@@ -13,8 +13,10 @@ CONTENTS                                                           *lsp-tools*
 ==============================================================================
 QUICK START                                             *lsp-tools-quickstart*
 
-Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.5). Install your
-language servers separately. Preview workflows use selection-tools.nvim and git-tools.nvim.
+Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.6). Install your
+language servers separately. Search pickers, code actions and rename require
+selection-tools.nvim 0.1.x. Code-action and rename previews also require
+git-tools.nvim 0.1.x.
 nvim-lspconfig optionally supplies server definitions.
 
 >lua
@@ -141,7 +143,7 @@ HEALTH CHECKS                              *lsp-tools-reference-health-checks*
 
 Run `:checkhealth lsp-tools` from a source buffer to inspect the Neovim
 version, enabled/deferred tools, selected server configs and missing server
-commands, selection-tools, git-tools, optional delta, preview parsers and
+commands, installed dependency versions, optional delta, preview parsers and
 syntax fallbacks, attached LSP providers, and lualine winbar ownership. This
 does not open tools or modify source buffers. Missing capabilities depend on
 the attached server. Other winbar providers must preserve the
