@@ -13,34 +13,61 @@ local tools = {
   open_outline = handler("open"),
   close_outline = handler("close"),
 }
-local function exists(name)
-  return vim.fn.exists(":" .. name) == 2
+local function exists()
+  return vim.fn.exists(":LspTools") == 2
+end
+
+local menu, choose
+vim.ui.select = function(items, opts, callback)
+  assert(opts.prompt == "LspTools")
+  menu, choose = items, callback
+end
+local function menu_ids()
+  return vim.tbl_map(function(item)
+    return item.id
+  end, menu)
 end
 
 commands.setup(tools, {})
-assert(exists("LspToolsInfo") and not exists("LspToolsOutline"))
-commands.setup(tools, { outline = true })
-commands.setup(tools, { outline = true })
-vim.cmd("LspToolsInfo")
-vim.cmd("LspToolsOutline")
-vim.cmd("LspToolsOutlineOpen")
-vim.cmd("LspToolsOutlineClose")
-assert(vim.deep_equal(calls, { "inspect", "toggle", "open", "close" }))
+assert(exists())
+assert(vim.fn.exists(":LspToolsInfo") == 0 and vim.fn.exists(":LspToolsOutline") == 0)
+vim.cmd("LspTools")
+assert(vim.deep_equal(menu_ids(), { "info" }))
+choose(nil)
+assert(#calls == 0)
 
-vim.api.nvim_create_user_command("LspToolsOutlineOpen", function()
+commands.setup(tools, { outline = true })
+commands.setup(tools, { outline = true })
+assert(vim.deep_equal(vim.fn.getcompletion("LspTools out", "cmdline", true), { "outline" }))
+assert(vim.deep_equal(vim.fn.getcompletion("LspTools outline ", "cmdline", true), { "toggle", "open", "close" }))
+vim.cmd("LspTools info")
+vim.cmd("LspTools outline")
+vim.cmd("LspTools outline toggle")
+vim.cmd("LspTools outline open")
+vim.cmd("LspTools outline close")
+assert(vim.deep_equal(calls, { "inspect", "toggle", "toggle", "open", "close" }))
+assert(not pcall(vim.cmd, "LspTools outline unknown"))
+assert(not pcall(vim.cmd, "LspTools outline open extra"))
+assert(not pcall(vim.cmd, "LspTools info extra"))
+
+vim.cmd("LspTools")
+assert(vim.deep_equal(menu_ids(), { "info", "outline toggle", "outline open", "outline close" }))
+choose(menu[3])
+assert(#calls == 6 and calls[6] == "open")
+
+vim.api.nvim_create_user_command("LspTools", function()
   calls[#calls + 1] = "user"
 end, { force = true })
 local ok, err = pcall(commands.setup, tools, { outline = true })
-assert(not ok and tostring(err):find("Command already exists: LspToolsOutlineOpen", 1, true))
+assert(not ok and tostring(err):find("Command already exists: LspTools", 1, true))
 commands.dispose()
 commands.dispose()
-assert(not exists("LspToolsInfo") and not exists("LspToolsOutline") and not exists("LspToolsOutlineClose"))
-assert(exists("LspToolsOutlineOpen"))
-vim.cmd("LspToolsOutlineOpen")
+assert(exists())
+vim.cmd("LspTools")
 assert(calls[#calls] == "user")
 
-vim.api.nvim_del_user_command("LspToolsOutlineOpen")
+vim.api.nvim_del_user_command("LspTools")
 commands.setup(tools, { outline = true })
 commands.dispose()
-assert(not exists("LspToolsOutlineOpen"))
-print("Command ownership: feature gating, dispatch, repeated setup, conflicts and cleanup passed")
+assert(not exists())
+print("LspTools command: dispatch, default picker, argument completion, conflicts and cleanup passed")

@@ -38,8 +38,10 @@ defaults. Keep one owner for each overridden UI or mapping.
 ==============================================================================
 COMMANDS                                                  *lsp-tools-commands*
 
-:LspToolsInfo
-:LspToolsOutline
+:LspTools                          Open the command picker.
+:LspTools info                     Inspect LSP clients and requests.
+:LspTools outline [toggle/open/close]
+                                   Control Outline. Defaults to toggle.
 
 See the detailed reference below for arguments and feature-specific commands.
 
@@ -132,7 +134,7 @@ HEALTH AND INSPECTION              *lsp-tools-reference-health-and-inspection*
 Health reports actionable failures and a compact result for applicable checks.
 Disabled, optional and not-yet-activated features do not warn solely because
 they are inactive. Inspection does not configure plugins, start services or
-install dependencies. Use `:LspToolsInfo` for detailed configuration and
+install dependencies. Use `:LspTools info` for detailed configuration and
 runtime information.
 
 Test workflow (tests/README.md): registered suites, filtering, required
@@ -1225,10 +1227,11 @@ kinds retain a letter fallback.
 
 Public API: `toggle_outline()`, `open_outline({ focus = true })`, and
 `close_outline()`. Calling `open_outline()` on an existing sidebar focuses it;
-pass `{ focus = false }` to keep the current focus. Setup registers
-`:LspToolsOutline`, `:LspToolsOutlineOpen`, and `:LspToolsOutlineClose`. For
-lazy.nvim, add these names to `cmd`, or use the key callback above. Set
-`outline = false` to disable the module. No global key mappings are installed.
+pass `{ focus = false }` to keep the current focus. Use
+`:LspTools outline [toggle/open/close]` to control the sidebar. The default
+action is `toggle`. For lazy.nvim, add `LspTools` to `cmd` or use the key
+callback above. Set `outline = false` to disable the module. No global key
+mappings are installed.
 
 Inside the sidebar:
 

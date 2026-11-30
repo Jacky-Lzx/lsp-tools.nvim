@@ -1,33 +1,61 @@
 local M = {}
 local registry = require("base_tools.user_command").new()
 
-local commands = {
-  { name = "LspToolsInfo", method = "inspect", desc = "Inspect LSP clients, roots, providers and requests" },
-  { name = "LspToolsOutline", method = "toggle_outline", feature = "outline" },
-  { name = "LspToolsOutlineOpen", method = "open_outline", feature = "outline" },
-  { name = "LspToolsOutlineClose", method = "close_outline", feature = "outline" },
+local name = "LspTools"
+local outline_actions = {
+  { name = "toggle", label = "Toggle Outline", method = "toggle_outline" },
+  { name = "open", label = "Open Outline", method = "open_outline" },
+  { name = "close", label = "Close Outline", method = "close_outline" },
 }
 
 function M.setup(tools, enabled)
-  local definitions = {}
-  for _, command in ipairs(commands) do
-    if not command.feature or enabled[command.feature] then
-      definitions[#definitions + 1] = {
-        command.name,
-        function()
-          return tools[command.method]()
+  local outline_names = vim.tbl_map(function(action)
+    return action.name
+  end, outline_actions)
+
+  registry.create_group(name, {
+    default = "menu",
+    menu = {
+      items = function()
+        local items = { { id = "info", label = "LSP information", run = tools.inspect } }
+        if enabled.outline then
+          for _, action in ipairs(outline_actions) do
+            items[#items + 1] = {
+              id = "outline " .. action.name,
+              label = action.label,
+              run = tools[action.method],
+            }
+          end
+        end
+        return items
+      end,
+    },
+    actions = {
+      {
+        name = "info",
+        run = function(command)
+          assert(#command.fargs == 1, "Use :LspTools info")
+          return tools.inspect()
         end,
-        { desc = command.desc or command.name },
-      }
-    end
-  end
-  registry.create_many(definitions)
+      },
+      {
+        name = "outline",
+        complete = { outline_names },
+        run = function(command)
+          local requested = command.fargs[2] or "toggle"
+          local action = vim.iter(outline_actions):find(function(candidate)
+            return candidate.name == requested
+          end)
+          assert(action and #command.fargs <= 2, "Use :LspTools outline [toggle/open/close]")
+          return tools[action.method]()
+        end,
+      },
+    },
+  }, { desc = "Choose an LSP tool or run an action" })
 end
 
 function M.dispose()
-  for _, command in ipairs(commands) do
-    registry.delete(command.name)
-  end
+  registry.delete(name)
 end
 
 return M

@@ -89,7 +89,7 @@ function M.check()
         problem(
           "warn",
           server.name .. ": " .. status.describe(server),
-          { "Install the server or override its cmd; inspect :LspToolsInfo" }
+          { "Install the server or override its cmd. Inspect it with :LspTools info" }
         )
       end
     end
@@ -126,7 +126,7 @@ function M.check()
     vim.health.ok("Enabled LSP tools and server configurations are valid.")
   end
 
-  vim.health.info("Details: :LspToolsInfo")
+  vim.health.info("Details: :LspTools info")
 end
 
 return M

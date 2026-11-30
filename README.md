@@ -60,9 +60,15 @@ separately; choose server names and options for your own languages.
 ## Usage
 
 ```vim
-:LspToolsInfo
-:LspToolsOutline
+:LspTools
+:LspTools info
+:LspTools outline
+:LspTools outline open
+:LspTools outline close
 ```
+
+Without arguments, `:LspTools` opens the command picker. `:LspTools outline`
+toggles the sidebar.
 
 ## Documentation
 

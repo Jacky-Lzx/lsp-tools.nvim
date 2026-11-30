@@ -196,7 +196,7 @@ function M.open(opts)
     end
   end
   if not ctx then
-    vim.notify("Open a source buffer to inspect LSP providers", vim.log.levels.INFO, { title = "LspToolsInfo" })
+    vim.notify("Open a source buffer to inspect LSP providers", vim.log.levels.INFO, { title = "LspTools info" })
     return false
   end
   opts = opts or {}

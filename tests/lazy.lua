@@ -60,14 +60,11 @@ check(tools.inspect() == false, "public entry cannot reactivate a disabled tool"
 tools.update({ hover = false })
 check(tools.hover() == false and not package.loaded["lsp-tools.hover"], "disabled unused tools stay unloaded")
 tools.update({ outline = { width = 30 } })
-vim.cmd("LspToolsOutlineClose")
+vim.cmd("LspTools outline close")
 check(not package.loaded["lsp-tools.outline"], "closing an unopened outline keeps it deferred")
-local open_command = vim.api.nvim_get_commands({}).LspToolsOutlineOpen
-vim.cmd("LspToolsOutlineOpen")
-check(
-  vim.deep_equal(open_command, vim.api.nvim_get_commands({}).LspToolsOutlineOpen),
-  "first open keeps the registered command"
-)
+local command = vim.api.nvim_get_commands({}).LspTools
+vim.cmd("LspTools outline open")
+check(vim.deep_equal(command, vim.api.nvim_get_commands({}).LspTools), "first open keeps the registered command")
 local sidebar
 for _, win in ipairs(vim.api.nvim_list_wins()) do
   if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "lsp-tools-outline" then
@@ -75,9 +72,10 @@ for _, win in ipairs(vim.api.nvim_list_wins()) do
   end
 end
 check(sidebar and vim.api.nvim_win_get_width(sidebar) == 30, "first command initializes outline with saved options")
-tools.close_outline()
+vim.cmd("LspTools outline")
+check(not vim.api.nvim_win_is_valid(sidebar), "outline without an action toggles the existing sidebar")
 tools.update({ outline = false })
-vim.cmd("LspToolsOutlineOpen")
+vim.cmd("LspTools outline open")
 check(tools.open_outline() == false, "disabled outline command does not reenable it")
 check(
   not package.loaded["lsp-tools.rename"] and not package.loaded["lsp-tools.hierarchy"],
@@ -97,9 +95,6 @@ tools.setup({
   results = false,
 })
 tools.dispose()
-check(
-  vim.fn.exists(":LspToolsInfo") == 0 and vim.fn.exists(":LspToolsOutlineOpen") == 0,
-  "plugin disposal removes its commands"
-)
+check(vim.fn.exists(":LspTools") == 0, "plugin disposal removes its command")
 print(("lazy tools: %d assertions passed"):format(count))
 vim.cmd("qa!")
