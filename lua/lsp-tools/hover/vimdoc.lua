@@ -59,10 +59,45 @@ end
 
 local language_marker = ">%w[%w_+-]*[ \t]*"
 
--- Feed help examples through the normal Markdown fences and language injections.
+-- Vim help uses indentation and a tabular gap for labels after an introduction.
+local function markdown_list(lines, first, blocked)
+  local previous = lines[first - 1]
+  local indent = lines[first]:match("^[ \t]+")
+  if not indent or not previous or not previous:match(":%s*$") or blocked(first - 1) then
+    return
+  end
+  local prose_indent = previous:match("^[ \t]*")
+  -- An introduction indented as Markdown code can have its own aligned text.
+  if #prose_indent >= math.min(#indent, 4) or prose_indent:find("\t", 1, true) then
+    return
+  end
+
+  local items, count = {}, 0
+  local row = first
+  while lines[row] and not blocked(row) and vim.startswith(lines[row], indent) do
+    local text = lines[row]:sub(#indent + 1)
+    local label, gap, description = text:match("^([^%s`|]+)([ \t]+)(%S.*)$")
+    if label and (#gap > 1 or gap == "\t") and not (label:match("^[-+*>]$") or label:match("^%d+[.)]$")) then
+      items[#items + 1] = "- `" .. label .. "` " .. description
+      count = count + 1
+    elseif count > 0 and text:match("^[ \t]+%S") then
+      items[#items + 1] = "  " .. vim.trim(text)
+    else
+      break
+    end
+    row = row + 1
+  end
+  if count > 1 then
+    return items, row
+  end
+end
+
+-- Translate Vim help structures before Markdown parsing reflows the prose.
 -- The original hover response is kept separately by the float.
-function M.markdown_examples(lines, markdown, source)
-  if not source:find(language_marker .. "\n") then
+function M.markdown_layout(lines, markdown, source)
+  local example_candidate = source:find(language_marker .. "\n")
+  local list_candidate = source:find(":[ \t]*\n[ \t]") and source:find("|[^|%s]+|")
+  if not (example_candidate or list_candidate) then
     return
   end
   local excluded, quotes = markdown_rows(markdown, source, 1, #lines)
@@ -71,9 +106,10 @@ function M.markdown_examples(lines, markdown, source)
     return
   end
   local parser = vim.treesitter.get_string_parser(input, "vimdoc")
+  local root = parser:parse()[1]:root()
   local examples = vim.treesitter.query.parse("vimdoc", "(codeblock (language) (code)) @example")
   local openings, closings = {}, {}
-  for _, node in examples:iter_captures(parser:parse()[1]:root(), input) do
+  for _, node in examples:iter_captures(root, input) do
     local start, col, stop, end_col = node:range()
     local first, last = start + 1, stop + 1
     local lang = vim.trim(vim.treesitter.get_node_text(node:named_child(0), input))
@@ -101,12 +137,28 @@ function M.markdown_examples(lines, markdown, source)
       closings[last] = fence
     end
   end
-  if not next(openings) then
-    return
+  local has_examples = next(openings) ~= nil
+  if not has_examples then
+    local links = vim.treesitter.query.parse("vimdoc", "(taglink) @link")
+    local has_links = false
+    for _, node in links:iter_captures(root, input) do
+      if not quotes[node:start() + 1] then
+        has_links = true
+        break
+      end
+    end
+    if not has_links then
+      return
+    end
   end
 
-  local result, in_example = {}, false
-  for row = 1, #lines + 1 do
+  local function blocked(row)
+    return excluded[row] or quotes[row] or openings[row] or closings[row]
+  end
+  local result, in_example, prose_indent = {}, false, nil
+  local changed = has_examples
+  local row = 1
+  while row <= #lines + 1 do
     local line = lines[row] or ""
     local from = 1
     if closings[row] then
@@ -120,18 +172,40 @@ function M.markdown_examples(lines, markdown, source)
     local opening = openings[row]
     if opening then
       local prefix = line:sub(from, opening.col):gsub("[ \t]+$", "")
-      if prefix:find("%S") then
-        result[#result + 1] = prefix
+      local indent = prefix:match("^[ \t]*")
+      -- The prose around a help example can share its indentation.
+      prose_indent = (#indent >= 4 or indent:find("\t", 1, true)) and indent or nil
+      if prefix ~= "" then
+        result[#result + 1] = prose_indent and prefix:sub(#prose_indent + 1) or prefix
       end
       result[#result + 1] = opening.fence
       in_example = true
     elseif in_example then
       result[#result + 1] = line:sub(columns[row] + 1)
     elseif row <= #lines and (from == 1 or line:sub(from):find("%S")) then
-      result[#result + 1] = line:sub(from)
+      local items, next_row
+      if not blocked(row) then
+        items, next_row = markdown_list(lines, row, blocked)
+      end
+      if items then
+        result[#result + 1] = ""
+        vim.list_extend(result, items)
+        if lines[next_row] and lines[next_row]:find("%S") then
+          result[#result + 1] = ""
+        end
+        changed = true
+        row = next_row - 1
+        prose_indent = nil
+      elseif prose_indent and not blocked(row) and line:find("%S") and vim.startswith(line, prose_indent) then
+        result[#result + 1] = line:sub(#prose_indent + 1)
+      else
+        result[#result + 1] = line:sub(from)
+        prose_indent = nil
+      end
     end
+    row = row + 1
   end
-  return result
+  return changed and result or nil, has_examples
 end
 
 local function captures(buf, lines, first, fenced, hover_has_examples)

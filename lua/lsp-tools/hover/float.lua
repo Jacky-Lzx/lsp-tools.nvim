@@ -16,9 +16,9 @@ local function paragraphs(contents)
   if not ok then
     return lines, false
   end
-  local normalized, layout = pcall(require("lsp-tools.hover.vimdoc").markdown_examples, lines, parser, source)
-  local has_examples = normalized and layout ~= nil
-  if has_examples then
+  local normalized, layout, has_examples =
+    pcall(require("lsp-tools.hover.vimdoc").markdown_layout, lines, parser, source)
+  if normalized and layout then
     lines = layout
     parser = vim.treesitter.get_string_parser(table.concat(lines, "\n"), "markdown")
   end
@@ -113,7 +113,7 @@ local function paragraphs(contents)
     result[#result + 1] = ""
     vim.list_extend(result, references)
   end
-  return result, has_examples
+  return result, normalized and has_examples == true
 end
 
 local function navigation(buf, hidden)

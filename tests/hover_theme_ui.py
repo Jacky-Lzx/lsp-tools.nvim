@@ -218,9 +218,67 @@ try:
     assert [row.strip() for row in rows if '>vim' in row] == ['|literal| >vim', '>vim'], rows
     assert not any('|tempdir|' in row or '```' in row or row.strip() == '<' for row in rows), rows
     lua("vim.api.nvim_win_close(win,true);h.disable()")
+
+    lua("""
+      h.setup({})
+      vim.api.nvim_set_hl(0,'@markup.raw.block.markdown',{fg='#ff3377'})
+      local source={
+        '```lua', 'function table.getpos(expr: string)', '```', '', '---', '',
+        ' Gets a position, where {expr} is one of:',
+        '     .      Cursor position.',
+        '     $      Last line in the current buffer.',
+        "     'x      Position of mark x (if the mark is not set, 0 is",
+        '       returned for all values).',
+        '     w0      First line visible in current window.',
+        '     w$      Last line visible in current window.',
+        "     v      End of the current Visual selection (see |'<|",
+        "       and |'>|).", '',
+        '       To get the current selected region: >vim',
+        "         let region = getregionpos(getpos('v'), getpos('.'))",
+        ' <',
+        '       Explanation: in Visual mode these positions complement',
+        '       each other.',
+      }
+      buf,win=vim.lsp.util.open_floating_preview(source,'markdown',
+        {focus_id='textDocument/hover',max_width=72,max_height=24})
+      assert(vim.deep_equal(vim.b[buf].lsp_tools_hover_source,source))
+      local parser=vim.treesitter.get_parser(buf,'markdown')
+      parser:parse(true)
+      local math=vim.treesitter.query.parse('markdown_inline','(latex_block) @math')
+      parser:for_each_tree(function(tree,lang)
+        if lang:lang()=='markdown_inline' then
+          assert(not math:iter_captures(tree:root(),buf)(), 'position labels are literal text')
+        end
+      end)
+      vim.cmd('redraw!')
+    """)
+    lua("return true")
+    position = lua("return vim.api.nvim_win_get_position(win)")
+    width = lua("return vim.api.nvim_win_get_width(win)")
+    height = lua("return vim.api.nvim_win_get_height(win)")
+    cells = [row[position[1]+1:position[1]+1+width]
+             for row in ui.grid[position[0]+1:position[0]+1+height]]
+    rows = ["".join(cell[0] for cell in row) for row in cells]
+    for item in ('. Cursor position.', '$ Last line', "'x Position of mark x",
+                 'w0 First line', 'w$ Last line', 'v End of the current'):
+        row = next(row for row in rows if item in row)
+        assert len(row[:row.index(item)].strip()) == 1, rows
+    row = next(i for i, row in enumerate(rows) if "'x Position of mark x" in row)
+    assert rows[row+1].startswith('   ') and 'returned for all values).' in ' '.join(
+        line.strip() for line in rows[row:row+2]
+    ), rows
+    for prose in ('To get the current selected region:', 'Explanation:'):
+        row, col = next((i, row.index(prose)) for i, row in enumerate(rows) if prose in row)
+        assert col == 1, rows
+        assert ui.attrs[cells[row][col][1]].get('foreground') != 0xFF3377, rows
+    assert any('each other.' in row for row in rows), rows
+    row, col = next((i, row.index('let region')) for i, row in enumerate(rows) if 'let region' in row)
+    assert ui.attrs[cells[row][col][1]].get('foreground') == 0xFF9900, rows
+    lua("vim.api.nvim_win_close(win,true);h.disable()")
 finally:
     ui.close()
 print("hover theme UI: transparent menu separation, shared float border/content and rollback passed")
 print("hover wrapping UI: long concealed links and prose reflow at wide/narrow widths passed")
 print("hover list UI: bullets, nested/numbered lists and paragraph continuation alignment passed")
 print("hover Vimdoc UI: help link and Vimscript colors, example layout and delimiter concealment passed")
+print("hover Vimdoc UI: getpos argument list, literal dollar signs and example prose passed")
