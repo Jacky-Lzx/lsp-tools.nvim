@@ -102,13 +102,19 @@ local s = assert(panel.get("inspect"))
 local float = vim.api.nvim_win_get_config(s.win)
 check(vim.wo[s.win].wrap and not vim.wo[source].wrap, "inspect defaults to local wrapping")
 check(float.relative == "editor" and float.border and float.focusable, "inspect opens a focusable bordered float")
+check(float.title[1][1] == " LSP Inspect " and float.title_pos == "center", "inspect centers its title in the border")
+check(vim.api.nvim_buf_get_lines(s.out, 0, 1, false)[1] == "[No Name]", "the report starts with its source buffer")
 check(vim.fn.winlayout()[1] == "leaf" and float.row > 0 and float.col > 0, "inspection leaves source layout intact")
 vim.api.nvim_win_set_config(s.win, { width = 30, height = 8 })
 vim.api.nvim_exec_autocmds("VimResized", {})
 local resized = vim.api.nvim_win_get_config(s.win)
 check(
-  resized.width == float.width and resized.height == float.height and resized.col == float.col,
-  "editor resize reapplies the centered float dimensions"
+  resized.width == float.width
+    and resized.height == float.height
+    and resized.col == float.col
+    and vim.deep_equal(resized.title, float.title)
+    and resized.title_pos == "center",
+  "editor resize reapplies the float dimensions and centered title"
 )
 local source_info = notice
 notice = nil

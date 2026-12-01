@@ -25,6 +25,8 @@ local function float_layout()
     height = height,
     style = "minimal",
     border = "rounded",
+    title = " LSP Inspect ",
+    title_pos = "center",
   }
 end
 
@@ -129,9 +131,7 @@ local function render(s)
 
   local name = vim.api.nvim_buf_get_name(buf)
   name = name ~= "" and vim.fn.fnamemodify(name, ":~:.") or "[No Name]"
-  local title = "LSP Inspect · "
-  name = clip(name, width - vim.fn.strdisplaywidth(title), { side = "start" })
-  local lines = { name ~= "" and title .. name or "LSP Inspect", "" }
+  local lines = { clip(name, width, { side = "start" }), "" }
   local active = navigation(s, lines, width)
   local details_key = s.bindings.actions.inspect_details[1]
   if page.expand and details_key then
@@ -148,7 +148,6 @@ local function render(s)
   end
   panel.write(s, lines)
   vim.api.nvim_buf_clear_namespace(s.out, ns, 0, -1)
-  vim.api.nvim_buf_set_extmark(s.out, ns, 0, 0, { end_col = #"LSP Inspect", hl_group = "Title" })
   vim.api.nvim_buf_set_extmark(s.out, ns, active[1], active[2], { end_col = active[3], hl_group = "Visual" })
 end
 
