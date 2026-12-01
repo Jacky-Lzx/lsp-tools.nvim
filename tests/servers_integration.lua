@@ -60,7 +60,7 @@ local function run()
     attached(second).id == client.id,
     "higher-priority project marker wins over nearer .git and reuses native client"
   )
-  tools.setup({ servers = { lsp_tools_fixture = { settings = { fixture = { updated = true } } } } })
+  tools.setup({ inspect = true, servers = { lsp_tools_fixture = { settings = { fixture = { updated = true } } } } })
   assert(
     clients(second)[1].id == client.id and vim.g.lsp_tools_fixture_initialized == 1,
     "reconfiguration does not restart client"
@@ -80,7 +80,7 @@ local function run()
   end, 10)
   assert(#clients(single) == 0, "workspace-required config skips files without root markers")
 
-  local view = tools.inspect()
+  local view = assert(tools.inspect({ view = "servers" }))
   local text = table.concat(vim.api.nvim_buf_get_lines(view.out, 0, -1, false), "\n")
   assert(
     text:find("Configured servers", 1, true) and text:find("no client attached", 1, true),

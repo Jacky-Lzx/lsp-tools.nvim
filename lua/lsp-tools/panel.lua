@@ -1,8 +1,9 @@
--- Owned scratch side windows. Opening a tool never reuses another tool's window.
+-- Owned scratch windows. Opening a tool never reuses another tool's window.
 local M = {}
 local sessions = {}
 local window = require("lsp-tools.window")
 local window_options = window.options({ winfixwidth = true })
+local float_options = window.options()
 
 function M.alive(s)
   return s
@@ -77,6 +78,19 @@ function M.write(s, lines)
   vim.bo[s.out].modifiable = false
 end
 
+local function split_layout(ctx, opts)
+  local bottom = opts.position == "bottom"
+  local size = bottom and (opts.height or 0.3) or (opts.width or 0.35)
+  local available = bottom and math.max(1, vim.o.lines - 4) or math.max(1, vim.o.columns - 2)
+  size = math.max(1, math.min(available, math.floor(size <= 1 and available * size or size)))
+  local layout = {
+    split = bottom and "below" or "right",
+    win = bottom and -1 or (vim.api.nvim_win_is_valid(ctx.win) and ctx.win or -1),
+  }
+  layout[bottom and "height" or "width"] = size
+  return layout
+end
+
 function M.open(name, ctx, opts)
   opts = opts or {}
   local existing = M.get(name)
@@ -100,17 +114,9 @@ function M.open(name, ctx, opts)
   for name in pairs(window_options) do
     source_options[name] = vim.wo[original][name]
   end
-  local bottom = opts.position == "bottom"
-  local size = bottom and (opts.height or 0.3) or (opts.width or 0.35)
-  local available = bottom and math.max(1, vim.o.lines - 4) or math.max(1, vim.o.columns - 2)
-  size = math.max(1, math.min(available, math.floor(size <= 1 and available * size or size)))
-  local layout = {
-    split = bottom and "below" or "right",
-    win = bottom and -1 or (vim.api.nvim_win_is_valid(ctx.win) and ctx.win or -1),
-  }
-  layout[bottom and "height" or "width"] = size
+  local layout = opts.float or split_layout(ctx, opts)
   local win = vim.api.nvim_open_win(out, opts.focus ~= false, layout)
-  window.set(win, window_options)
+  window.set(win, opts.float and float_options or window_options)
   local key = name .. ":" .. vim.api.nvim_get_current_tabpage()
   local s = { key = key, out = out, win = win, ctx = ctx, source_options = source_options }
   sessions[key] = s

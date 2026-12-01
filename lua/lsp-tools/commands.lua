@@ -2,12 +2,16 @@ local M = {}
 local registry = require("base_tools.user_command").new()
 
 local name = "LspTools"
-local info_views = { "overview", "servers", "providers", "requests" }
+local inspect_views = { "overview", "servers", "providers", "requests" }
 local outline_actions = {
   { name = "toggle", label = "Toggle Outline", method = "toggle_outline" },
   { name = "open", label = "Open Outline", method = "open_outline" },
   { name = "close", label = "Close Outline", method = "close_outline" },
 }
+
+local function show_info()
+  return require("lsp-tools.info").show()
+end
 
 function M.setup(tools, enabled)
   local outline_names = vim.tbl_map(function(action)
@@ -23,7 +27,10 @@ function M.setup(tools, enabled)
         return select(items, opts, on_choice)
       end,
       items = function()
-        local items = { { id = "info", label = "LSP information", run = tools.inspect } }
+        local items = { { id = "info", label = "Show LSP status", run = show_info } }
+        if enabled.inspect then
+          items[#items + 1] = { id = "inspect", label = "Inspect LSP details", run = tools.inspect }
+        end
         if enabled.outline then
           for _, action in ipairs(outline_actions) do
             items[#items + 1] = {
@@ -39,12 +46,19 @@ function M.setup(tools, enabled)
     actions = {
       {
         name = "info",
-        complete = { info_views },
+        run = function(command)
+          assert(#command.fargs == 1, "Use :LspTools info")
+          return show_info()
+        end,
+      },
+      {
+        name = "inspect",
+        complete = { inspect_views },
         run = function(command)
           local view = command.fargs[2]
           assert(
-            #command.fargs <= 2 and (not view or vim.tbl_contains(info_views, view)),
-            "Use :LspTools info [overview/servers/providers/requests]"
+            #command.fargs <= 2 and (not view or vim.tbl_contains(inspect_views, view)),
+            "Use :LspTools inspect [overview/servers/providers/requests]"
           )
           if not view then
             return tools.inspect()

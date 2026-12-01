@@ -8,8 +8,25 @@ local views = require("lsp-tools.inspect.views")
 local server_status = require("lsp-tools.servers.status")
 local ns = vim.api.nvim_create_namespace("LspToolsInspect")
 local enabled = false
-local config = { width = 0.5 }
+local config = { width = 0.7, height = 0.65 }
 local sessions = {}
+
+local function float_layout()
+  local function size(value, available)
+    return math.max(1, math.min(available, math.floor(value <= 1 and available * value or value)))
+  end
+  local width = size(config.width, vim.o.columns - 2)
+  local height = size(config.height, vim.o.lines - vim.o.cmdheight - 2)
+  return {
+    relative = "editor",
+    row = math.max(0, math.floor((vim.o.lines - vim.o.cmdheight - height - 2) / 2)),
+    col = math.max(0, math.floor((vim.o.columns - width - 2) / 2)),
+    width = width,
+    height = height,
+    style = "minimal",
+    border = "rounded",
+  }
+end
 
 local function snapshot_clients(buf, view)
   local capabilities = not view or view == "providers"
@@ -112,9 +129,9 @@ local function render(s)
 
   local name = vim.api.nvim_buf_get_name(buf)
   name = name ~= "" and vim.fn.fnamemodify(name, ":~:.") or "[No Name]"
-  local title = "LSP Info · "
+  local title = "LSP Inspect · "
   name = clip(name, width - vim.fn.strdisplaywidth(title), { side = "start" })
-  local lines = { name ~= "" and title .. name or "LSP Info", "" }
+  local lines = { name ~= "" and title .. name or "LSP Inspect", "" }
   local active = navigation(s, lines, width)
   local details_key = s.bindings.actions.inspect_details[1]
   if page.expand and details_key then
@@ -131,7 +148,7 @@ local function render(s)
   end
   panel.write(s, lines)
   vim.api.nvim_buf_clear_namespace(s.out, ns, 0, -1)
-  vim.api.nvim_buf_set_extmark(s.out, ns, 0, 0, { end_col = #"LSP Info", hl_group = "Title" })
+  vim.api.nvim_buf_set_extmark(s.out, ns, 0, 0, { end_col = #"LSP Inspect", hl_group = "Title" })
   vim.api.nvim_buf_set_extmark(s.out, ns, active[1], active[2], { end_col = active[3], hl_group = "Visual" })
 end
 
@@ -153,7 +170,7 @@ function M.open(opts)
     or vim.iter(views.pages):find(function(candidate)
       return candidate.name == opts.view
     end)
-  assert(page, "Unknown LSP Info view: " .. tostring(opts.view))
+  assert(page, "Unknown LSP Inspect view: " .. tostring(opts.view))
   local existing = panel.get("inspect")
   if existing and vim.api.nvim_get_current_win() == existing.win then
     select_page(existing, page)
@@ -173,13 +190,13 @@ function M.open(opts)
     end
   end
   if not ctx then
-    vim.notify("Open a source buffer to inspect LSP providers", vim.log.levels.INFO, { title = "LspTools info" })
+    vim.notify("Open a source buffer to inspect LSP providers", vim.log.levels.INFO, { title = "LspTools inspect" })
     return false
   end
   local s = panel.open("inspect", ctx, {
     keymaps = opts.keymaps or config.keymaps,
     key_prefix = opts.key_prefix or config.key_prefix,
-    width = config.width,
+    float = float_layout(),
     focus = opts.focus ~= false,
   })
   s.page, s.expanded = page, {}
@@ -229,6 +246,15 @@ function M.open(opts)
     group = s.group,
     callback = function()
       if vim.tbl_contains(vim.v.event.windows, s.win) then
+        render(s)
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd("VimResized", {
+    group = s.group,
+    callback = function()
+      if panel.alive(s) then
+        vim.api.nvim_win_set_config(s.win, float_layout())
         render(s)
       end
     end,

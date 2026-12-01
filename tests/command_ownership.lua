@@ -20,6 +20,11 @@ local function exists()
 end
 
 local menu, choose
+local notice
+vim.notify = function(message, level, opts)
+  assert(level == vim.log.levels.INFO and opts.title == "LspTools info" and opts.filetype == "lua")
+  notice = message
+end
 local adapter = "selection_tools.command_menu"
 package.preload[adapter] = function()
   error("command menu adapter unavailable")
@@ -41,16 +46,22 @@ vim.cmd("LspTools")
 assert(vim.deep_equal(menu_ids(), { "info" }))
 choose(nil)
 assert(#calls == 0)
+vim.cmd("LspTools info")
+assert(notice:find("clients", 1, true) and #calls == 0)
+notice = nil
+choose(menu[1])
+assert(notice:find("filetype", 1, true) and #calls == 0)
 
-commands.setup(tools, { outline = true })
-commands.setup(tools, { outline = true })
+commands.setup(tools, { inspect = true, outline = true })
+commands.setup(tools, { inspect = true, outline = true })
 assert(vim.deep_equal(vim.fn.getcompletion("LspTools out", "cmdline", true), { "outline" }))
 assert(vim.deep_equal(vim.fn.getcompletion("LspTools outline ", "cmdline", true), { "toggle", "open", "close" }))
 local views = { "overview", "servers", "providers", "requests" }
-assert(vim.deep_equal(vim.fn.getcompletion("LspTools info ", "cmdline", true), views))
-vim.cmd("LspTools info")
+assert(vim.deep_equal(vim.fn.getcompletion("LspTools info ", "cmdline", true), {}))
+assert(vim.deep_equal(vim.fn.getcompletion("LspTools inspect ", "cmdline", true), views))
+vim.cmd("LspTools inspect")
 for _, view in ipairs(views) do
-  vim.cmd("LspTools info " .. view)
+  vim.cmd("LspTools inspect " .. view)
 end
 assert(
   vim.deep_equal(calls, { "inspect", "inspect overview", "inspect servers", "inspect providers", "inspect requests" })
@@ -64,11 +75,12 @@ assert(vim.deep_equal(calls, { "toggle", "toggle", "open", "close" }))
 assert(not pcall(vim.cmd, "LspTools outline unknown"))
 assert(not pcall(vim.cmd, "LspTools outline open extra"))
 assert(not pcall(vim.cmd, "LspTools info extra"))
-assert(not pcall(vim.cmd, "LspTools info servers extra"))
+assert(not pcall(vim.cmd, "LspTools inspect extra"))
+assert(not pcall(vim.cmd, "LspTools inspect servers extra"))
 
 vim.cmd("LspTools")
-assert(vim.deep_equal(menu_ids(), { "info", "outline toggle", "outline open", "outline close" }))
-choose(menu[3])
+assert(vim.deep_equal(menu_ids(), { "info", "inspect", "outline toggle", "outline open", "outline close" }))
+choose(menu[4])
 assert(#calls == 5 and calls[5] == "open")
 
 package.preload[adapter] = nil
@@ -76,8 +88,9 @@ package.loaded[adapter] = nil
 vim.cmd("LspTools")
 local picker = assert(require("selection_tools").current())
 local rows = vim.api.nvim_buf_get_lines(picker.list_buf, 0, -1, false)
-assert(rows[1]:find("info%s+LSP information"))
-assert(rows[3]:find("outline open%s+Open Outline"))
+assert(rows[1]:find("info%s+Show LSP status"))
+assert(rows[2]:find("inspect%s+Inspect LSP details"))
+assert(rows[4]:find("outline open%s+Open Outline"))
 picker:close()
 
 vim.api.nvim_create_user_command("LspTools", function()

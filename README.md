@@ -62,16 +62,18 @@ separately; choose server names and options for your own languages.
 ```vim
 :LspTools
 :LspTools info
-:LspTools info servers
+:LspTools inspect
+:LspTools inspect servers
 :LspTools outline
 :LspTools outline open
 :LspTools outline close
 ```
 
 Without arguments, `:LspTools` opens the command picker. `:LspTools info`
-shows the current buffer's LSP clients, roots and relevant server issues.
-Press `1`–`4` in the panel to switch between Overview, Servers, Providers
-and Requests. `:LspTools outline` toggles the Outline sidebar.
+reports the current buffer's client status as a short Lua table.
+With `inspect = true`, `:LspTools inspect` opens a floating window.
+Press `1`–`4` to switch between Overview, Servers, Providers and Requests.
+`:LspTools outline` toggles the Outline sidebar.
 With selection-tools.nvim 0.1.1+, the picker displays command names and
 descriptions in separate columns.
 

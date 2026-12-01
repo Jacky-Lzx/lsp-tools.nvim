@@ -78,8 +78,40 @@ check(
   snapshot.clients[1].methods["textDocument/rename"] and not snapshot.clients[2].methods["textDocument/rename"],
   "buffer capabilities differ per client"
 )
+local source = vim.api.nvim_get_current_win()
+local notice
+local notify = vim.notify
+vim.notify = function(message, _, opts)
+  if opts.title == "LspTools info" then
+    notice = message
+  end
+end
 vim.cmd("LspTools info")
+check(
+  notice:find('name = "main"', 1, true)
+    and notice:find('status = "initializing"', 1, true)
+    and not notice:find("textDocument", 1, true)
+    and not notice:find("lsp_tools_unrelated", 1, true),
+  "info reports a short client status table"
+)
+check(not panel.get("inspect") and vim.api.nvim_get_current_win() == source, "info opens no inspection window")
+vim.cmd("LspTools inspect")
 local s = assert(panel.get("inspect"))
+local float = vim.api.nvim_win_get_config(s.win)
+check(float.relative == "editor" and float.border and float.focusable, "inspect opens a focusable bordered float")
+check(vim.fn.winlayout()[1] == "leaf" and float.row > 0 and float.col > 0, "inspection leaves source layout intact")
+vim.api.nvim_win_set_config(s.win, { width = 30, height = 8 })
+vim.api.nvim_exec_autocmds("VimResized", {})
+local resized = vim.api.nvim_win_get_config(s.win)
+check(
+  resized.width == float.width and resized.height == float.height and resized.col == float.col,
+  "editor resize reapplies the centered float dimensions"
+)
+local source_info = notice
+notice = nil
+vim.cmd("LspTools info")
+check(notice == source_info and panel.get("inspect") == s, "info invoked from inspect reports the source buffer")
+vim.notify = notify
 local function text()
   return table.concat(vim.api.nvim_buf_get_lines(s.out, 0, -1, false), "\n")
 end
@@ -110,7 +142,7 @@ check(has("lsp_tools_unrelated"), "servers can show every selected config")
 key("<Tab>")
 check(not has("lsp_tools_unrelated"), "servers can return to relevant configs")
 
-vim.cmd("LspTools info providers")
+vim.cmd("LspTools inspect providers")
 check(
   panel.get("inspect") == s and has("Hover  main #1, other #3"),
   "direct commands reuse the current inspection panel"
@@ -172,8 +204,8 @@ check(not has("request #100") and has("/main"), "overview shortcut restores the 
 key("<LocalLeader>y")
 check(vim.fn.getreg('"') == text(), "copy inspection view")
 key("4")
-vim.cmd("LspTools info")
-check(has("/main") and not has("request #100"), "bare info returns to overview from an existing view")
+vim.cmd("LspTools inspect")
+check(has("/main") and not has("request #100"), "bare inspect returns to overview from an existing view")
 
 clients = {}
 vim.lsp.config("lsp_tools_inspect", { cmd = "invalid" })
@@ -182,14 +214,21 @@ check(
   has("No client attached") and has("lsp_tools_inspect · Configuration error"),
   "overview distinguishes unattached clients from a known configuration error"
 )
-panel.close(s)
+key("<Esc>")
+check(
+  not panel.alive(s) and vim.api.nvim_get_current_win() == source,
+  "Escape closes inspect and restores source focus"
+)
+local unfocused = assert(inspect.open({ focus = false }))
+check(vim.api.nvim_get_current_win() == source, "inspection can open without taking focus")
+panel.close(unfocused)
 vim.api.nvim_set_current_buf(buf)
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "inspection source" })
 vim.cmd("checkhealth lsp-tools")
-vim.cmd("LspTools info servers")
-local from_health = assert(panel.get("inspect"), "Info opens from the health buffer")
-check(from_health.ctx.buf == buf, "Info keeps the original source context across health tabs")
-check(vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1] == "inspection source", "Info preserves source contents")
+vim.cmd("LspTools inspect servers")
+local from_health = assert(panel.get("inspect"), "Inspect opens from the health buffer")
+check(from_health.ctx.buf == buf, "Inspect keeps the original source context across health tabs")
+check(vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1] == "inspection source", "Inspect preserves source contents")
 inspect.disable()
 check(not panel.alive(from_health), "disable closes owned panel")
 print(("inspection: %d assertions passed"):format(count))

@@ -39,8 +39,9 @@ defaults. Keep one owner for each overridden UI or mapping.
 COMMANDS                                                  *lsp-tools-commands*
 
 :LspTools                          Open the command picker.
-:LspTools info [overview/servers/providers/requests]
-                                   Inspect the current buffer. Defaults to overview.
+:LspTools info                     Report the current buffer's client status.
+:LspTools inspect [overview/servers/providers/requests]
+                                   Open a floating inspector. Defaults to overview.
 :LspTools outline [toggle/open/close]
                                    Control Outline. Defaults to toggle.
 
@@ -135,8 +136,9 @@ HEALTH AND INSPECTION              *lsp-tools-reference-health-and-inspection*
 Health reports actionable failures and a compact result for applicable checks.
 Disabled, optional and not-yet-activated features do not warn solely because
 they are inactive. Inspection does not configure plugins, start services or
-install dependencies. Use `:LspTools info` for detailed configuration and
-runtime information.
+install dependencies. Use `:LspTools inspect` for detailed configuration and
+runtime information. `:LspTools info` reports the filetype and attached or
+initializing clients in a short Lua table via `vim.notify()`.
 
 Test workflow (tests/README.md): registered suites, filtering, required
 fixtures and retained failure evidence.
@@ -452,8 +454,8 @@ advertised by clangd.
 ==============================================================================
 OPTIONAL LSP INSPECTION          *lsp-tools-reference-optional-lsp-inspection*
 
-Enable `inspect = true`, then run `:LspTools info` to open a sidebar for
-the current buffer. The sidebar uses these default keys.
+Enable `inspect = true`, then run `:LspTools inspect` to open a floating
+window for the current buffer. The window uses these default keys.
 
   1  Overview   Client names, connection status, roots and relevant issues.
                 Servers shows the full root when the overview shortens it.
@@ -464,16 +466,17 @@ the current buffer. The sidebar uses these default keys.
   4  Requests   In-flight requests and the five newest tool results. Tab shows
                 the full recorded history and native lifecycle events.
 
-Use `:LspTools info {view}` or `require("lsp-tools").inspect({ view = "servers" })`
+Use `:LspTools inspect {view}` or `require("lsp-tools").inspect({ view = "servers" })`
 to open a specific view. The default view is `overview`. The configurable
 actions are `inspect_overview`, `inspect_servers`, `inspect_providers`,
 `inspect_requests` and `inspect_details`.
 
 Use `<LocalLeader>r` to refresh the current view, `<LocalLeader>y` to copy
 it, `<LocalLeader>l` to open the native LSP log, `<LocalLeader>b` to return
-to the source, and `<LocalLeader>q` or Escape to close. `width` defaults to
-0.5. `inspect({ focus = false })` keeps source focus. The structured read
-API is `require("lsp-tools.inspect").snapshot(bufnr)`.
+to the source, and `<LocalLeader>q` or Escape to close. The floating window
+uses `width = 0.7` and `height = 0.65` by default. Values up to 1 are fractions
+of the available editor space. `inspect({ focus = false })` keeps source focus.
+The structured read API is `require("lsp-tools.inspect").snapshot(bufnr)`.
 
 Request metadata is bounded to 80 entries per recorder. Recent optional-tool
 outcomes include response errors, timeout messages, empty results and

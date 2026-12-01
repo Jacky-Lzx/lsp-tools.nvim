@@ -53,7 +53,7 @@ check(has("ok", "git-tools.nvim 0.1."), "git-tools version reported for rename p
 check(has("warn", "executable missing; rename"), "missing configured delta is actionable")
 check(has("warn", "result titles may flicker"), "lualine ownership conflict detected")
 check(not has("warn", "No LSP clients"), "an idle server is not a warning")
-check(has("info", "Details: :LspTools info"), "full details have an explicit entry point")
+check(has("info", "Details: :LspTools inspect"), "full details have an explicit entry point")
 check(not has("info", "deferred"), "normal deferred modules do not add inventory noise")
 check(has("warn", "Executable missing: /missing/lsp-tools-health-server"), "missing managed server command reported")
 check(root_calls == 0, "health does not invoke dynamic root callbacks")
