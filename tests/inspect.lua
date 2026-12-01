@@ -1,5 +1,7 @@
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local inspect = require("lsp-tools.inspect")
+local panel = require("lsp-tools.panel")
+local request = require("lsp-tools.request")
 local buf = vim.api.nvim_get_current_buf()
 -- Keep the default headless grid width: resizing columns without an attached UI
 -- can make native checkhealth tabline redraws write beyond the allocated grid.
@@ -12,6 +14,11 @@ local function client(id, name, supported)
     root_dir = "/project/" .. name,
     workspace_folders = { { uri = "file:///project" } },
     requests = { [5] = { bufnr = buf, type = "pending", method = "textDocument/hover" } },
+    rpc = {
+      is_closing = function()
+        return true
+      end,
+    },
   }
   function c:supports_method(method)
     return supported[method] or false
@@ -22,9 +29,16 @@ end
 local clients = {
   client(3, "other", { ["textDocument/hover"] = true }),
   client(1, "main", { ["textDocument/rename"] = true, ["textDocument/hover"] = true }),
+  client(4, "starting", {}),
 }
-vim.lsp.get_clients = function()
-  return clients
+clients[3].initialized = false
+vim.lsp.get_clients = function(filter)
+  filter = filter or {}
+  return vim.tbl_filter(function(c)
+    return (not filter.bufnr or filter.bufnr == buf)
+      and (not filter.name or filter.name == c.name)
+      and (filter._uninitialized or c.initialized)
+  end, clients)
 end
 require("lsp-tools").setup({
   code_actions = false,
@@ -38,8 +52,13 @@ require("lsp-tools").setup({
       cmd = { "/missing/lsp-tools-inspect-server" },
       filetypes = { "lsp-tools-inspect" },
     },
+    lsp_tools_unrelated = {
+      cmd = { "/missing/lsp-tools-unrelated-server" },
+      filetypes = { "lsp-tools-unrelated" },
+    },
   },
 })
+vim.cmd("noautocmd setfiletype lsp-tools-inspect")
 local snapshot = inspect.snapshot(buf)
 local count = 0
 local function check(value, message)
@@ -59,17 +78,76 @@ check(
   snapshot.clients[1].methods["textDocument/rename"] and not snapshot.clients[2].methods["textDocument/rename"],
   "buffer capabilities differ per client"
 )
-local s = assert(inspect.open())
+vim.cmd("LspTools info")
+local s = assert(panel.get("inspect"))
 local function text()
   return table.concat(vim.api.nvim_buf_get_lines(s.out, 0, -1, false), "\n")
 end
+local function has(value)
+  return text():find(value, 1, true)
+end
+local function key(lhs)
+  vim.api.nvim_feedkeys(vim.keycode(lhs), "mx", false)
+end
 check(
-  text():find("Request #5 pending", 1, true) and text():find("Linked editing: first capable", 1, true),
-  "pending requests and selection policy"
+  has("main #1") and has("Attached") and has("starting #4") and has("Initializing") and has("/main"),
+  "overview shows attached clients, including initializing clients, and their roots"
 )
 check(
-  text():find("Configured servers", 1, true) and text():find("Executable missing", 1, true),
-  "inspection shows configured servers even without a usable command"
+  has("lsp_tools_inspect · Executable missing") and not has("lsp_tools_unrelated") and not has("Command:"),
+  "overview reports relevant server issues without configuration details"
+)
+check(not has("Request #5") and not has("Document symbols"), "overview omits request and capability entries")
+
+key("2")
+check(
+  has("Configured servers") and has("Executable missing") and has("Workspace: file:///project") and has("/project/main"),
+  "servers shows configuration and workspace details"
+)
+check(not has("lsp_tools_unrelated"), "servers defaults to relevant configs")
+key("<Tab>")
+check(has("lsp_tools_unrelated"), "servers can show every selected config")
+key("<Tab>")
+check(not has("lsp_tools_unrelated"), "servers can return to relevant configs")
+
+vim.cmd("LspTools info providers")
+check(
+  panel.get("inspect") == s and has("Hover  main #1, other #3"),
+  "direct commands reuse the current inspection panel"
+)
+check(
+  has("Rename  main #1") and has("Hover queries capable clients.") and not has("Linked editing"),
+  "providers show supported methods and relevant selection rules"
+)
+key("<Tab>")
+check(
+  has("Linked editing  Unsupported") and has("uses the first capable client"),
+  "provider details include unsupported methods"
+)
+
+for i = 1, 7 do
+  local function respond(_, _, _, callback)
+    if i == 7 then
+      callback({ message = "fixture error\nextra detail" })
+    else
+      callback(nil, {})
+    end
+    return true, i
+  end
+  request.start({
+    buf = buf,
+    method = "fixture/method" .. i,
+    clients = { { name = "main", id = 1, request = respond } },
+  }, function() end)
+end
+key("4")
+check(
+  has("Request #5 pending") and has("fixture/method7") and has("ERROR: fixture error extra detail"),
+  "requests shows in-flight requests and tool errors"
+)
+check(
+  has("fixture/method7") < has("fixture/method3") and not has("fixture/method2") and not has("Native request lifecycle"),
+  "request history defaults to the five newest tool results"
 )
 for i = 1, 100 do
   vim.api.nvim_exec_autocmds("LspRequest", {
@@ -82,21 +160,37 @@ for i = 1, 100 do
   })
 end
 check(#inspect.snapshot(buf).lifecycle == 80, "bounded lifecycle recording")
-vim.fn.maparg("<LocalLeader>r", "n", false, true).callback()
+key("<Tab>")
 check(
-  text():find("status only", 1, true) and text():find("request #100", 1, true),
-  "refresh includes native lifecycle without claiming response success"
+  has("status only") and has("request #100") < has("request #99") and has("fixture/method1"),
+  "full history includes older tool results and separately labeled lifecycle events"
 )
-vim.fn.maparg("<LocalLeader>y", "n", false, true).callback()
-check(vim.fn.getreg('"'):find("/project/main", 1, true), "copy inspection report")
-require("lsp-tools.panel").close(s)
+key("<LocalLeader>r")
+check(has("request #100"), "refresh preserves the active view and its disclosure state")
+key("1")
+check(not has("request #100") and has("/main"), "overview shortcut restores the compact view")
+key("<LocalLeader>y")
+check(vim.fn.getreg('"') == text(), "copy inspection view")
+key("4")
+vim.cmd("LspTools info")
+check(has("/main") and not has("request #100"), "bare info returns to overview from an existing view")
+
+clients = {}
+vim.lsp.config("lsp_tools_inspect", { cmd = "invalid" })
+key("<LocalLeader>r")
+check(
+  has("No client attached") and has("lsp_tools_inspect · Configuration error"),
+  "overview distinguishes unattached clients from a known configuration error"
+)
+panel.close(s)
 vim.api.nvim_set_current_buf(buf)
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "inspection source" })
 vim.cmd("checkhealth lsp-tools")
-local from_health = assert(inspect.open(), "Info opens from the health buffer")
+vim.cmd("LspTools info servers")
+local from_health = assert(panel.get("inspect"), "Info opens from the health buffer")
 check(from_health.ctx.buf == buf, "Info keeps the original source context across health tabs")
 check(vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1] == "inspection source", "Info preserves source contents")
 inspect.disable()
-check(not require("lsp-tools.panel").alive(from_health), "disable closes owned panel")
+check(not panel.alive(from_health), "disable closes owned panel")
 print(("inspection: %d assertions passed"):format(count))
 vim.cmd("qa!")

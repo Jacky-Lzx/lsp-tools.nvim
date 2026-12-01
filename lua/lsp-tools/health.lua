@@ -89,7 +89,7 @@ function M.check()
         problem(
           "warn",
           server.name .. ": " .. status.describe(server),
-          { "Install the server or override its cmd. Inspect it with :LspTools info" }
+          { "Install the server or override its cmd. Inspect it with :LspTools info servers" }
         )
       end
     end

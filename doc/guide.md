@@ -256,9 +256,14 @@ failed callback remains retryable. Eager resolution and explicit server inspecti
 also prepare the provider. The callback owns availability only; lsp-tools still
 validates, enables and manages servers through Neovim's native APIs.
 
-`:LspTools` opens the command picker. `:LspTools info` inspects clients, roots,
-providers and requests. `:LspTools outline [toggle/open/close]` controls the
-Outline sidebar and defaults to `toggle`.
+`:LspTools` opens the command picker. With `inspect = true`, `:LspTools info`
+opens an overview of the current buffer's clients, roots and relevant server
+issues. Press `1`–`4` to switch views or open one directly with
+`:LspTools info servers`, `:LspTools info providers` or
+`:LspTools info requests`. Press `Tab` in a detail view to expand its contents.
+
+`:LspTools outline [toggle/open/close]` controls the Outline sidebar and
+defaults to `toggle`.
 
 ## Migrating from code-actions.nvim
 

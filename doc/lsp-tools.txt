@@ -39,7 +39,8 @@ defaults. Keep one owner for each overridden UI or mapping.
 COMMANDS                                                  *lsp-tools-commands*
 
 :LspTools                          Open the command picker.
-:LspTools info                     Inspect LSP clients and requests.
+:LspTools info [overview/servers/providers/requests]
+                                   Inspect the current buffer. Defaults to overview.
 :LspTools outline [toggle/open/close]
                                    Control Outline. Defaults to toggle.
 
@@ -451,15 +452,28 @@ advertised by clangd.
 ==============================================================================
 OPTIONAL LSP INSPECTION          *lsp-tools-reference-optional-lsp-inspection*
 
-Enable `inspect = true`, then call `require("lsp-tools").inspect()` for the
-current buffer's actual clients, roots, workspace folders, position encodings,
-supported methods and pending requests. It describes each tool's
-provider-selection policy. Use `<LocalLeader>r` to refresh, `<LocalLeader>y`
-to copy the report, `<LocalLeader>l` to open the native LSP log,
-`<LocalLeader>b` to return to the source, and `<LocalLeader>q` / Escape to
-close. `width` defaults to 0.5; `inspect({ focus = false })` keeps source
-focus. The structured read API is
-`require("lsp-tools.inspect").snapshot(bufnr)`.
+Enable `inspect = true`, then run `:LspTools info` to open a sidebar for
+the current buffer. The sidebar uses these default keys.
+
+  1  Overview   Client names, connection status, roots and relevant issues.
+                Servers shows the full root when the overview shortens it.
+  2  Servers    Matching configs and attached client details such as encoding
+                and workspace folders. Tab shows all selected configs.
+  3  Providers  Clients that support each listed method. Tab shows unsupported
+                methods and the available tool-specific selection rules.
+  4  Requests   In-flight requests and the five newest tool results. Tab shows
+                the full recorded history and native lifecycle events.
+
+Use `:LspTools info {view}` or `require("lsp-tools").inspect({ view = "servers" })`
+to open a specific view. The default view is `overview`. The configurable
+actions are `inspect_overview`, `inspect_servers`, `inspect_providers`,
+`inspect_requests` and `inspect_details`.
+
+Use `<LocalLeader>r` to refresh the current view, `<LocalLeader>y` to copy
+it, `<LocalLeader>l` to open the native LSP log, `<LocalLeader>b` to return
+to the source, and `<LocalLeader>q` or Escape to close. `width` defaults to
+0.5. `inspect({ focus = false })` keeps source focus. The structured read
+API is `require("lsp-tools.inspect").snapshot(bufnr)`.
 
 Request metadata is bounded to 80 entries per recorder. Recent optional-tool
 outcomes include response errors, timeout messages, empty results and

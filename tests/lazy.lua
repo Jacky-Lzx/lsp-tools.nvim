@@ -49,7 +49,8 @@ vim.api.nvim_exec_autocmds("LspRequest", {
     },
   },
 })
-local info = tools.inspect()
+local info = tools.inspect({ view = "requests" })
+vim.fn.maparg("<Tab>", "n", false, true).callback()
 check(
   table.concat(vim.api.nvim_buf_get_lines(info.out, 0, -1, false), "\n"):find("request #3", 1, true),
   "inspection retains events from before first opening"

@@ -84,10 +84,13 @@ local function run()
   vim.diagnostic.set(ns, buf, {})
   assert(not s.advance and #s.items == 0)
   vim.api.nvim_set_current_win(win)
-  local info = assert(tools.inspect())
-  local report = table.concat(vim.api.nvim_buf_get_lines(info.out, 0, -1, false), "\n")
-  assert(report:find("workflow-fixture", 1, true) and report:find("textDocument/codeAction", 1, true))
-  assert(#require("lsp-tools.inspect").snapshot(buf).lifecycle > 0, "native lifecycle recorded")
+  vim.cmd("LspTools info")
+  local info = assert(require("lsp-tools.panel").get("inspect"))
+  local function report()
+    return table.concat(vim.api.nvim_buf_get_lines(info.out, 0, -1, false), "\n")
+  end
+  assert(report():find("workflow-fixture", 1, true) and report():find("Attached", 1, true))
+  assert(not report():find("textDocument/codeAction", 1, true), "overview hides request events")
   if tui then
     vim.cmd("redraw!")
     local screen = ""
@@ -97,7 +100,30 @@ local function run()
       end
       screen = screen .. "\n"
     end
-    assert(screen:find("LSP inspection", 1, true), "inspection visible in terminal")
+    assert(screen:find("LSP Info", 1, true) and screen:find("4 Requests", 1, true), "inspection visible in terminal")
+    vim.api.nvim_input("4")
+  else
+    vim.cmd("LspTools info requests")
+  end
+  wait(function()
+    return report():find("In-flight requests", 1, true)
+  end, "Requests page opens in the same panel")
+  assert(not report():find("Native request lifecycle", 1, true))
+  if tui then
+    vim.api.nvim_input("<Tab>")
+  else
+    vim.fn.maparg("<Tab>", "n", false, true).callback()
+  end
+  wait(function()
+    local text = report()
+    return text:find("Native request lifecycle (status only)", 1, true)
+      and text:find("textDocument/codeAction", 1, true)
+  end, "full request history shows the recorded code action lifecycle")
+  if tui then
+    vim.api.nvim_input("1")
+    wait(function()
+      return report():find("workflow-fixture", 1, true) and not report():find("In-flight requests", 1, true)
+    end, "overview shortcut returns to the compact view")
     vim.api.nvim_input(vim.keycode("<LocalLeader>y"))
     wait(function()
       return vim.fn.getreg('"'):find("workflow-fixture", 1, true)

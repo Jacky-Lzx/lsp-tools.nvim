@@ -16,12 +16,12 @@ function M.snapshot(buf)
   local result = {}
   local ft = vim.bo[buf].filetype
   for name, value in pairs(entries) do
-    local ok, config = pcall(function()
-      local resolved = vim.lsp.config[name]
-      if resolved then
-        require("lsp-tools.servers.config").validate(name, resolved, true)
+    local config
+    local ok, err = pcall(function()
+      config = vim.lsp.config[name]
+      if config then
+        require("lsp-tools.servers.config").validate(name, config, true)
       end
-      return resolved
     end)
     local info = {
       name = name,
@@ -32,9 +32,8 @@ function M.snapshot(buf)
       pending = waiting[name] ~= nil and not vim.lsp.is_enabled(name),
       clients = {},
     }
-    if ok and config then
+    if info.configured then
       info.filetypes = vim.deepcopy(config.filetypes)
-      info.matches_filetype = config.filetypes == nil or vim.tbl_contains(config.filetypes, ft)
       info.cmd = vim.deepcopy(config.cmd)
       if type(config.cmd) == "table" and type(config.cmd[1]) == "string" then
         info.executable = vim.fn.executable(config.cmd[1]) == 1
@@ -44,7 +43,17 @@ function M.snapshot(buf)
       info.root_markers = vim.deepcopy(config.root_markers)
       info.workspace_required = config.workspace_required == true
     elseif not ok then
-      info.error = tostring(config)
+      info.error = tostring(err)
+    end
+    -- Filetype matching can still identify a relevant config when validation failed.
+    local filetypes = config and config.filetypes
+    if vim.islist(filetypes) then
+      info.matches_filetype = vim.tbl_contains(filetypes, ft)
+    elseif info.configured then
+      info.matches_filetype = true
+    elseif waiting[name] then
+      local hints = waiting[name].filetypes
+      info.matches_filetype = hints == nil or vim.tbl_contains(hints, ft)
     end
     for _, client in ipairs(vim.lsp.get_clients({ name = name })) do
       info.clients[#info.clients + 1] = {

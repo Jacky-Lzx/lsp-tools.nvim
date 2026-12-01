@@ -2,6 +2,7 @@ local M = {}
 local registry = require("base_tools.user_command").new()
 
 local name = "LspTools"
+local info_views = { "overview", "servers", "providers", "requests" }
 local outline_actions = {
   { name = "toggle", label = "Toggle Outline", method = "toggle_outline" },
   { name = "open", label = "Open Outline", method = "open_outline" },
@@ -38,9 +39,17 @@ function M.setup(tools, enabled)
     actions = {
       {
         name = "info",
+        complete = { info_views },
         run = function(command)
-          assert(#command.fargs == 1, "Use :LspTools info")
-          return tools.inspect()
+          local view = command.fargs[2]
+          assert(
+            #command.fargs <= 2 and (not view or vim.tbl_contains(info_views, view)),
+            "Use :LspTools info [overview/servers/providers/requests]"
+          )
+          if not view then
+            return tools.inspect()
+          end
+          return tools.inspect({ view = view })
         end,
       },
       {
