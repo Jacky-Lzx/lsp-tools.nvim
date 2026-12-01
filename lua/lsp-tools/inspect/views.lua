@@ -1,5 +1,5 @@
 local M = {}
-local clip = require("base_tools.text").clip
+local render_table = require("base_tools.table").render
 local server_status = require("lsp-tools.servers.status")
 
 M.pages = {
@@ -60,31 +60,24 @@ local function attached_names(clients)
   return names
 end
 
+local overview_columns = {
+  { key = "client", header = "Client", priority = 100 },
+  { key = "status", header = "Status", min_width = #"Initializing", priority = 80 },
+  { key = "root", header = "Root", min_width = 8, priority = 20, truncate = "start" },
+}
+
 function M.overview(data, lines)
   if #data.clients == 0 then
     lines[#lines + 1] = "No client attached"
   else
-    local client_width, status_width = #"Client", #"Status"
-    for _, client in ipairs(data.clients) do
-      client_width = math.max(client_width, vim.fn.strdisplaywidth(client_label(client)))
-      status_width = math.max(status_width, #client_status(client))
-    end
-    client_width = math.min(client_width, math.max(#"Client", data.width - status_width - 12))
-    local root_width = math.max(#"Root", data.width - client_width - status_width - 4)
-    local function row(label, status, root)
-      label = clip(label, client_width)
-      root = clip(root, root_width, { side = "start" })
-      return label
-        .. string.rep(" ", client_width + 2 - vim.fn.strdisplaywidth(label))
-        .. status
-        .. string.rep(" ", status_width + 2 - #status)
-        .. root
-    end
-    lines[#lines + 1] = row("Client", "Status", "Root")
-    for _, client in ipairs(data.clients) do
-      local root = client.root and vim.fn.fnamemodify(client.root, ":~") or "(none)"
-      lines[#lines + 1] = row(client_label(client), client_status(client), root)
-    end
+    local rows = vim.tbl_map(function(client)
+      return {
+        client = client_label(client),
+        status = client_status(client),
+        root = client.root and vim.fn.fnamemodify(client.root, ":~") or "(none)",
+      }
+    end, data.clients)
+    vim.list_extend(lines, render_table({ width = data.width, columns = overview_columns, rows = rows }))
   end
 
   local attached = attached_names(data.clients)

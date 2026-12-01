@@ -1792,7 +1792,7 @@
   "fixtures": {
     "base-tools.nvim": {
       "repository": "Jacky-Lzx/base-tools.nvim",
-      "revision": "dfa66c7b1f50039c21f0ef309f5df62a6bde964a",
+      "revision": "f8cad5628b92cb4f27f41f103157c0344e966e16",
       "path": "$BASE_TOOLS_PATH"
     },
     "git-tools.nvim": {

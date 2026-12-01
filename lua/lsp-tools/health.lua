@@ -1,6 +1,6 @@
 local M = {}
 
-local required_base_tools = "^0.1.7"
+local required_base_tools = "^0.1.9"
 local required_selection_tools = "^0.1.0"
 local required_git_tools = "^0.1.0"
 

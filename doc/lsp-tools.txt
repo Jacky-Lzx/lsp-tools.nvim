@@ -13,7 +13,7 @@ CONTENTS                                                           *lsp-tools*
 ==============================================================================
 QUICK START                                             *lsp-tools-quickstart*
 
-Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.7). Install your
+Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.9). Install your
 language servers separately. Search pickers, code actions and rename require
 selection-tools.nvim 0.1.x. Code-action and rename previews also require
 git-tools.nvim 0.1.x.
@@ -458,7 +458,8 @@ Enable `inspect = true`, then run `:LspTools inspect` to open a floating
 window for the current buffer. The window uses these default keys.
 
   1  Overview   Client names, connection status, roots and relevant issues.
-                Servers shows the full root when the overview shortens it.
+                The Root column shortens or hides as the window narrows.
+                Servers shows the full root.
   2  Servers    Matching configs and attached client details such as encoding
                 and workspace folders. Tab shows all selected configs.
   3  Providers  Clients that support each listed method. Tab shows unsupported

@@ -140,6 +140,15 @@ check(
   "overview reports relevant server issues without configuration details"
 )
 check(not has("Request #5") and not has("Document symbols"), "overview omits request and capability entries")
+check(text():match("\nClient%s+Status%s+Root\n"), "wide overview includes its Root column")
+vim.api.nvim_win_set_config(s.win, { width = 26 })
+key("<LocalLeader>r")
+check(
+  text():match("\nClient%s+Status\n") and has("Initializing") and not has("/project/main"),
+  "narrow overview hides Root and keeps the client status"
+)
+vim.api.nvim_exec_autocmds("VimResized", {})
+check(text():match("\nClient%s+Status%s+Root\n"), "editor resize returns the Root column when it fits")
 
 key("2")
 check(

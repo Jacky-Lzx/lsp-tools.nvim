@@ -27,7 +27,7 @@ The examples here illustrate particular workflows.
 
 ## Installation details
 
-Requires **Neovim 0.12** (tested with 0.12.6), base-tools.nvim 0.1.x (at least 0.1.7) and an installed language server.
+Requires **Neovim 0.12** (tested with 0.12.6), base-tools.nvim 0.1.x (at least 0.1.9) and an installed language server.
 The configuration below uses nvim-lspconfig's maintained server configs;
 lsp-tools applies your overrides and enables the selected servers through native
 Neovim LSP. Code actions, rename, outline, and other LSP features depend on the
