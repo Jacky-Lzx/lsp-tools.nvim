@@ -197,16 +197,16 @@ function M.open(opts)
     vim.notify("Open a source buffer to inspect LSP providers", vim.log.levels.INFO, { title = "LspTools inspect" })
     return false
   end
+  if wrap == nil then
+    wrap = config.wrap
+  end
   local s = panel.open("inspect", ctx, {
     keymaps = opts.keymaps or config.keymaps,
     key_prefix = opts.key_prefix or config.key_prefix,
     float = float_layout(),
     focus = opts.focus ~= false,
+    win_options = { wrap = wrap },
   })
-  if wrap == nil then
-    wrap = config.wrap
-  end
-  vim.wo[s.win][0].wrap = wrap
   s.page, s.expanded = page, {}
   sessions[s] = true
   s.on_close = function()
@@ -265,7 +265,7 @@ function M.open(opts)
     group = s.group,
     callback = function()
       if panel.alive(s) then
-        vim.api.nvim_win_set_config(s.win, float_layout())
+        s.float:update(float_layout())
         render(s)
       end
     end,

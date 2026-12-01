@@ -100,6 +100,7 @@ check(not panel.get("inspect") and vim.api.nvim_get_current_win() == source, "in
 vim.cmd("LspTools inspect")
 local s = assert(panel.get("inspect"))
 local float = vim.api.nvim_win_get_config(s.win)
+check(s.float.win == s.win and s.float.buf == s.out, "inspect uses a BaseTools float with an owned scratch buffer")
 check(vim.wo[s.win].wrap and not vim.wo[source].wrap, "inspect defaults to local wrapping")
 check(float.relative == "editor" and float.border and float.focusable, "inspect opens a focusable bordered float")
 check(float.title[1][1] == " LSP Inspect " and float.title_pos == "center", "inspect centers its title in the border")
@@ -247,8 +248,8 @@ check(
 )
 key("<Esc>")
 check(
-  not panel.alive(s) and vim.api.nvim_get_current_win() == source,
-  "Escape closes inspect and restores source focus"
+  not s.float:valid() and not vim.api.nvim_buf_is_valid(s.out) and vim.api.nvim_get_current_win() == source,
+  "Escape releases the float and scratch buffer and restores source focus"
 )
 local unfocused = assert(require("lsp-tools").inspect({ focus = false, wrap = false }))
 check(
@@ -260,7 +261,21 @@ check(
   require("lsp-tools").inspect({ wrap = true }) == unfocused and vim.wo[unfocused.win].wrap,
   "an explicit override also applies to an open float"
 )
-panel.close(unfocused)
+vim.api.nvim_win_close(unfocused.win, true)
+check(
+  not panel.get("inspect") and not unfocused.float:valid() and not vim.api.nvim_buf_is_valid(unfocused.out),
+  "native window closure releases the session and scratch buffer"
+)
+
+local temporary = vim.api.nvim_create_buf(true, false)
+vim.api.nvim_win_set_buf(source, temporary)
+local from_temporary = assert(inspect.open({ focus = false }))
+vim.api.nvim_win_set_buf(source, buf)
+vim.api.nvim_buf_delete(temporary, { force = true })
+check(
+  not panel.get("inspect") and not from_temporary.float:valid() and not vim.api.nvim_buf_is_valid(from_temporary.out),
+  "wiping the source closes its float and releases the report"
+)
 vim.api.nvim_set_current_buf(buf)
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "inspection source" })
 vim.cmd("checkhealth lsp-tools")

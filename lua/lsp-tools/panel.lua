@@ -3,7 +3,6 @@ local M = {}
 local sessions = {}
 local window = require("lsp-tools.window")
 local window_options = window.options({ winfixwidth = true })
-local float_options = window.options()
 
 function M.alive(s)
   return s
@@ -37,7 +36,7 @@ function M.source(s, restore)
   return true
 end
 
-function M.close(s, wiping)
+function M.close(s, native_close)
   if not s or s.closed then
     return
   end
@@ -52,7 +51,11 @@ function M.close(s, wiping)
   if s.group then
     vim.api.nvim_del_augroup_by_id(s.group)
   end
-  if wiping then
+  if native_close then
+    return
+  end
+  if s.float then
+    s.float:close()
     return
   end
   if vim.api.nvim_win_is_valid(s.win) and vim.api.nvim_win_get_buf(s.win) == s.out then
@@ -91,16 +94,10 @@ local function split_layout(ctx, opts)
   return layout
 end
 
-function M.open(name, ctx, opts)
-  opts = opts or {}
-  local existing = M.get(name)
-  if existing then
-    M.close(existing)
-  end
-  local original = vim.api.nvim_get_current_win()
+local function open_split(ctx, opts, original, filetype)
   local out = vim.api.nvim_create_buf(false, true)
   vim.bo[out].bufhidden = "wipe"
-  vim.bo[out].filetype = opts.filetype or "lsp-tools-" .. name
+  vim.bo[out].filetype = filetype
   local source_options = {}
   for _, name in ipairs({
     "foldexpr",
@@ -114,12 +111,34 @@ function M.open(name, ctx, opts)
   for name in pairs(window_options) do
     source_options[name] = vim.wo[original][name]
   end
-  local layout = opts.float or split_layout(ctx, opts)
-  local win = vim.api.nvim_open_win(out, opts.focus ~= false, layout)
-  window.set(win, opts.float and float_options or window_options)
-  local key = name .. ":" .. vim.api.nvim_get_current_tabpage()
-  local s = { key = key, out = out, win = win, ctx = ctx, source_options = source_options }
-  sessions[key] = s
+  local win = vim.api.nvim_open_win(out, opts.focus ~= false, split_layout(ctx, opts))
+  window.set(win, window_options)
+  return win, out, source_options
+end
+
+function M.open(name, ctx, opts)
+  opts = opts or {}
+  local existing = M.get(name)
+  if existing then
+    M.close(existing)
+  end
+  local original = vim.api.nvim_get_current_win()
+  local filetype = opts.filetype or "lsp-tools-" .. name
+  local s = { ctx = ctx }
+  if opts.float then
+    s.float = require("base_tools.float").open({
+      config = opts.float,
+      enter = opts.focus ~= false,
+      buf_options = { filetype = filetype },
+      win_options = window.options(opts.win_options),
+    })
+    s.win, s.out = s.float.win, s.float.buf
+  else
+    s.win, s.out, s.source_options = open_split(ctx, opts, original, filetype)
+  end
+  local win, out = s.win, s.out
+  s.key = name .. ":" .. vim.api.nvim_get_current_tabpage()
+  sessions[s.key] = s
   local function close()
     if vim.api.nvim_get_current_win() == win and vim.api.nvim_win_is_valid(ctx.win) then
       vim.api.nvim_set_current_win(ctx.win)
@@ -136,7 +155,8 @@ function M.open(name, ctx, opts)
     group = s.group,
     pattern = tostring(win),
     callback = function()
-      M.close(s)
+      -- Native close is already underway, and bufhidden=wipe will release the float buffer.
+      M.close(s, s.float ~= nil)
     end,
   })
   vim.api.nvim_create_autocmd("BufWipeout", {
