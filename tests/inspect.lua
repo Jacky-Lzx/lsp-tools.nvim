@@ -27,7 +27,7 @@ local function client(id, name, supported)
   return c
 end
 local clients = {
-  client(3, "other", { ["textDocument/hover"] = true }),
+  client(3, "中Attached", { ["textDocument/hover"] = true }),
   client(1, "main", { ["textDocument/rename"] = true, ["textDocument/hover"] = true }),
   client(4, "starting", {}),
 }
@@ -128,6 +128,20 @@ end
 local function has(value)
   return text():find(value, 1, true)
 end
+local function highlighted(group, value, prefix)
+  local ns = vim.api.nvim_get_namespaces().LspToolsInspect
+  local lines = vim.api.nvim_buf_get_lines(s.out, 0, -1, false)
+  for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(s.out, ns, 0, -1, { details = true })) do
+    local line, col, details = lines[mark[2] + 1], mark[3], mark[4]
+    if
+      details.hl_group == group
+      and line:sub(col + 1, details.end_col) == value
+      and (not prefix or vim.startswith(line:sub(1, col), prefix))
+    then
+      return true
+    end
+  end
+end
 local function footer_text(win)
   local parts = vim.api.nvim_win_get_config(win).footer
   return table.concat(vim.tbl_map(function(part)
@@ -156,6 +170,13 @@ check(
   has("lsp_tools_inspect · Executable missing") and not has("lsp_tools_unrelated") and not has("Command:"),
   "overview reports relevant server issues without configuration details"
 )
+check(
+  highlighted("Title", "Server issues")
+    and highlighted("DiagnosticWarn", "Executable missing")
+    and highlighted("DiagnosticOk", "Attached", "中Attached #3")
+    and highlighted("DiagnosticInfo", "Initializing"),
+  "overview highlights the status column using the correct byte range after wide characters"
+)
 check(not has("Request #5") and not has("Document symbols"), "overview omits request and capability entries")
 check(text():match("\nClient%s+Status%s+Root\n"), "wide overview includes its Root column")
 vim.api.nvim_win_set_config(s.win, { width = 26 })
@@ -163,6 +184,10 @@ key("<LocalLeader>r")
 check(
   text():match("\nClient%s+Status\n") and has("Initializing") and not has("/project/main"),
   "narrow overview hides Root and keeps the client status"
+)
+check(
+  highlighted("DiagnosticOk", "Attached") and highlighted("DiagnosticInfo", "Initializing"),
+  "narrow table keeps status colors"
 )
 local narrow_footer = footer_text(s.win)
 check(
@@ -183,6 +208,12 @@ check(
 check(
   has("Configured servers") and has("Executable missing") and has("Workspace: file:///project") and has("/project/main"),
   "servers shows configuration and workspace details"
+)
+check(
+  highlighted("Title", "Configured servers")
+    and highlighted("DiagnosticWarn", "Executable missing: /missing/lsp-tools-inspect-server")
+    and highlighted("Directory", "/project/main"),
+  "servers highlights headings, executable warnings and paths"
 )
 check(not has("lsp_tools_unrelated"), "servers defaults to relevant configs")
 local command_row
@@ -214,7 +245,7 @@ check(not has("lsp_tools_unrelated"), "servers can return to relevant configs")
 
 vim.cmd("LspTools inspect providers")
 check(
-  panel.get("inspect") == s and has("Hover  main #1, other #3"),
+  panel.get("inspect") == s and has("Hover  main #1, 中Attached #3"),
   "direct commands reuse the current inspection panel"
 )
 check(
@@ -226,11 +257,17 @@ check(
   has("Linked editing  Unsupported") and has("uses the first capable client"),
   "provider details include unsupported methods"
 )
+check(
+  highlighted("Identifier", "Linked editing") and highlighted("Comment", "Unsupported"),
+  "providers distinguishes method names and unavailable capabilities"
+)
 
 for i = 1, 7 do
   local function respond(_, _, _, callback)
     if i == 7 then
       callback({ message = "fixture error\nextra detail" })
+    elseif i == 6 then
+      callback(nil, { true })
     else
       callback(nil, {})
     end
@@ -246,6 +283,12 @@ key("4")
 check(
   has("Request #5 pending") and has("fixture/method7") and has("ERROR: fixture error extra detail"),
   "requests shows in-flight requests and tool errors"
+)
+check(
+  highlighted("DiagnosticError", "ERROR: fixture error extra detail")
+    and highlighted("DiagnosticInfo", "pending")
+    and highlighted("DiagnosticOk", "result"),
+  "requests distinguishes errors, pending events and successful results"
 )
 check(
   has("fixture/method7") < has("fixture/method3") and not has("fixture/method2") and not has("Native request lifecycle"),
@@ -267,6 +310,7 @@ check(
   has("status only") and has("request #100") < has("request #99") and has("fixture/method1"),
   "full history includes older tool results and separately labeled lifecycle events"
 )
+check(highlighted("Comment", "complete"), "native completion has neutral color")
 key("<LocalLeader>r")
 check(has("request #100"), "refresh preserves the active view and its disclosure state")
 key("1")
@@ -284,6 +328,7 @@ check(
   has("No client attached") and has("lsp_tools_inspect · Configuration error"),
   "overview distinguishes unattached clients from a known configuration error"
 )
+check(highlighted("DiagnosticError", "Configuration error"), "overview marks configuration errors")
 key("<Esc>")
 check(
   not s.float:valid() and not vim.api.nvim_buf_is_valid(s.out) and vim.api.nvim_get_current_win() == source,

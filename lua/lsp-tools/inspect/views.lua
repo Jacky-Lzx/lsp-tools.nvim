@@ -1,6 +1,8 @@
 local M = {}
 local render_table = require("base_tools.table").render
 local server_status = require("lsp-tools.servers.status")
+local renderers = {}
+local request_highlights = { pending = "DiagnosticInfo", cancel = "DiagnosticWarn" }
 
 M.pages = {
   { name = "overview", label = "Overview" },
@@ -52,6 +54,10 @@ local function client_status(client)
   return client.initialized and "Attached" or "Initializing"
 end
 
+local function client_highlight(client)
+  return client.initialized and "DiagnosticOk" or "DiagnosticInfo"
+end
+
 local function attached_names(clients)
   local names = {}
   for _, client in ipairs(clients) do
@@ -66,9 +72,9 @@ local overview_columns = {
   { key = "root", header = "Root", min_width = 8, priority = 20, truncate = "start" },
 }
 
-function M.overview(data, lines)
+function renderers.overview(data, add, _, mark)
   if #data.clients == 0 then
-    lines[#lines + 1] = "No client attached"
+    add({ "No client attached", "Comment" })
   else
     local rows = vim.tbl_map(function(client)
       return {
@@ -77,7 +83,23 @@ function M.overview(data, lines)
         root = client.root and vim.fn.fnamemodify(client.root, ":~") or "(none)",
       }
     end, data.clients)
-    vim.list_extend(lines, render_table({ width = data.width, columns = overview_columns, rows = rows }))
+    local table_lines = render_table({ width = data.width, columns = overview_columns, rows = rows })
+    local header = table_lines[1]
+    add({ header, "Title" })
+    -- Find the status at its display column even when the client name contains the same word.
+    local status_column = header:find("Status", 1, true)
+    local status_pattern = status_column
+      and ("\\%%%dv"):format(vim.fn.strdisplaywidth(header:sub(1, status_column - 1)) + 1)
+    for i, row in ipairs(rows) do
+      local line = table_lines[i + 1]
+      local index = add(line)
+      if status_pattern then
+        local match = vim.fn.matchstrpos(line, status_pattern .. row.status)
+        if match[2] >= 0 then
+          mark(index, match[2], match[3], client_highlight(data.clients[i]))
+        end
+      end
+    end
   end
 
   local attached = attached_names(data.clients)
@@ -95,57 +117,73 @@ function M.overview(data, lines)
         issue = server.pending and "Waiting for activation" or "Auto-activation disabled"
       end
       if issue then
-        issues[#issues + 1] = server.name .. " · " .. issue
+        local hl = server.error and "DiagnosticError" or "DiagnosticWarn"
+        issues[#issues + 1] = { name = server.name, text = issue, hl = hl }
       end
     end
   end
   if #issues > 0 then
-    vim.list_extend(lines, { "", "Server issues" })
-    vim.list_extend(lines, issues)
+    add("")
+    add({ "Server issues", "Title" })
+    for _, issue in ipairs(issues) do
+      add({ issue.name, "Identifier" }, " · ", { issue.text, issue.hl })
+    end
   end
 end
 
-function M.servers(data, lines, expanded)
+local server_highlights = {
+  Attached = "DiagnosticOk",
+  Initializing = "DiagnosticInfo",
+  ["Waiting for a matching filetype"] = "DiagnosticInfo",
+  ["Configuration unavailable"] = "DiagnosticWarn",
+}
+
+function renderers.servers(data, add, expanded)
   local attached = attached_names(data.clients)
   local visible = vim.tbl_filter(function(server)
     return server.matches_filetype or attached[server.name] or expanded
   end, data.servers)
 
-  lines[#lines + 1] = "Configured servers"
+  add({ "Configured servers", "Title" })
   if #visible == 0 then
-    lines[#lines + 1] = expanded and "No server configs selected" or "No matching server configs"
+    add({ expanded and "No server configs selected" or "No matching server configs", "Comment" })
   end
   for _, server in ipairs(visible) do
-    lines[#lines + 1] = ("%s (%s)"):format(server.name, server.managed and "managed" or "unmanaged")
-    lines[#lines + 1] = "  " .. server_status.describe(server)
+    add({ server.name, "Identifier" }, { server.managed and " (managed)" or " (unmanaged)", "Comment" })
+    local description = server_status.describe(server)
+    local hl = server.error and "DiagnosticError"
+      or description:find("Executable missing:", 1, true) == 1 and "DiagnosticWarn"
+      or server_highlights[description]
+      or "Comment"
+    add("  ", { description, hl })
     if server.configured then
-      lines[#lines + 1] = "  Command: "
-        .. (type(server.cmd) == "table" and table.concat(server.cmd, " ") or "(function)")
+      add({ "  Command: ", "Comment" }, type(server.cmd) == "table" and table.concat(server.cmd, " ") or "(function)")
       local root = server.dynamic_root and "dynamic callback"
         or server.root
         or vim.inspect(server.root_markers, { newline = "", indent = "" })
-      lines[#lines + 1] = "  Root policy: " .. root .. (server.workspace_required and " · workspace required" or "")
-      lines[#lines + 1] = "  Filetypes: " .. (server.filetypes and table.concat(server.filetypes, ", ") or "any")
+      add({ "  Root policy: ", "Comment" }, root, server.workspace_required and " · workspace required" or "")
+      add({ "  Filetypes: ", "Comment" }, server.filetypes and table.concat(server.filetypes, ", ") or "any")
     end
   end
 
   if #data.clients > 0 then
-    vim.list_extend(lines, { "", "Attached clients" })
+    add("")
+    add({ "Attached clients", "Title" })
     for _, client in ipairs(data.clients) do
-      lines[#lines + 1] = client_label(client) .. " · " .. client_status(client)
-      lines[#lines + 1] = "  Root: " .. (client.root or "(none)")
+      add({ client_label(client), "Identifier" }, " · ", { client_status(client), client_highlight(client) })
+      add({ "  Root: ", "Comment" }, { client.root or "(none)", "Directory" })
       if client.encoding then
-        lines[#lines + 1] = "  Encoding: " .. client.encoding
+        add({ "  Encoding: ", "Comment" }, client.encoding)
       end
       for _, folder in ipairs(client.workspaces) do
-        lines[#lines + 1] = "  Workspace: " .. folder
+        add({ "  Workspace: ", "Comment" }, { folder, "Directory" })
       end
     end
   end
 end
 
-function M.providers(data, lines, expanded)
-  local start = #lines
+function renderers.providers(data, add, expanded)
+  local has_rows = false
   for _, method in ipairs(M.methods) do
     local providers = {}
     for _, client in ipairs(data.clients) do
@@ -154,64 +192,100 @@ function M.providers(data, lines, expanded)
       end
     end
     if #providers > 0 or expanded then
-      lines[#lines + 1] = method[1] .. "  " .. (#providers > 0 and table.concat(providers, ", ") or "Unsupported")
+      has_rows = true
+      local status = #providers > 0 and table.concat(providers, ", ") or { "Unsupported", "Comment" }
+      add({ method[1], "Identifier" }, "  ", status)
       if method[3] and (expanded or #providers > 1) then
-        lines[#lines + 1] = "  " .. method[3]
+        add({ "  " .. method[3], "Comment" })
       end
     end
   end
-  if #lines == start then
-    lines[#lines + 1] = #data.clients == 0 and "No client attached" or "No providers for the listed methods"
+  if not has_rows then
+    add({ #data.clients == 0 and "No client attached" or "No providers for the listed methods", "Comment" })
   end
 end
 
-function M.requests(data, lines, expanded)
-  lines[#lines + 1] = "In-flight requests"
-  local start = #lines
+function renderers.requests(data, add, expanded)
+  add({ "In-flight requests", "Title" })
+  local has_pending = false
   for _, client in ipairs(data.clients) do
     for _, pending in ipairs(client.pending) do
-      lines[#lines + 1] = ("%s · Request #%d %s · %s"):format(
-        client_label(client),
-        pending.id,
-        pending.status,
-        pending.method
+      has_pending = true
+      add(
+        ("%s · Request #%d "):format(client_label(client), pending.id),
+        { pending.status, request_highlights[pending.status] or "Comment" },
+        " · ",
+        { pending.method, "Identifier" }
       )
     end
   end
-  if #lines == start then
-    lines[#lines + 1] = "No in-flight requests"
+  if not has_pending then
+    add({ "No in-flight requests", "Comment" })
   end
 
   local limit = expanded and #data.outcomes or math.min(#data.outcomes, 5)
-  vim.list_extend(lines, { "", "Recent tool results" })
+  add("")
+  add({ "Recent tool results", "Title" })
   for i = #data.outcomes, #data.outcomes - limit + 1, -1 do
     local outcome = data.outcomes[i]
-    lines[#lines + 1] = ("%s · %s · %d ms · %s"):format(
-      outcome.client,
-      outcome.method,
-      outcome.elapsed_ms,
-      outcome.error and "ERROR: " .. outcome.error or outcome.empty and "empty" or "result"
-    )
+    local status = outcome.error and { "ERROR: " .. outcome.error, "DiagnosticError" }
+      or outcome.empty and { "empty", "Comment" }
+      or { "result", "DiagnosticOk" }
+    add(outcome.client, " · ", { outcome.method, "Identifier" }, (" · %d ms · "):format(outcome.elapsed_ms), status)
   end
   if limit == 0 then
-    lines[#lines + 1] = "No tool results recorded for this buffer"
+    add({ "No tool results recorded for this buffer", "Comment" })
   end
 
   if expanded then
-    vim.list_extend(lines, { "", "Native request lifecycle (status only)" })
+    add("")
+    add({ "Native request lifecycle (status only)", "Title" })
     for i = #data.lifecycle, 1, -1 do
       local event = data.lifecycle[i]
-      lines[#lines + 1] = ("Client #%d request #%d · %s · %s"):format(
-        event.client_id,
-        event.id,
-        event.method,
-        event.status
+      add(
+        ("Client #%d request #%d · "):format(event.client_id, event.id),
+        { event.method, "Identifier" },
+        " · ",
+        { event.status, request_highlights[event.status] or "Comment" }
       )
     end
     if #data.lifecycle == 0 then
-      lines[#lines + 1] = "No lifecycle events recorded for this buffer"
+      add({ "No lifecycle events recorded for this buffer", "Comment" })
     end
   end
+end
+
+function M.render(view, data, source, expanded)
+  local lines, highlights = {}, {}
+  local function mark(row, first, last, hl)
+    if last > first then
+      highlights[#highlights + 1] = { row, first, last, hl }
+    end
+  end
+  local function add(...)
+    local row, col = #lines, 0
+    local parts = {}
+    for i, part in ipairs({ ... }) do
+      local text, hl
+      if type(part) == "table" then
+        text, hl = part[1], part[2]
+      else
+        text = part
+      end
+      text = text:gsub("%s*[\r\n]+%s*", " ")
+      parts[i] = text
+      if hl then
+        mark(row, col, col + #text, hl)
+      end
+      col = col + #text
+    end
+    lines[row + 1] = table.concat(parts)
+    return row
+  end
+  add({ source, "Directory" })
+  add("")
+  renderers[view](data, add, expanded, mark)
+  return lines, highlights
 end
 
 return M

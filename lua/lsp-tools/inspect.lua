@@ -6,6 +6,7 @@ local keymaps = require("lsp-tools.keymaps")
 local recorder = require("lsp-tools.inspect.recorder")
 local views = require("lsp-tools.inspect.views")
 local server_status = require("lsp-tools.servers.status")
+local ns = vim.api.nvim_create_namespace("LspToolsInspect")
 local enabled = false
 local config = { width = 0.7, height = 0.65, wrap = true }
 local sessions = {}
@@ -159,12 +160,12 @@ local function render(s)
 
   local name = vim.api.nvim_buf_get_name(buf)
   name = name ~= "" and vim.fn.fnamemodify(name, ":~:.") or "[No Name]"
-  local lines = { clip(name, width, { side = "start" }), "" }
-  views[view](data, lines, expanded)
-  for i, line in ipairs(lines) do
-    lines[i] = line:gsub("%s*[\r\n]+%s*", " ")
-  end
+  local lines, highlights = views.render(view, data, clip(name, width, { side = "start" }), expanded)
   panel.write(s, lines)
+  vim.api.nvim_buf_clear_namespace(s.out, ns, 0, -1)
+  for _, span in ipairs(highlights) do
+    vim.api.nvim_buf_set_extmark(s.out, ns, span[1], span[2], { end_col = span[3], hl_group = span[4] })
+  end
   render_footer(s, width, expanded)
 end
 

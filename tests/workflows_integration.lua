@@ -106,6 +106,20 @@ local function run()
   if tui then
     assert(border_text(false):find("LSP Inspect", 1, true), "inspection title is on the top border")
     assert(border_text(true):find("4 Requests", 1, true), "inspection shortcuts are on the bottom border")
+    local function attr_at(value)
+      for row, line in ipairs(vim.api.nvim_buf_get_lines(info.out, 0, -1, false)) do
+        local col = line:find(value, 1, true)
+        if col then
+          local pos = vim.fn.screenpos(info.win, row, col)
+          return vim.fn.screenattr(pos.row, pos.col)
+        end
+      end
+    end
+    local heading, status, client = attr_at("Client"), attr_at("Attached"), attr_at("workflow-fixture")
+    assert(
+      heading and status and client and heading ~= client and status ~= client,
+      "overview visibly colors headings and status"
+    )
     vim.api.nvim_input("<M-z>")
     wait(function()
       return vim.wo[info.win].wrap
