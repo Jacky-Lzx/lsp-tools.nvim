@@ -455,7 +455,8 @@ advertised by clangd.
 OPTIONAL LSP INSPECTION          *lsp-tools-reference-optional-lsp-inspection*
 
 Enable `inspect = true`, then run `:LspTools inspect` to open a floating
-window for the current buffer. The window uses these default keys.
+window for the current buffer. The bottom border shows the current view and
+its shortcut hints. The window uses these default keys.
 
   1  Overview   Client names, connection status, roots and relevant issues.
                 The Root column shortens or hides as the window narrows.

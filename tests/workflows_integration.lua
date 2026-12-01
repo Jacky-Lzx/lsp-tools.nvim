@@ -93,16 +93,19 @@ local function run()
   end
   assert(report():find("workflow-fixture", 1, true) and report():find("Attached", 1, true))
   assert(not report():find("textDocument/codeAction", 1, true), "overview hides request events")
-  if tui then
+  local function border_text(bottom)
     vim.cmd("redraw!")
-    local screen = ""
-    for row = 1, vim.o.lines do
-      for col = 1, vim.o.columns do
-        screen = screen .. vim.fn.screenstring(row, col)
-      end
-      screen = screen .. "\n"
+    local config = vim.api.nvim_win_get_config(info.win)
+    local row = config.row + (bottom and config.height + 2 or 1)
+    local chars = {}
+    for col = config.col + 2, config.col + config.width + 1 do
+      chars[#chars + 1] = vim.fn.screenstring(row, col)
     end
-    assert(screen:find("LSP Inspect", 1, true) and screen:find("4 Requests", 1, true), "inspection visible in terminal")
+    return table.concat(chars)
+  end
+  if tui then
+    assert(border_text(false):find("LSP Inspect", 1, true), "inspection title is on the top border")
+    assert(border_text(true):find("4 Requests", 1, true), "inspection shortcuts are on the bottom border")
     vim.api.nvim_input("<M-z>")
     wait(function()
       return vim.wo[info.win].wrap
@@ -116,6 +119,7 @@ local function run()
   end, "Requests page opens in the same panel")
   assert(not report():find("Native request lifecycle", 1, true))
   if tui then
+    assert(border_text(true):find("<Tab> Show full history", 1, true), "Requests shows its expand action in the footer")
     vim.api.nvim_input("<Tab>")
   else
     vim.fn.maparg("<Tab>", "n", false, true).callback()
@@ -126,6 +130,10 @@ local function run()
       and text:find("textDocument/codeAction", 1, true)
   end, "full request history shows the recorded code action lifecycle")
   if tui then
+    assert(
+      border_text(true):find("<Tab> Show recent tool results", 1, true),
+      "the footer shows the collapse action after expanding history"
+    )
     vim.api.nvim_input("1")
     wait(function()
       return report():find("workflow-fixture", 1, true) and not report():find("In-flight requests", 1, true)

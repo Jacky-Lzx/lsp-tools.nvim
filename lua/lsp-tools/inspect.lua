@@ -6,7 +6,6 @@ local keymaps = require("lsp-tools.keymaps")
 local recorder = require("lsp-tools.inspect.recorder")
 local views = require("lsp-tools.inspect.views")
 local server_status = require("lsp-tools.servers.status")
-local ns = vim.api.nvim_create_namespace("LspToolsInspect")
 local enabled = false
 local config = { width = 0.7, height = 0.65, wrap = true }
 local sessions = {}
@@ -90,25 +89,54 @@ function M.snapshot(buf)
   }
 end
 
-local function navigation(s, lines, width)
-  local line, active = "", nil
+local function hint_chunks(hints, mode)
+  local chunks, width = {}, 0
+  for _, hint in ipairs(hints) do
+    local label = hint.key
+    if not label or mode == "full" or (mode == "active" and hint.active) then
+      label = label and (label .. " " .. hint.label) or hint.label
+    end
+    local spacing = #chunks == 0 and " " or "  "
+    chunks[#chunks + 1] = { spacing }
+    chunks[#chunks + 1] = { label, hint.active and "Visual" or nil }
+    width = width + #spacing + vim.fn.strdisplaywidth(label)
+  end
+  if #chunks == 0 then
+    return false, 0
+  end
+  chunks[#chunks + 1] = { " " }
+  return chunks, width + 1
+end
+
+local function render_footer(s, width, expanded)
+  local pages, actions = {}, {}
   for _, page in ipairs(views.pages) do
     local key = s.bindings.actions["inspect_" .. page.name][1]
-    local label = key and (keymaps.label(key) .. " " .. page.label) or page.label
-    if line ~= "" then
-      if vim.fn.strdisplaywidth(line .. "  " .. label) > width then
-        lines[#lines + 1], line = line, ""
-      else
-        line = line .. "  "
-      end
+    if key or page == s.page then
+      pages[#pages + 1] = { key = key and keymaps.label(key), label = page.label, active = page == s.page }
     end
-    if page == s.page then
-      active = { #lines, #line, #line + #label }
-    end
-    line = line .. label
   end
-  lines[#lines + 1] = line
-  return active
+  local function action(name, label)
+    local key = s.bindings.actions[name][1]
+    if key and label then
+      actions[#actions + 1] = { key = keymaps.label(key), label = label }
+    end
+  end
+  action("inspect_details", expanded and s.page.collapse or s.page.expand)
+  action("help", "key bindings")
+
+  local left, left_width = hint_chunks(pages, "full")
+  local right, right_width = hint_chunks(actions, "full")
+  if left_width + right_width > width then
+    right, right_width = hint_chunks(actions, "keys")
+  end
+  if left_width + right_width > width then
+    left, left_width = hint_chunks(pages, "active")
+  end
+  if left_width + right_width > width then
+    left = hint_chunks(pages, "keys")
+  end
+  s.float:set_border_labels({ bottom = { left = left, right = right } })
 end
 
 local function render(s)
@@ -132,23 +160,12 @@ local function render(s)
   local name = vim.api.nvim_buf_get_name(buf)
   name = name ~= "" and vim.fn.fnamemodify(name, ":~:.") or "[No Name]"
   local lines = { clip(name, width, { side = "start" }), "" }
-  local active = navigation(s, lines, width)
-  local details_key = s.bindings.actions.inspect_details[1]
-  if page.expand and details_key then
-    lines[#lines + 1] = keymaps.label(details_key) .. " " .. (expanded and page.collapse or page.expand)
-  end
-  local help = s.bindings:hint()
-  if help ~= "" then
-    lines[#lines + 1] = help
-  end
-  lines[#lines + 1] = ""
   views[view](data, lines, expanded)
   for i, line in ipairs(lines) do
     lines[i] = line:gsub("%s*[\r\n]+%s*", " ")
   end
   panel.write(s, lines)
-  vim.api.nvim_buf_clear_namespace(s.out, ns, 0, -1)
-  vim.api.nvim_buf_set_extmark(s.out, ns, active[1], active[2], { end_col = active[3], hl_group = "Visual" })
+  render_footer(s, width, expanded)
 end
 
 local function select_page(s, page)

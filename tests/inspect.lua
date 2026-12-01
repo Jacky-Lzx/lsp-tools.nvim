@@ -128,9 +128,26 @@ end
 local function has(value)
   return text():find(value, 1, true)
 end
+local function footer_text(win)
+  local parts = vim.api.nvim_win_get_config(win).footer
+  return table.concat(vim.tbl_map(function(part)
+    return part[1]
+  end, parts))
+end
+local function active_footer()
+  for _, part in ipairs(vim.api.nvim_win_get_config(s.win).footer) do
+    if part[2] == "Visual" then
+      return part[1]
+    end
+  end
+end
 local function key(lhs)
   vim.api.nvim_feedkeys(vim.keycode(lhs), "mx", false)
 end
+check(
+  footer_text(s.win):find("4 Requests", 1, true) and active_footer() == "1 Overview" and not has("4 Requests"),
+  "view shortcuts and the active view are displayed only on the bottom border"
+)
 check(
   has("main #1") and has("Attached") and has("starting #4") and has("Initializing") and has("/main"),
   "overview shows attached clients, including initializing clients, and their roots"
@@ -147,10 +164,22 @@ check(
   text():match("\nClient%s+Status\n") and has("Initializing") and not has("/project/main"),
   "narrow overview hides Root and keeps the client status"
 )
+local narrow_footer = footer_text(s.win)
+check(
+  narrow_footer:find("1 Overview  2  3  4", 1, true)
+    and narrow_footer:find("\\?", 1, true)
+    and vim.fn.strdisplaywidth(narrow_footer) <= 26,
+  "narrow footer keeps the active view, navigation keys and help"
+)
 vim.api.nvim_exec_autocmds("VimResized", {})
 check(text():match("\nClient%s+Status%s+Root\n"), "editor resize returns the Root column when it fits")
+check(footer_text(s.win):find("4 Requests", 1, true), "editor resize restores the full navigation labels")
 
 key("2")
+check(
+  active_footer() == "2 Servers" and footer_text(s.win):find("<Tab>", 1, true) and not has("<Tab>"),
+  "details key and active Servers view are shown in the footer"
+)
 check(
   has("Configured servers") and has("Executable missing") and has("Workspace: file:///project") and has("/project/main"),
   "servers shows configuration and workspace details"
@@ -260,10 +289,21 @@ check(
   not s.float:valid() and not vim.api.nvim_buf_is_valid(s.out) and vim.api.nvim_get_current_win() == source,
   "Escape releases the float and scratch buffer and restores source focus"
 )
-local unfocused = assert(require("lsp-tools").inspect({ focus = false, wrap = false }))
+local unfocused = assert(require("lsp-tools").inspect({
+  focus = false,
+  wrap = false,
+  keymaps = { inspect_overview = "o", inspect_providers = false, help = false },
+}))
 check(
   vim.api.nvim_get_current_win() == source and not vim.wo[unfocused.win].wrap,
   "opening applies a per-call wrap override"
+)
+local custom_footer = footer_text(unfocused.win)
+check(
+  custom_footer:find("o Overview", 1, true)
+    and not custom_footer:find("Providers", 1, true)
+    and not custom_footer:find("\\?", 1, true),
+  "footer reflects remapped and disabled actions"
 )
 vim.api.nvim_set_current_win(unfocused.win)
 check(
