@@ -49,7 +49,7 @@ require("lsp-tools").setup({
   inspect = true,
   servers = {
     lsp_tools_inspect = {
-      cmd = { "/missing/lsp-tools-inspect-server" },
+      cmd = { "/missing/lsp-tools-inspect-server", string.rep("long-argument ", 12) },
       filetypes = { "lsp-tools-inspect" },
     },
     lsp_tools_unrelated = {
@@ -79,6 +79,8 @@ check(
   "buffer capabilities differ per client"
 )
 local source = vim.api.nvim_get_current_win()
+local global_wrap = vim.go.wrap
+vim.wo[source][0].wrap = false
 local notice
 local notify = vim.notify
 vim.notify = function(message, _, opts)
@@ -98,6 +100,7 @@ check(not panel.get("inspect") and vim.api.nvim_get_current_win() == source, "in
 vim.cmd("LspTools inspect")
 local s = assert(panel.get("inspect"))
 local float = vim.api.nvim_win_get_config(s.win)
+check(vim.wo[s.win].wrap and not vim.wo[source].wrap, "inspect defaults to local wrapping")
 check(float.relative == "editor" and float.border and float.focusable, "inspect opens a focusable bordered float")
 check(vim.fn.winlayout()[1] == "leaf" and float.row > 0 and float.col > 0, "inspection leaves source layout intact")
 vim.api.nvim_win_set_config(s.win, { width = 30, height = 8 })
@@ -137,6 +140,28 @@ check(
   "servers shows configuration and workspace details"
 )
 check(not has("lsp_tools_unrelated"), "servers defaults to relevant configs")
+local command_row
+for i, line in ipairs(vim.api.nvim_buf_get_lines(s.out, 0, -1, false)) do
+  if line:find("  Command: ", 1, true) == 1 then
+    command_row = i - 1
+    break
+  end
+end
+assert(command_row, "server command row exists")
+local function command_height()
+  return vim.api.nvim_win_text_height(s.win, { start_row = command_row, end_row = command_row }).all
+end
+check(command_height() > 1, "a long command spans several screen rows with wrap enabled")
+local servers_text = text()
+key("<M-z>")
+check(not vim.wo[s.win].wrap and command_height() == 1, "Alt+Z displays the full command on one logical screen row")
+check(text() == servers_text, "wrapping changes presentation while preserving the report text")
+vim.cmd("LspTools inspect servers")
+vim.api.nvim_exec_autocmds("VimResized", {})
+check(not vim.wo[s.win].wrap, "reopening a view and resizing keep the current wrap setting")
+vim.cmd("setlocal wrap")
+key("<LocalLeader>r")
+check(command_height() > 1 and not vim.wo[source].wrap and vim.go.wrap == global_wrap, "wrap stays local to the float")
 key("<Tab>")
 check(has("lsp_tools_unrelated"), "servers can show every selected config")
 key("<Tab>")
@@ -219,8 +244,16 @@ check(
   not panel.alive(s) and vim.api.nvim_get_current_win() == source,
   "Escape closes inspect and restores source focus"
 )
-local unfocused = assert(inspect.open({ focus = false }))
-check(vim.api.nvim_get_current_win() == source, "inspection can open without taking focus")
+local unfocused = assert(require("lsp-tools").inspect({ focus = false, wrap = false }))
+check(
+  vim.api.nvim_get_current_win() == source and not vim.wo[unfocused.win].wrap,
+  "opening applies a per-call wrap override"
+)
+vim.api.nvim_set_current_win(unfocused.win)
+check(
+  require("lsp-tools").inspect({ wrap = true }) == unfocused and vim.wo[unfocused.win].wrap,
+  "an explicit override also applies to an open float"
+)
 panel.close(unfocused)
 vim.api.nvim_set_current_buf(buf)
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "inspection source" })

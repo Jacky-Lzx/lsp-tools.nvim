@@ -8,7 +8,7 @@ local views = require("lsp-tools.inspect.views")
 local server_status = require("lsp-tools.servers.status")
 local ns = vim.api.nvim_create_namespace("LspToolsInspect")
 local enabled = false
-local config = { width = 0.7, height = 0.65 }
+local config = { width = 0.7, height = 0.65, wrap = true }
 local sessions = {}
 
 local function float_layout()
@@ -166,6 +166,8 @@ function M.open(opts)
     return false
   end
   opts = opts or {}
+  local wrap = opts.wrap
+  vim.validate("wrap", wrap, "boolean", true)
   local page = opts.view == nil and views.pages[1]
     or vim.iter(views.pages):find(function(candidate)
       return candidate.name == opts.view
@@ -173,6 +175,9 @@ function M.open(opts)
   assert(page, "Unknown LSP Inspect view: " .. tostring(opts.view))
   local existing = panel.get("inspect")
   if existing and vim.api.nvim_get_current_win() == existing.win then
+    if wrap ~= nil then
+      vim.wo[existing.win][0].wrap = wrap
+    end
     select_page(existing, page)
     return existing
   end
@@ -199,6 +204,10 @@ function M.open(opts)
     float = float_layout(),
     focus = opts.focus ~= false,
   })
+  if wrap == nil then
+    wrap = config.wrap
+  end
+  vim.wo[s.win][0].wrap = wrap
   s.page, s.expanded = page, {}
   sessions[s] = true
   s.on_close = function()
@@ -219,6 +228,9 @@ function M.open(opts)
       render(s)
     end
   end, "Toggle view details")
+  s.bindings:map("inspect_wrap", "<M-z>", function()
+    vim.wo[s.win][0].wrap = not vim.wo[s.win].wrap
+  end, "Toggle line wrapping")
   map("r", function()
     render(s)
   end)

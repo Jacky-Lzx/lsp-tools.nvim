@@ -469,7 +469,12 @@ window for the current buffer. The window uses these default keys.
 Use `:LspTools inspect {view}` or `require("lsp-tools").inspect({ view = "servers" })`
 to open a specific view. The default view is `overview`. The configurable
 actions are `inspect_overview`, `inspect_servers`, `inspect_providers`,
-`inspect_requests` and `inspect_details`.
+`inspect_requests`, `inspect_details`, and `inspect_wrap`.
+
+Long lines wrap by default. Set `inspect = { wrap = false }` at setup or
+pass `inspect({ wrap = false })` when opening the float from Lua.
+Press Alt+Z in the float or use `:setlocal wrap!` to toggle wrapping for
+the current window. With wrapping off, use `zl` and `zh` to scroll sideways.
 
 Use `<LocalLeader>r` to refresh the current view, `<LocalLeader>y` to copy
 it, `<LocalLeader>l` to open the native LSP log, `<LocalLeader>b` to return

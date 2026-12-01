@@ -50,6 +50,9 @@ function M.tool(name, opts)
     end
     assert(opts.picker == nil or type(opts.picker) == "table", "pickers.picker must be a table")
   end
+  if name == "inspect" then
+    assert(opts.wrap == nil or type(opts.wrap) == "boolean", "inspect.wrap must be boolean")
+  end
   if name == "results" and opts.history ~= nil then
     assert(
       type(opts.history) == "number" and opts.history >= 0 and opts.history % 1 == 0,

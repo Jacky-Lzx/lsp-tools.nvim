@@ -19,7 +19,7 @@ local function run()
   tools.setup({
     lightbulb = { debounce = 10, text = "!" },
     diagnostics = true,
-    inspect = true,
+    inspect = { wrap = false },
     references = false,
     breadcrumbs = false,
     outline = false,
@@ -87,6 +87,7 @@ local function run()
   vim.cmd("LspTools inspect")
   local info = assert(require("lsp-tools.panel").get("inspect"))
   assert(vim.api.nvim_win_get_config(info.win).relative == "editor", "Inspect opens a floating window")
+  assert(not vim.wo[info.win].wrap, "Inspect honors the configured nowrap setting")
   local function report()
     return table.concat(vim.api.nvim_buf_get_lines(info.out, 0, -1, false), "\n")
   end
@@ -102,6 +103,10 @@ local function run()
       screen = screen .. "\n"
     end
     assert(screen:find("LSP Inspect", 1, true) and screen:find("4 Requests", 1, true), "inspection visible in terminal")
+    vim.api.nvim_input("<M-z>")
+    wait(function()
+      return vim.wo[info.win].wrap
+    end, "Alt+Z enables wrap in the floating inspector")
     vim.api.nvim_input("4")
   else
     vim.cmd("LspTools inspect requests")
