@@ -1,4 +1,30 @@
 local M = {}
+local config = require("base_tools.config")
+local validators = require("base_tools.config.validators")
+
+M.tools = {
+  "code_actions",
+  "references",
+  "rename",
+  "outline",
+  "breadcrumbs",
+  "lightbulb",
+  "linked_editing",
+  "diagnostics",
+  "hover",
+  "links",
+  "inspect",
+  "hierarchy",
+  "results",
+  "pickers",
+}
+
+local string_value = validators.type("string")
+local action_keys = validators.any_of(validators.one_of({ false }), string_value, validators.list_of(string_value))
+local ui_fields = {
+  key_prefix = { default = "<LocalLeader>", validate = validators.nonempty_string() },
+  keymaps = { default = {}, validate = validators.map_of(action_keys, string_value) },
+}
 
 function M.diff(config)
   assert(
@@ -27,7 +53,12 @@ end
 
 -- Validate supplied options without importing the implementation or its defaults.
 function M.tool(name, opts)
-  require("lsp-tools.keymaps").validate(opts)
+  for key, field in pairs(ui_fields) do
+    if opts[key] ~= nil then
+      local valid, message = field.validate(opts[key])
+      assert(valid, name .. "." .. key .. " " .. (message or "is invalid"))
+    end
+  end
   if name == "hover" and opts.float ~= nil then
     assert(opts.float == false or type(opts.float) == "table", "hover.float must be false or a table")
     if type(opts.float) == "table" then
@@ -143,6 +174,41 @@ function M.tool(name, opts)
       vim.tbl_deep_extend("force", { backend = "vim", delta = { command = "delta", args = {}, timeout = 2000 } }, opts)
     )
   end
+end
+
+local options = {}
+for _, name in ipairs(M.tools) do
+  options[name] = {
+    validate = function(value, get)
+      if get("enabled", name) then
+        M.tool(name, value)
+      end
+      return true
+    end,
+  }
+end
+
+M.settings = config.new({
+  enabled = { default = {}, validate = validators.map_of(validators.type("boolean"), string_value) },
+  options = { fields = options },
+  ui = { fields = ui_fields },
+})
+
+local applying
+
+function M.get(...)
+  if not applying then
+    return M.settings:get(...)
+  end
+  return vim.deepcopy(select("#", ...) == 0 and applying or vim.tbl_get(applying, ...))
+end
+
+-- Setup hooks and opened tool windows read the candidate while it is being applied.
+function M.with_candidate(candidate, apply)
+  applying = candidate
+  local ok, err = pcall(apply)
+  applying = nil
+  return ok, err
 end
 
 return M

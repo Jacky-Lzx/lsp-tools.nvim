@@ -1,21 +1,7 @@
 local M = {}
 
-local names = {
-  "code_actions",
-  "references",
-  "rename",
-  "outline",
-  "breadcrumbs",
-  "lightbulb",
-  "linked_editing",
-  "diagnostics",
-  "hover",
-  "links",
-  "inspect",
-  "hierarchy",
-  "results",
-  "pickers",
-}
+local config = require("lsp-tools.config")
+local names = config.tools
 local defaults = { code_actions = true, references = true, rename = true, outline = true, breadcrumbs = true }
 local automatic = {
   references = "textDocument/documentHighlight",
@@ -39,11 +25,11 @@ for _, name in ipairs(names) do
   tools[name] = lifecycle.new("lsp-tools." .. name, hooks)
 end
 
-local options, enabled = {}, {}
+local settings = config.settings
 local automatic_group, activating
 
 local function load(name)
-  if not enabled[name] then
+  if not config.get("enabled", name) then
     return nil
   end
 
@@ -61,7 +47,7 @@ end
 
 local function pending_automatic()
   for name in pairs(automatic) do
-    if enabled[name] and not tools[name]:peek() then
+    if config.get("enabled", name) and not tools[name]:peek() then
       return true
     end
   end
@@ -78,7 +64,7 @@ local function activate(buf)
       local method = automatic[name]
       if
         method
-        and enabled[name]
+        and config.get("enabled", name)
         and not tools[name]:peek()
         and #vim.lsp.get_clients({ bufnr = buf, method = method }) > 0
       then
@@ -118,42 +104,35 @@ local function watch_automatic()
   end
 end
 
----Configure tools without loading interactive implementations. No mappings are installed.
----@param opts? table
-local function configure(opts, incremental)
-  assert(opts == nil or type(opts) == "table", "lsp-tools: setup expects a table")
-  opts = vim.deepcopy(opts or {})
-  assert(
-    opts.lua == nil or opts.lua == false,
-    'lsp-tools: Lua libraries moved to lua-tools.nvim; move lua options to require("lua_tools").setup()'
-  )
-  if not incremental and opts.ui == nil then
-    opts.ui = {}
+local function configure_tool(name, enabled, opts)
+  local tool = tools[name]
+  local cached = package.loaded["lsp-tools." .. name]
+  if enabled then
+    tool:configure(opts, cached)
+    if name == "code_actions" then
+      tool:ensure()
+    end
+  else
+    tool:dispose(cached)
   end
-  if incremental and opts.ui ~= nil then
-    opts.ui = vim.tbl_deep_extend("force", require("lsp-tools.keymaps").config(), opts.ui)
-  end
-  assert(type(opts) == "table", "lsp-tools options must be a table")
-  local validation = require("lsp-tools.config")
-  if opts.ui ~= nil then
-    require("lsp-tools.keymaps").validate(opts.ui)
-  end
-  local pending = {}
-  -- Validate supplied options before changing existing tool state.
-  for _, name in ipairs(names) do
-    local value = opts[name]
-    assert(value == nil or type(value) == "boolean" or type(value) == "table", name .. " must be a boolean or table")
-    if not incremental or value ~= nil then
-      local on = value ~= nil and value ~= false and not (type(value) == "table" and value.enabled == false)
-        or value == nil and defaults[name] == true
-      local config = incremental and options[name] or {}
-      if on then
-        config = vim.tbl_deep_extend("force", {}, config, type(value) == "table" and value or {})
-        validation.tool(name, config)
-      end
-      pending[name] = { enabled = on, options = config }
+  if name == "inspect" then
+    local recorder = package.loaded["lsp-tools.inspect.recorder"]
+    if enabled then
+      require("lsp-tools.inspect.recorder").setup()
+    elseif recorder then
+      recorder.disable()
+    end
+  elseif name == "hover" then
+    local float = package.loaded["lsp-tools.hover.float"]
+    if enabled then
+      require("lsp-tools.hover.float").setup(opts.float)
+    elseif float then
+      float.disable()
     end
   end
+end
+
+local function apply_configuration(candidate, previous, changed, opts)
   local servers = (
     opts.servers ~= nil
     or opts.server_activation ~= nil
@@ -169,52 +148,80 @@ local function configure(opts, incremental)
       opts.server_filetypes,
       opts.server_provider
     )
-  if opts.ui ~= nil then
-    require("lsp-tools.keymaps").configure(opts.ui)
+  local commands = require("lsp-tools.commands")
+  local had_command = vim.fn.exists(":LspTools") == 2
+  commands.setup(M, candidate.enabled)
+
+  local attempted = {}
+  local ok, err = config.with_candidate(candidate, function()
+    for _, name in ipairs(changed) do
+      attempted[#attempted + 1] = name
+      configure_tool(name, candidate.enabled[name], candidate.options[name])
+    end
+    watch_automatic()
+    if servers then
+      servers.apply(server_updates)
+    end
+  end)
+  if not ok then
+    local failures = {}
+    local function restore(fn, ...)
+      local restored, reason = pcall(fn, ...)
+      if not restored then
+        failures[#failures + 1] = tostring(reason)
+      end
+    end
+    for i = #attempted, 1, -1 do
+      local name = attempted[i]
+      restore(configure_tool, name, previous.enabled[name], previous.options[name])
+    end
+    if had_command then
+      restore(commands.setup, M, previous.enabled)
+    else
+      restore(commands.dispose)
+    end
+    restore(watch_automatic)
+    if #failures > 0 then
+      error(tostring(err) .. "\nCould not restore LSP configuration: " .. table.concat(failures, "\n"), 0)
+    end
+    error(err, 0)
   end
+end
+
+---Normalize the public boolean/table shorthand before configuring the shared store.
+local function configure(opts, incremental)
+  assert(opts == nil or type(opts) == "table", "lsp-tools: setup expects a table")
+  opts = vim.deepcopy(opts or {})
+  assert(
+    opts.lua == nil or opts.lua == false,
+    'lsp-tools: Lua libraries moved to lua-tools.nvim; move lua options to require("lua_tools").setup()'
+  )
+  local previous = settings:get()
+  local patch = { enabled = {}, options = {}, ui = opts.ui }
+  local changed = {}
   for _, name in ipairs(names) do
-    local update = pending[name]
-    if update then
-      enabled[name], options[name] = update.enabled, update.options
-      local tool = tools[name]
-      local cached = package.loaded["lsp-tools." .. name]
-      if update.enabled then
-        tool:configure(update.options, cached)
-        if name == "code_actions" then
-          tool:ensure()
-        end
-      else
-        tool:dispose(cached)
-      end
-      if name == "inspect" then
-        local recorder = package.loaded["lsp-tools.inspect.recorder"]
-        if update.enabled then
-          require("lsp-tools.inspect.recorder").setup()
-        elseif recorder then
-          recorder.disable()
-        end
-      end
-      if name == "hover" then
-        local float = package.loaded["lsp-tools.hover.float"]
-        if update.enabled then
-          require("lsp-tools.hover.float").setup(update.options.float)
-        elseif float then
-          float.disable()
-        end
+    local value = opts[name]
+    assert(value == nil or type(value) == "boolean" or type(value) == "table", name .. " must be a boolean or table")
+    if not incremental or value ~= nil then
+      changed[#changed + 1] = name
+      local on = value ~= nil and value ~= false and not (type(value) == "table" and value.enabled == false)
+        or value == nil and defaults[name] == true
+      patch.enabled[name] = on
+      if on and type(value) == "table" then
+        patch.options[name] = value
+      elseif not incremental or previous.options[name] == nil then
+        patch.options[name] = {}
       end
     end
   end
-  watch_automatic()
-  require("lsp-tools.commands").setup(M, enabled)
-  if servers then
-    servers.apply(server_updates)
-  end
+  local candidate = incremental and vim.tbl_deep_extend("force", {}, previous, patch) or patch
+  settings:configure(candidate, function(validated)
+    apply_configuration(validated, previous, changed, opts)
+  end)
   return M
 end
 ---Configure all features from fresh defaults. Native server definitions remain native overlays.
 function M.setup(opts)
-  assert(opts == nil or type(opts) == "table", "lsp-tools.nvim: setup expects a table")
-  opts = vim.deepcopy(opts or {})
   return configure(opts, false)
 end
 
@@ -242,8 +249,7 @@ function M.dispose()
     servers.dispose()
   end
   require("lsp-tools.commands").dispose()
-  options, enabled = {}, {}
-  require("lsp-tools.keymaps").configure({})
+  settings:reset()
 end
 
 function M.configuration()
@@ -252,15 +258,12 @@ function M.configuration()
   if servers then
     configs, _, activation, _, hints, provider = servers.configuration()
   end
-  return {
-    enabled = vim.deepcopy(enabled),
-    options = vim.deepcopy(options),
-    ui = require("lsp-tools.keymaps").config(),
-    servers = configs or {},
-    server_activation = activation or "eager",
-    server_filetypes = hints or {},
-    server_provider = provider,
-  }
+  local snapshot = config.get()
+  snapshot.servers = configs or {}
+  snapshot.server_activation = activation or "eager"
+  snapshot.server_filetypes = hints or {}
+  snapshot.server_provider = provider
+  return snapshot
 end
 
 ---Inspect servers selected through setup without loading an interactive view.
@@ -321,7 +324,7 @@ end
 ---Request code actions using Neovim's native range, context, and filter handling.
 ---@param opts? table
 function M.code_action(opts)
-  if enabled.code_actions then
+  if config.get("enabled", "code_actions") then
     return load("code_actions").code_action(opts)
   end
   return vim.lsp.buf.code_action(opts)

@@ -1,35 +1,7 @@
 local M = {}
 local api = vim.api
-local defaults = { key_prefix = "<LocalLeader>", keymaps = {} }
-local shared = vim.deepcopy(defaults)
-function M.validate(opts)
-  assert(type(opts) == "table", "UI options must be a table")
-  if opts.key_prefix ~= nil then
-    assert(type(opts.key_prefix) == "string" and opts.key_prefix ~= "", "key_prefix must be a nonempty string")
-  end
-  if opts.keymaps ~= nil then
-    assert(type(opts.keymaps) == "table", "keymaps must be an action table")
-    for action, keys in pairs(opts.keymaps) do
-      assert(type(action) == "string", "keymap action names must be strings")
-      assert(
-        keys == false or type(keys) == "string" or type(keys) == "table" and vim.islist(keys),
-        "action keys must be a string, list, or false"
-      )
-      if type(keys) == "table" then
-        for _, key in ipairs(keys) do
-          assert(type(key) == "string", "action keys must contain strings")
-        end
-      end
-    end
-  end
-end
-function M.configure(opts)
-  M.validate(opts)
-  shared = vim.tbl_deep_extend("force", vim.deepcopy(defaults), vim.deepcopy(opts))
-end
-function M.config()
-  return vim.deepcopy(shared)
-end
+local config = require("lsp-tools.config")
+
 function M.label(lhs)
   lhs = lhs
     :gsub("<[Ll]ocal[Ll]eader>", function()
@@ -46,7 +18,7 @@ function M.new(buf, opts)
   function self:resolve(action, default)
     local value = (self.options.keymaps or {})[action]
     if value == nil then
-      value = shared.keymaps[action]
+      value = config.get("ui", "keymaps", action)
     end
     if value == nil then
       value = default
@@ -57,9 +29,10 @@ function M.new(buf, opts)
     if type(value) == "string" then
       value = { value }
     end
+    local prefix = self.options.key_prefix or config.get("ui", "key_prefix")
     return vim.tbl_map(function(key)
       return (key:gsub("<prefix>", function()
-        return self.options.key_prefix or shared.key_prefix
+        return prefix
       end))
     end, value or {})
   end

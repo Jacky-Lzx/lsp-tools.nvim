@@ -34,6 +34,41 @@ assert(vim.deep_equal(before, plugin.configuration()))
 local ok, wrap_error = pcall(plugin.update, { inspect = { wrap = "off" } })
 assert(not ok and tostring(wrap_error):find("inspect.wrap must be boolean", 1, true))
 assert(vim.deep_equal(before, plugin.configuration()))
+
+plugin.update({ rename = { enabled = false, backend = "ignored" }, ui = { keymaps = { help = false } } })
+local disabled = plugin.configuration()
+assert(disabled.enabled.rename == false and vim.deep_equal(disabled.options.rename, before.options.rename))
+assert(disabled.ui.keymaps.help == false and vim.deep_equal(disabled.ui.keymaps.close, { "z" }))
+plugin.update({ rename = true })
+assert(
+  plugin.configuration().enabled.rename and vim.deep_equal(plugin.configuration().options.rename, before.options.rename)
+)
+plugin.update({ rename = { delta = { args = {} } } })
+assert(next(plugin.configuration().options.rename.delta.args) == nil)
+
+local prior = plugin.configuration()
+local code_actions = require("lsp-tools.code_actions")
+local setup_actions = code_actions.setup
+local rejected_candidate
+code_actions.setup = function(candidate)
+  if candidate.request_timeout == 12345 then
+    rejected_candidate = plugin.configuration()
+    error("fixture setup failed")
+  end
+  return setup_actions(candidate)
+end
+local select_before = vim.ui.select
+local applied, apply_error = pcall(plugin.update, {
+  code_actions = { request_timeout = 12345 },
+  ui = { key_prefix = "<Leader>x" },
+})
+code_actions.setup = setup_actions
+assert(not applied and tostring(apply_error):find("fixture setup failed", 1, true))
+assert(rejected_candidate.options.code_actions.request_timeout == 12345)
+assert(rejected_candidate.ui.key_prefix == "<Leader>x")
+assert(vim.deep_equal(prior, plugin.configuration()), "A failed tool setup must not publish the candidate")
+assert(vim.ui.select == select_before, "Failed configuration preserves the native selection integration")
+
 plugin.setup()
 assert(not plugin.configuration().enabled.lightbulb)
 assert(next(plugin.configuration().options.rename) == nil)
