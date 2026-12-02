@@ -51,24 +51,9 @@ function M.close(s, native_close)
   if s.group then
     vim.api.nvim_del_augroup_by_id(s.group)
   end
-  if native_close then
-    return
-  end
-  if s.float then
-    s.float:close()
-    return
-  end
-  if vim.api.nvim_win_is_valid(s.win) and vim.api.nvim_win_get_buf(s.win) == s.out then
-    local ok = pcall(vim.api.nvim_win_close, s.win, true)
-    if not ok and vim.api.nvim_win_is_valid(s.win) then
-      local buf = vim.api.nvim_buf_is_valid(s.ctx.buf) and s.ctx.buf or vim.api.nvim_create_buf(true, false)
-      vim.wo[s.win].winfixbuf = false
-      vim.api.nvim_win_set_buf(s.win, buf)
-      window.set(s.win, s.source_options or {})
-    end
-  end
-  if vim.api.nvim_buf_is_valid(s.out) then
-    vim.api.nvim_buf_delete(s.out, { force = true })
+  if not native_close then
+    local view = s.float or s.split
+    view:close()
   end
 end
 
@@ -94,10 +79,7 @@ local function split_layout(ctx, opts)
   return layout
 end
 
-local function open_split(ctx, opts, original, filetype)
-  local out = vim.api.nvim_create_buf(false, true)
-  vim.bo[out].bufhidden = "wipe"
-  vim.bo[out].filetype = filetype
+local function open_split(s, opts, original, filetype)
   local source_options = {}
   for _, name in ipairs({
     "foldexpr",
@@ -111,9 +93,21 @@ local function open_split(ctx, opts, original, filetype)
   for name in pairs(window_options) do
     source_options[name] = vim.wo[original][name]
   end
-  local win = vim.api.nvim_open_win(out, opts.focus ~= false, split_layout(ctx, opts))
-  window.set(win, window_options)
-  return win, out, source_options
+  s.source_options = source_options
+  return require("base_tools.split").open({
+    config = split_layout(s.ctx, opts),
+    enter = opts.focus ~= false,
+    buf_options = { filetype = filetype },
+    win_options = window_options,
+    fallback = function()
+      return s.ctx.buf, source_options
+    end,
+    on_close = function()
+      if s.key then
+        M.close(s, true)
+      end
+    end,
+  })
 end
 
 function M.open(name, ctx, opts)
@@ -134,7 +128,8 @@ function M.open(name, ctx, opts)
     })
     s.win, s.out = s.float.win, s.float.buf
   else
-    s.win, s.out, s.source_options = open_split(ctx, opts, original, filetype)
+    s.split = open_split(s, opts, original, filetype)
+    s.win, s.out = s.split.win, s.split.buf
   end
   local win, out = s.win, s.out
   s.key = name .. ":" .. vim.api.nvim_get_current_tabpage()
@@ -151,18 +146,19 @@ function M.open(name, ctx, opts)
     s.bindings:show_help(win)
   end, "Show key bindings")
   s.group = vim.api.nvim_create_augroup("LspToolsPanel" .. out, { clear = true })
-  vim.api.nvim_create_autocmd("WinClosed", {
-    group = s.group,
-    pattern = tostring(win),
-    callback = function()
-      -- Native close is already underway, and bufhidden=wipe will release the float buffer.
-      M.close(s, s.float ~= nil)
-    end,
-  })
+  if s.float then
+    vim.api.nvim_create_autocmd("WinClosed", {
+      group = s.group,
+      pattern = tostring(win),
+      callback = function()
+        M.close(s, true)
+      end,
+    })
+  end
   vim.api.nvim_create_autocmd("BufWipeout", {
     group = s.group,
     callback = function(ev)
-      if ev.buf == s.out then
+      if s.float and ev.buf == s.out then
         M.close(s, true)
       elseif not opts.persistent and ev.buf == s.ctx.buf then
         M.close(s)

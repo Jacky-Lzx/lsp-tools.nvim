@@ -34,12 +34,7 @@ function M.options(overrides)
   return vim.tbl_extend("force", {}, defaults, overrides or {})
 end
 
-function M.set(win, options)
-  for name, value in pairs(options) do
-    -- [0] changes only the local value, including for global-local options.
-    vim.wo[win][0][name] = value
-  end
-end
+M.set = require("base_tools.window").set_options
 
 function M.apply(win, overrides)
   M.set(win, M.options(overrides))

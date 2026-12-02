@@ -14,7 +14,7 @@ Native LSP workflows with previews, persistent results and inspection.
 
 ## Requirements
 
-Neovim **0.12+** and base-tools.nvim 0.1.x (at least 0.1.12). Search pickers,
+Neovim **0.12+** and base-tools.nvim 0.1.x (at least 0.1.13). Search pickers,
 code actions and rename use selection-tools.nvim 0.1.x. Code-action and rename
 previews also use git-tools.nvim 0.1.x. Install your language servers separately.
 nvim-lspconfig optionally supplies server definitions. Native hover and signature

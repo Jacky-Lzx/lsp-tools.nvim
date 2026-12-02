@@ -202,6 +202,17 @@ local function run()
   defaults(win, "native hover")
   api.nvim_win_close(win, true)
 
+  api.nvim_set_current_win(owner)
+  s = panel.open("native-close", require("lsp-tools.request").context())
+  local close_count = 0
+  s.on_close = function()
+    close_count = close_count + 1
+  end
+  api.nvim_win_close(s.win, true)
+  check(not panel.get("native-close") and not api.nvim_buf_is_valid(s.out), "native close releases the panel")
+  panel.close(s)
+  check(close_count == 1, "native close notifies the panel owner once")
+
   -- A panel left as the tab's last window must unlock only during its own teardown.
   api.nvim_set_current_win(owner)
   s = panel.open("last-window", require("lsp-tools.request").context())
