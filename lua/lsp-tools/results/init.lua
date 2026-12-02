@@ -6,7 +6,6 @@ local model = require("lsp-tools.results.model")
 local view = require("lsp-tools.results.view")
 local folds = require("lsp-tools.results.folds")
 local config
-local enabled = false
 local sessions, cache, cache_order = {}, {}, {}
 local ns = api.nvim_create_namespace("lsp-tools.results")
 local render, refresh, preview
@@ -387,7 +386,7 @@ function M.export(v)
   render(v)
 end
 function M.open(items, opts)
-  if not enabled then
+  if not config then
     return false
   end
   opts = opts or {}
@@ -710,6 +709,9 @@ function M.open(items, opts)
   return v
 end
 function M.source(name, opts)
+  if not config then
+    return false
+  end
   opts = opts or {}
   local id = opts.id or name
   if opts.toggle and M.current(id) then
@@ -722,9 +724,15 @@ function M.source(name, opts)
   return require("lsp-tools.results.sources." .. name).open(M, options)
 end
 function M.from_picker(picker, opts)
+  if not config then
+    return false
+  end
   return require("lsp-tools.results.picker").open(M, picker, opts)
 end
 function M.history(opts)
+  if not config then
+    return false
+  end
   return require("lsp-tools.results.history").open(M, opts)
 end
 function M.selected(v)
@@ -737,8 +745,8 @@ function M.preview(v)
   preview(v)
 end
 function M.disable()
+  config = nil
   pcall(api.nvim_del_augroup_by_name, "LspToolsResultsIcons")
-  enabled = false
   view.disable()
   if package.loaded["lsp-tools.results.picker"] then
     package.loaded["lsp-tools.results.picker"].cancel()
@@ -751,7 +759,7 @@ function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("results", opts or {})
   M.disable()
   view.setup()
-  config, enabled = next_config, true
+  config = next_config
   local group = api.nvim_create_augroup("LspToolsResultsIcons", { clear = true })
   require("lsp-tools.ui.icons").watch(group, function()
     for v in pairs(sessions) do

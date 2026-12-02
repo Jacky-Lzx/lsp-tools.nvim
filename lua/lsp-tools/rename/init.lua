@@ -4,7 +4,6 @@ local preview = require("lsp-tools.code_actions.preview")
 local render = require("lsp-tools.code_actions.render")
 local workspace = require("lsp-tools.rename.workspace_edit")
 local config
-local enabled = false
 local active, group
 local watch
 
@@ -47,7 +46,7 @@ local function close(token, from_picker)
 end
 
 local function source_valid(token, position)
-  return enabled
+  return config ~= nil
     and active == token
     and not token.closed
     and vim.api.nvim_buf_is_valid(token.buf)
@@ -339,7 +338,7 @@ end
 function M.rename(new_name, opts)
   assert(new_name == nil or type(new_name) == "string", "new_name must be a string")
   opts = opts or {}
-  if not enabled then
+  if not config then
     notify("Rename preview is disabled")
     return
   end
@@ -404,7 +403,7 @@ function M.cancel()
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   M.cancel()
   if group then
     vim.api.nvim_clear_autocmds({ group = group })
@@ -414,7 +413,7 @@ end
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("rename", opts or {})
   M.disable()
-  config, enabled = next_config, true
+  config = next_config
 end
 
 watch = function()

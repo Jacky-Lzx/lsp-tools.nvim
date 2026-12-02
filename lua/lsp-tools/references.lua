@@ -3,7 +3,6 @@ local timer = require("base_tools.timer")
 local method = "textDocument/documentHighlight"
 local namespace = vim.api.nvim_create_namespace("lsp-tools.references")
 local config
-local enabled = false
 local state, group
 
 local function cancel_requests(token)
@@ -44,7 +43,9 @@ end
 
 local function allowed()
   local mode = vim.api.nvim_get_mode().mode
-  return enabled and vim.bo.buftype == "" and (mode == "n" or mode:match("^ni") ~= nil or mode:match("^[ic]") ~= nil)
+  return config ~= nil
+    and vim.bo.buftype == ""
+    and (mode == "n" or mode:match("^ni") ~= nil or mode:match("^[ic]") ~= nil)
 end
 
 local function valid(token, cursor)
@@ -277,7 +278,7 @@ function M.jump(count, opts)
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   if group then
     vim.api.nvim_clear_autocmds({ group = group })
   end
@@ -288,7 +289,6 @@ function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("references", opts or {})
   M.disable()
   config = next_config
-  enabled = true
   group = vim.api.nvim_create_augroup("LspToolsReferences", { clear = true })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufEnter", "WinEnter", "ModeChanged", "LspAttach" }, {
     group = group,
@@ -309,7 +309,7 @@ function M.setup(opts)
       end
       if event.event == "LspDetach" then
         vim.schedule(function()
-          if enabled then
+          if config == next_config then
             refresh()
           end
         end)

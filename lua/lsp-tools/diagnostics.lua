@@ -3,7 +3,6 @@ local timer = require("base_tools.timer")
 
 local panel = require("lsp-tools.ui.panel")
 local request = require("lsp-tools.lsp.request")
-local enabled = false
 local config
 local sessions = {}
 local render, refresh
@@ -131,7 +130,7 @@ end
 
 function M.fix(s, advance)
   s = s or panel.get("diagnostics")
-  if not enabled or not panel.alive(s) or not s.items[s.index] then
+  if not config or not panel.alive(s) or not s.items[s.index] then
     return false
   end
   local d = s.items[s.index]
@@ -241,7 +240,7 @@ function M.fix(s, advance)
 end
 
 function M.open(opts)
-  if not enabled or vim.bo.buftype ~= "" then
+  if not config or vim.bo.buftype ~= "" then
     return false
   end
   opts = opts or {}
@@ -348,7 +347,7 @@ function M.toggle()
 end
 
 function M.disable()
-  enabled = false
+  config = nil
 
   for s in pairs(vim.tbl_extend("force", {}, sessions)) do
     panel.close(s)
@@ -359,7 +358,7 @@ function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("diagnostics", opts or {})
 
   M.disable()
-  config, enabled = next_config, true
+  config = next_config
 end
 
 return M

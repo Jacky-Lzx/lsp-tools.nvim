@@ -1,7 +1,6 @@
 local M = {}
 local request = require("lsp-tools.lsp.request")
 local panel = require("lsp-tools.ui.panel")
-local enabled = false
 local config
 local sessions, choosing = {}, {}
 local specs = {
@@ -427,7 +426,7 @@ local function open(ctx, client, kind, direction, opts)
   return s
 end
 function M.open(kind, opts)
-  if not enabled or vim.bo.buftype ~= "" then
+  if not config or vim.bo.buftype ~= "" then
     return false
   end
   opts = opts or {}
@@ -455,7 +454,7 @@ function M.open(kind, opts)
     end,
   }, function(client)
     vim.schedule(function()
-      if client and enabled and choosing[kind] == token and request.valid(ctx, true) then
+      if client and config and choosing[kind] == token and request.valid(ctx, true) then
         open(ctx, client, kind, direction, opts)
       end
     end)
@@ -463,7 +462,7 @@ function M.open(kind, opts)
   return true
 end
 function M.disable()
-  enabled, choosing = false, {}
+  config, choosing = nil, {}
   for s in pairs(vim.tbl_extend("force", {}, sessions)) do
     panel.close(s)
   end
@@ -471,6 +470,6 @@ end
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("hierarchy", opts or {})
   M.disable()
-  config, enabled = next_config, true
+  config = next_config
 end
 return M

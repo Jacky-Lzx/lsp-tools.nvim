@@ -4,7 +4,7 @@ local timer = require("base_tools.timer")
 local api = vim.api
 local request = require("lsp-tools.lsp.request")
 local model = require("lsp-tools.pickers.model")
-local config = {}
+local config
 local active
 function M.current()
   return active and not active.pending and not active.picker.closed and active.picker or nil
@@ -27,10 +27,15 @@ local function cancel(s)
   s.tokens = {}
 end
 
-function M.disable()
+local function close_picker()
   if active then
     active.picker:close()
   end
+end
+
+function M.disable()
+  config = nil
+  close_picker()
 end
 
 function M.setup(opts)
@@ -295,6 +300,9 @@ local function export(s, picker, loclist, all)
 end
 
 function M.open(kind, opts)
+  if not config then
+    return false
+  end
   opts = vim.tbl_deep_extend("force", {}, config, opts or {})
   local definition = methods[kind]
   assert(definition or kind == "diagnostics", "Unknown LSP picker")
@@ -311,7 +319,7 @@ function M.open(kind, opts)
     vim.notify("No LSP provider supports " .. s.method, vim.log.levels.WARN)
     return false
   end
-  M.disable()
+  close_picker()
   local defaults = kind == "references" and { preview = { title = true } } or {}
   local spec = vim.tbl_deep_extend("force", defaults, opts.picker, {
     prompt = definition and definition[1] or "Diagnostics · " .. (opts.scope or "all") .. " (received)",

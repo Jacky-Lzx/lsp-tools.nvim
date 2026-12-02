@@ -3,11 +3,11 @@ local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
 local ns = vim.api.nvim_create_namespace("lsp-tools.lightbulb")
 local config
-local enabled, group, pending, debounce, marked
+local group, pending, debounce, marked
 local method = "textDocument/codeAction"
 
 local function clients()
-  if not enabled or vim.bo.buftype ~= "" or vim.api.nvim_get_mode().mode:sub(1, 1) ~= "n" then
+  if not config or vim.bo.buftype ~= "" or vim.api.nvim_get_mode().mode:sub(1, 1) ~= "n" then
     return {}
   end
   return vim.lsp.get_clients({ bufnr = vim.api.nvim_get_current_buf(), method = method })
@@ -56,7 +56,7 @@ local function query()
       return params
     end,
   }, function(results)
-    if not enabled or not request.valid(ctx, true) then
+    if not config or not request.valid(ctx, true) then
       return
     end
     for _, result in ipairs(results) do
@@ -87,7 +87,7 @@ local function schedule()
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   clear()
   if debounce then
     debounce:close()
@@ -102,7 +102,7 @@ end
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("lightbulb", opts or {})
   M.disable()
-  config, enabled = next_config, true
+  config = next_config
   debounce = timer.new()
   group = vim.api.nvim_create_augroup("LspToolsLightbulb", { clear = true })
   vim.api.nvim_create_autocmd(

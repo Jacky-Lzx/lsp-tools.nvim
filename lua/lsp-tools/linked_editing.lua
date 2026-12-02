@@ -3,15 +3,16 @@ local M = {}
 local sessions = {}
 local method = "textDocument/linkedEditingRange"
 local request = require("lsp-tools.lsp.request")
-local enabled, setup_group = false, nil
+local setup_group
 local config
 
 -- A repeated character class covers common HTML/XML and TeX providers. Other
 -- ECMAScript expressions need an explicit validator, not a lossy regex guess.
 local function validator(pattern)
-  if config.validate then
+  local validate = config.validate
+  if validate then
     return function(text)
-      return config.validate(text, pattern)
+      return validate(text, pattern)
     end
   end
   if not pattern then
@@ -38,7 +39,7 @@ local function validator(pattern)
 end
 
 function M.attach(client, bufnr)
-  if not enabled or not client:supports_method(method, bufnr) then
+  if not config or not client:supports_method(method, bufnr) then
     return
   end
   if sessions[bufnr] then
@@ -72,6 +73,9 @@ function M.attach(client, bufnr)
   end
 
   local function refresh()
+    if not config or sessions[bufnr] ~= state then
+      return
+    end
     state.generation = state.generation + 1
     local generation = state.generation
     if state.pending then
@@ -240,7 +244,7 @@ function M.attach(client, bufnr)
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   for _, state in pairs(vim.tbl_extend("force", {}, sessions)) do
     state.detach()
   end
@@ -253,7 +257,7 @@ end
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("linked_editing", opts or {})
   M.disable()
-  config, enabled = next_config, true
+  config = next_config
   local function attach(buf)
     if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" or #vim.fn.win_findbuf(buf) == 0 then
       return
@@ -279,7 +283,7 @@ function M.setup(opts)
     group = setup_group,
     callback = function(ev)
       vim.schedule(function()
-        if enabled then
+        if config == next_config then
           attach(ev.buf)
         end
       end)

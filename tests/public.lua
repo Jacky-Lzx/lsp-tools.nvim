@@ -77,14 +77,18 @@ local after = function(...)
 end
 vim.ui.select = after
 tools.setup({ code_actions = false })
-vim.ui.select({ { action = { title = "old" }, ctx = { client_id = 1, bufnr = 1 } } }, {
+local legacy_entries = { { action = { title = "old" }, ctx = { client_id = 1, bufnr = 1 } } }
+local legacy_options = {
   kind = "codeaction",
   format_item = function()
     return "old"
   end,
-}, function() end)
+}
+vim.ui.select(legacy_entries, legacy_options, function() end)
 check(delegated == 1, "disabled wrappers delegate even when captured by another provider")
 tools.setup()
+wrapped(legacy_entries, legacy_options, function() end)
+check(delegated == 2, "re-enabling the adapter does not reactivate a superseded wrapper")
 check(not pcall(tools.setup, { code_actions = "bad" }), "invalid feature configuration fails")
 check(not pcall(tools.setup, { references = "bad" }), "invalid reference configuration fails")
 check(not pcall(tools.setup, { rename = "bad" }), "invalid rename configuration fails")

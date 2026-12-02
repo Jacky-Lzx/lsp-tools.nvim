@@ -7,7 +7,6 @@ local recorder = require("lsp-tools.inspect.recorder")
 local views = require("lsp-tools.inspect.views")
 local server_status = require("lsp-tools.servers.status")
 local ns = vim.api.nvim_create_namespace("LspToolsInspect")
-local enabled = false
 local config
 local sessions = {}
 
@@ -179,7 +178,7 @@ local function select_page(s, page)
 end
 
 function M.open(opts)
-  if not enabled then
+  if not config then
     return false
   end
   opts = opts or {}
@@ -293,7 +292,7 @@ function M.open(opts)
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   recorder.disable()
   for s in pairs(vim.tbl_extend("force", {}, sessions)) do
     panel.close(s)
@@ -304,7 +303,6 @@ function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("inspect", opts or {})
   M.disable()
   config = next_config
-  enabled = true
   recorder.setup()
 end
 

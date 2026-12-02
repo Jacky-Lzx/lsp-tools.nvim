@@ -298,19 +298,19 @@ local function render(buf, win, markdown, opts, styles, has_examples)
 end
 
 function M.disable()
-  if not installed then
+  local state = installed
+  if not state then
     return
   end
-  installed.enabled = false
-  require("lsp-tools.hover.scroll").close()
-  if installed.stop then
-    installed.stop()
-  end
-  if vim.lsp.util.open_floating_preview == installed.wrapper then
-    vim.lsp.util.open_floating_preview = installed.original
-  end
-  api.nvim_del_augroup_by_id(installed.group)
   installed = nil
+  require("lsp-tools.hover.scroll").close()
+  if state.stop then
+    state.stop()
+  end
+  if vim.lsp.util.open_floating_preview == state.wrapper then
+    vim.lsp.util.open_floating_preview = state.original
+  end
+  api.nvim_del_augroup_by_id(state.group)
 end
 
 function M.setup(opts)
@@ -319,11 +319,11 @@ function M.setup(opts)
   if opts == false then
     return
   end
-  local state = { enabled = true, original = vim.lsp.util.open_floating_preview }
+  local state = { original = vim.lsp.util.open_floating_preview }
   state.wrapper = function(contents, syntax, options)
     local method = options and options.focus_id
     local signature = method == "textDocument/signatureHelp"
-    if not state.enabled or (method ~= "textDocument/hover" and not signature) then
+    if installed ~= state or (method ~= "textDocument/hover" and not signature) then
       return state.original(contents, syntax, options)
     end
     local styled = vim.tbl_extend("force", {

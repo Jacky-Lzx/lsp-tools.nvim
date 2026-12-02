@@ -1,6 +1,6 @@
 local M = {}
 local request = require("lsp-tools.lsp.request")
-local enabled, group, active = false, nil, nil
+local group, active
 local config
 local watch
 
@@ -16,7 +16,7 @@ local function cancel()
 end
 
 local function valid(token)
-  return enabled and active == token and request.valid(token.ctx, true)
+  return config ~= nil and active == token and request.valid(token.ctx, true)
 end
 
 local function fallback(token)
@@ -81,7 +81,7 @@ local function choose(token, item)
 end
 
 function M.open(opts)
-  if not enabled or vim.bo.buftype ~= "" then
+  if not config or vim.bo.buftype ~= "" then
     return false
   end
   opts = opts or {}
@@ -153,18 +153,14 @@ function M.open(opts)
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   cancel()
-  if group then
-    vim.api.nvim_del_augroup_by_id(group)
-    group = nil
-  end
 end
 
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("links", opts or {})
   M.disable()
-  config, enabled = next_config, true
+  config = next_config
 end
 
 watch = function()

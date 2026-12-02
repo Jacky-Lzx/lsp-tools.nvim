@@ -25,7 +25,6 @@ local unfiltered_filetypes = {
 }
 local sessions = {}
 local group, watch
-local enabled = false
 local window_options = window.options({
   wrap = false,
   cursorline = true,
@@ -401,7 +400,7 @@ local function fold(s, action)
 end
 
 function M.open(opts)
-  if not enabled then
+  if not config then
     return
   end
   opts = opts or {}
@@ -560,7 +559,7 @@ function M.toggle()
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   local active = vim.tbl_values(sessions)
   for _, s in ipairs(active) do
     close(s)
@@ -574,11 +573,10 @@ end
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("outline", opts or {})
   M.disable()
-  config = next_config
-  enabled = config.enabled ~= false
-  if not enabled then
+  if next_config.enabled == false then
     return
   end
+  config = next_config
   highlights()
 end
 

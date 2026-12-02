@@ -2,7 +2,6 @@ local M = {}
 
 local config
 local installed, previous_select
-local enabled = false
 local setup_group
 
 local function notify(message)
@@ -15,7 +14,7 @@ end
 
 -- Reuse the preview/apply path for contextual workflows that already requested actions.
 function M.pick(entries, on_applied, on_cancel)
-  if not enabled then
+  if not config then
     notify("Enable code_actions to preview diagnostic fixes")
     return false
   end
@@ -32,18 +31,19 @@ function M.pick(entries, on_applied, on_cancel)
 end
 
 function M.setup(opts)
-  config = require("lsp-tools.config").tool("code_actions", opts or {})
-  enabled = true
+  local next_config = require("lsp-tools.config").tool("code_actions", opts or {})
+  config = next_config
   local function install()
     if vim.ui.select == installed then
       return
     end
     local previous = vim.ui.select
     previous_select = previous
-    installed = function(items, options, callback)
+    local function wrapper(items, options, callback)
       options = options or {}
       -- Neovim's codeaction item shape is internal: safely delegate if it changes.
-      local supported = enabled
+      local supported = config ~= nil
+        and installed == wrapper
         and options.kind == "codeaction"
         and #items > 0
         and type(options.format_item) == "function"
@@ -60,7 +60,8 @@ function M.setup(opts)
       end
       return previous(items, options, callback)
     end
-    vim.ui.select = installed
+    installed = wrapper
+    vim.ui.select = wrapper
   end
   install()
   if vim.v.vim_did_enter == 0 then
@@ -70,7 +71,7 @@ function M.setup(opts)
       once = true,
       callback = function()
         vim.schedule(function()
-          if enabled then
+          if config == next_config then
             install()
           end
         end)
@@ -81,7 +82,9 @@ end
 
 ---Disable the adapter without replacing a UI provider installed by another plugin.
 function M.disable()
-  enabled = false
+  config = nil
+  local wrapper, original = installed, previous_select
+  installed, previous_select = nil, nil
   local requests = package.loaded["lsp-tools.code_actions.request"]
   if requests then
     requests.cancel()
@@ -93,13 +96,13 @@ function M.disable()
   if picker then
     picker.disable()
   end
-  if installed and vim.ui.select == installed then
-    vim.ui.select = previous_select
+  if wrapper and vim.ui.select == wrapper then
+    vim.ui.select = original
   end
 end
 
 function M.code_action(opts)
-  if not enabled then
+  if not config then
     return vim.lsp.buf.code_action(opts)
   end
 

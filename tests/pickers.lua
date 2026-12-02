@@ -456,6 +456,12 @@ check(
   p.closed and a.cancelled and not tools.lsp_references(),
   "disabling pickers closes UI and cancels pending requests"
 )
+check(require("lsp-tools.pickers").open("references") == false, "disabled picker rejects direct calls")
+tools.update({ pickers = { debounce = 1, jump_single = false } })
+p = opened("definitions", { jump_single = true })
+local replacement = opened("definitions", { jump_single = true })
+check(p.closed and not replacement.closed, "replacing a picker keeps the feature usable")
+replacement:close()
 check(not package.loaded.snacks and not package.loaded["snacks.picker"], "LSP pickers require no Snacks")
 print(("LSP selection pickers: %d assertions passed"):format(count))
 vim.cmd("qa!")

@@ -3,7 +3,6 @@ local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
 local panel = require("lsp-tools.ui.panel")
 local config
-local enabled = false
 local sessions = {}
 local refresh
 
@@ -95,7 +94,7 @@ refresh = function(s)
 end
 
 function M.open(opts)
-  if not enabled then
+  if not config then
     return false
   end
   opts = opts or {}
@@ -198,7 +197,7 @@ function M.open(opts)
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   for s in pairs(vim.tbl_extend("force", {}, sessions)) do
     panel.close(s)
   end
@@ -207,7 +206,7 @@ end
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("hover", opts or {})
   M.disable()
-  config, enabled = next_config, true
+  config = next_config
 end
 
 return M
