@@ -22,17 +22,9 @@ M.tools = {
 local string_value = validators.type("string")
 local false_value = validators.one_of({ false })
 
-local function validate_keymap(value)
-  local ok, parsed = pcall(require("base_tools.keymap").resolve_config, value, { name = "keymap" })
-  if not ok then
-    return false, tostring(parsed)
-  end
-  return true
-end
-
 local ui_fields = {
   key_prefix = { default = "<LocalLeader>", validate = validators.nonempty_string() },
-  keymap = { replace = true, validate = validators.optional(validate_keymap) },
+  keymap = { replace = true, validate = validators.optional(validators.keymap()) },
 }
 
 -- An explicitly updated keymap is a complete specification for its configuration layer.
