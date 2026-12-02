@@ -69,7 +69,7 @@ local function run()
   local function winbar(target)
     return api.nvim_eval_statusline(vim.wo[target].winbar, { winid = target, use_winbar = true, highlights = true })
   end
-  local function typing(target, render)
+  local function typing(target)
     if not tui then
       return
     end
@@ -82,7 +82,7 @@ local function run()
     })
     local function stable()
       assert(text(target) == "alpha › beta", "typing never blanks the cached path")
-      local rendered = render()
+      local rendered = winbar(target).str
       assert(
         rendered:find("alpha", 1, true) and rendered:find("beta", 1, true),
         "typing never blanks the rendered winbar"
@@ -140,9 +140,7 @@ local function run()
       return line:find("alpha", 1, true) and line:find("beta", 1, true)
     end, "terminal top row displays both scopes")
   end
-  typing(win, function()
-    return winbar(win).str
-  end)
+  typing(win)
   local before = requests
   api.nvim_win_set_cursor(win, { 5, 2 })
   api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
@@ -152,71 +150,24 @@ local function run()
   api.nvim_win_set_cursor(split, { 3, 4 })
   assert(text(split) == "alpha › beta" and text(win) == "alpha", "split paths are independent")
   assert(requests == before, "navigation does not query LuaLS")
-  -- Exercise the installed lualine implementation, replacing the Trouble function.
-  tools.setup({
-    code_actions = false,
-    references = false,
-    rename = false,
-    outline = false,
-    breadcrumbs = { debounce = 30, request_timeout = 10000 },
-  })
-  vim.opt.rtp:append(assert(vim.env.LUALINE_DIR))
-  local lualine = require("lualine")
-  lualine.setup({
-    options = {
-      icons_enabled = false,
-      theme = "auto",
-      component_separators = "",
-      section_separators = "",
-    },
-    winbar = {
-      lualine_a = { "filename" },
-      lualine_b = { {
-        function()
-          return tools.breadcrumbs()
-        end,
-      } },
-    },
-    inactive_winbar = {
-      lualine_b = { {
-        function()
-          return tools.breadcrumbs()
-        end,
-      } },
-    },
-  })
-  wait(function()
-    return text(split) == "alpha › beta"
-  end, "component mode receives symbols")
-  local function actual(target)
-    return api.nvim_win_call(target, function()
-      return lualine.winbar()
-    end)
-  end
   assert(
-    actual(split):find("alpha", 1, true) and actual(split):find("beta", 1, true),
-    "actual lualine component renders hierarchy"
+    winbar(split).str:find("alpha", 1, true) and winbar(split).str:find("beta", 1, true),
+    "focused winbar renders both scopes"
   )
   assert(
-    actual(win):find("alpha", 1, true) and not actual(win):find("beta", 1, true),
-    "inactive lualine window uses its own cursor"
+    winbar(win).str:find("alpha", 1, true) and not winbar(win).str:find("beta", 1, true),
+    "inactive winbar uses its own cursor"
   )
-  typing(split, function()
-    lualine.refresh({ force = true })
-    return actual(split)
-  end)
   api.nvim_buf_set_lines(buf, 1, 2, false, { "  local function updated()" })
   api.nvim_exec_autocmds("TextChanged", { buffer = buf })
   assert(text(split) == "alpha › beta", "editing preserves the path until its replacement arrives")
   wait(function()
     return text(split) == "alpha › updated"
   end, "LuaLS refreshes renamed scope")
-  lualine.refresh({ force = true })
-  assert(actual(split):find("updated", 1, true), "actual lualine reflects live symbol edits")
-  api.nvim_win_close(split, true)
+  assert(winbar(split).str:find("updated", 1, true), "native winbar reflects live symbol edits")
   api.nvim_win_set_cursor(win, { 7, 0 })
   assert(text() == "", "outside any function renders empty")
-  local previous = vim.wo[win].winbar
+  vim.wo[win].winbar = "external winbar"
   tools.setup({
     code_actions = false,
     references = false,
@@ -224,10 +175,11 @@ local function run()
     outline = false,
     breadcrumbs = false,
   })
-  assert(vim.wo[win].winbar == previous, "disable leaves lualine winbar owned by lualine")
+  assert(vim.wo[win].winbar == "external winbar", "disable preserves the external winbar")
+  assert(vim.wo[split].winbar == "", "disable restores the winbar it still owns")
   client:stop(true)
   io.stdout:write(
-    ("breadcrumbs %s: real LuaLS, native winbar, lualine, split cursors and live edits passed\n"):format(
+    ("breadcrumbs %s: real LuaLS, native winbar, split cursors and live edits passed\n"):format(
       tui and "TUI" or "headless"
     )
   )

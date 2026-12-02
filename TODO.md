@@ -47,11 +47,11 @@ key mappings belong to the user's configuration.
 
 ## Current-location breadcrumbs
 
-- [x] Render the enclosing LSP symbol path as a lualine component or optional native winbar.
+- [x] Render the enclosing LSP symbol path through the public component API or the optional native winbar.
 - [x] Follow each window's cursor using a shared per-buffer cache without cursor-triggered requests.
 - [x] Preserve hierarchy, Unicode positions, semantic icons/colors, and optional LaTeX section filtering.
 - [x] Cancel obsolete requests and preserve other winbar providers on setup and disable.
-- [x] Verify real LuaLS, installed lualine, terminal rendering, split cursors, and live edits.
+- [x] Verify real LuaLS, terminal rendering, split cursors, and live edits.
 
 ## Linked editing
 

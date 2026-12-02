@@ -136,9 +136,8 @@ local function run()
   end, "configured preview opens")
   local preview = v.preview
   assert(preview.highlight_backend == "treesitter" and preview.filetype == "lua")
-  require("lualine").refresh({ scope = "tabpage", place = { "winbar" }, force = true })
-  assert(vim.wo[preview.win].winbar == "", "lualine leaves the preview float alone")
   vim.cmd("redraw!")
+  assert(vim.wo[preview.win].winbar == "", "the preview float has no winbar")
   local keyword = vim.fn.screenpos(preview.win, preview.code_start, 1)
   local literal = vim.fn.screenpos(preview.win, preview.code_start, 16)
   assert(
@@ -221,16 +220,7 @@ local function run()
       return v
     end, "configured " .. binding[1] .. " opens result view")
     assert(api.nvim_get_current_win() == win, "opening retains source focus")
-    local lualine = require("lualine")
-    local excluded = lualine.get_config().options.disabled_filetypes.winbar
-    assert(vim.tbl_contains(excluded, "lsp-tools-results"), "resolved winbar exclusions retain result windows")
-    if debugging then
-      for _, filetype in ipairs({ "dap-view", "dap-view-term", "dap-repl" }) do
-        assert(vim.tbl_contains(excluded, filetype), "resolved exclusions also retain " .. filetype)
-      end
-    end
-    lualine.refresh({ scope = "tabpage", place = { "winbar" }, force = true })
-    assert(vim.wo[v.win].winbar:find("LspToolsResultsTitle", 1, true), "lualine refresh preserves the result title bar")
+    assert(vim.wo[v.win].winbar:find("LspToolsResultsTitle", 1, true), "result window shows its title bar")
     if binding[2] == "diagnostics" then
       api.nvim_set_current_win(v.win)
       results.select(v, v.items[1].id)
@@ -294,7 +284,6 @@ local function run()
         iteration = iteration + 1
         api.nvim_set_current_win(iteration % 2 == 0 and v.win or win)
         vim.diagnostic.set(ns, buf, { { lnum = 0, col = 4, message = "warning " .. iteration, severity = 2 } })
-        lualine.refresh({ scope = "tabpage", place = { "winbar" }, force = true })
         local next_frame = vim.uv.hrtime() + 100e6
         while vim.uv.hrtime() < next_frame do
           coroutine.yield()
@@ -365,13 +354,10 @@ local function run()
   vim.cmd("checkhealth lsp-tools")
   wait(function()
     return vim.bo.filetype == "checkhealth"
-      and table.concat(api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("lualine preserves", 1, true)
+      and table.concat(api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("Details: :LspTools inspect", 1, true)
   end, "native checkhealth runs against actual configured integrations")
   local report = table.concat(api.nvim_buf_get_lines(0, 0, -1, false), "\n")
-  assert(
-    not report:find("ERROR", 1, true) and not report:find("may flicker", 1, true),
-    "configured dependencies and ownership pass health"
-  )
+  assert(not report:find("ERROR", 1, true), "configured dependencies pass health")
 end
 
 local thread = coroutine.create(run)

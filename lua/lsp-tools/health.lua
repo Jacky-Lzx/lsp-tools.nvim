@@ -95,22 +95,6 @@ function M.check()
     end
   end
 
-  local lualine = package.loaded.lualine
-  if config.enabled.results and type(lualine) == "table" and type(lualine.get_config) == "function" then
-    local ok, value = pcall(lualine.get_config)
-    if ok then
-      local active = next(value.winbar or {}) or next(value.inactive_winbar or {})
-      local excluded = ((value.options or {}).disabled_filetypes or {}).winbar or {}
-      if active and not vim.tbl_contains(excluded, "lsp-tools-results") then
-        problem(
-          "warn",
-          "lualine also manages result winbars; result titles may flicker.",
-          { 'Add "lsp-tools-results" to options.disabled_filetypes.winbar in lualine' }
-        )
-      end
-    end
-  end
-
   table.sort(issues, function(a, b)
     if a.level ~= b.level then
       return a.level == "error"

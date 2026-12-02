@@ -39,19 +39,11 @@ local function has(level, needle)
   end
   return false
 end
-local active
-package.loaded.lualine = {
-  get_config = function()
-    return active
-  end,
-}
-active = { winbar = { lualine_c = { "filename" } }, options = { disabled_filetypes = { winbar = {} } } }
 health.check()
 check(has("ok", "base-tools.nvim 0.1."), "base-tools version reported")
 check(has("ok", "selection-tools.nvim 0.1."), "selection-tools version reported for rename")
 check(has("ok", "git-tools.nvim 0.1."), "git-tools version reported for rename previews")
 check(has("warn", "executable missing; rename"), "missing configured delta is actionable")
-check(has("warn", "result titles may flicker"), "lualine ownership conflict detected")
 check(not has("warn", "No LSP clients"), "an idle server is not a warning")
 check(has("info", "Details: :LspTools inspect"), "full details have an explicit entry point")
 check(not has("info", "deferred"), "normal deferred modules do not add inventory noise")
@@ -67,10 +59,6 @@ check(
     and not package.loaded["snacks.picker"],
   "health does not load interactive implementations or providers"
 )
-active.options.disabled_filetypes.winbar = { "lsp-tools-results" }
-reports = {}
-health.check()
-check(not has("warn", "result titles may flicker"), "proper winbar exclusion accepted")
 local buf, contents, maps =
   vim.api.nvim_get_current_buf(), vim.api.nvim_buf_get_lines(0, 0, -1, false), vim.api.nvim_get_keymap("n")
 health.check()

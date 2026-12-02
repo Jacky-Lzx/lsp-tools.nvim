@@ -220,7 +220,7 @@ local function scan()
     end
     if buf then
       visible[buf] = true
-      -- Existing winbars (including lualine) keep ownership of their window.
+      -- Existing winbar providers keep ownership of their window.
       if config.winbar and windows[win] == nil and (vim.wo[win].winbar == "" or vim.wo[win].winbar == expression) then
         -- Splits inherit the source window's expression.
         windows[win] = ""
@@ -284,7 +284,7 @@ local function escape(value)
   return (value:gsub("[%c]", " "):gsub("%%", "%%%%"))
 end
 
----Return escaped statusline text; safe in lualine and %{%...%} expressions.
+---Return escaped statusline text for use in %{%...%} expressions.
 function M.statusline(opts)
   opts = opts or {}
   local parts = {}

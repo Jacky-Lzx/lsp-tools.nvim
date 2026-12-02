@@ -276,7 +276,7 @@ function M.server_status(buf)
   return require("lsp-tools.servers.status").snapshot(buf)
 end
 
----Render the enclosing symbol path for lualine or a native statusline/winbar.
+---Render the enclosing symbol path as statusline or winbar text.
 ---@param opts? {winid?: integer, color?: boolean, icons?: boolean}
 ---@return string
 function M.breadcrumbs(opts)

@@ -2,7 +2,6 @@
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 export LSP_TOOLS_ROOT="$root"
-export LUALINE_DIR="${LUALINE_DIR:-$HOME/.local/share/nvim/lazy/lualine.nvim}"
 test_tmp=$(mktemp -d)
 trap 'rm -rf "$test_tmp"' EXIT HUP INT TERM
 export LSP_TOOLS_TEST_TMP="$test_tmp"
