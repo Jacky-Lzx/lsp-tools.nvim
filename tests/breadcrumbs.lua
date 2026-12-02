@@ -123,11 +123,14 @@ api.nvim_set_current_win(win)
 setup()
 check(vim.wo[win].winbar == "", "component mode leaves winbar untouched")
 reply()
+requested = #calls
 api.nvim_buf_set_lines(buf, 3, 4, false, { "edited" })
 check(text() == "impl Circuit", "edits retain the tracked scope before TextChanged")
 api.nvim_exec_autocmds("TextChanged", { buffer = buf })
+api.nvim_exec_autocmds("TextChangedI", { buffer = buf })
 check(text() == "impl Circuit", "debounce does not blank the path")
 flush(30)
+check(#calls == requested + 1, "a burst of edits sends one document-symbol request")
 check(text() == "impl Circuit", "pending refresh does not blank the path")
 local stale = calls[#calls]
 api.nvim_buf_set_lines(buf, 3, 4, false, { "edited again" })
@@ -245,6 +248,17 @@ check(calls[#calls] ~= pending, "returning to a hidden document requests a fresh
 reply(symbols)
 api.nvim_win_set_cursor(win, { 2, 4 })
 check(text():find("next", 1, true), "a late hidden-buffer reply does not corrupt the new cache")
+
+local request = second.request
+function second:request(...)
+  local ok, id = request(self, ...)
+  breadcrumbs.disable()
+  return ok, id
+end
+setup()
+second.request = request
+check(calls[#calls].cancelled and text() == "", "disabling during request submission cancels the returned request")
+
 check(not pcall(setup, { request_timeout = 0 }), "invalid timeout rejected")
 check(not pcall(setup, { mode = "bad" }), "invalid mode rejected")
 print(("lsp-tools breadcrumbs: %d assertions passed"):format(count))

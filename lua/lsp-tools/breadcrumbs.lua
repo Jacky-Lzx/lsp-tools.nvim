@@ -1,5 +1,6 @@
 local M = {}
 local api = vim.api
+local timer = require("base_tools.timer")
 local model = require("lsp-tools.outline.model")
 local method = "textDocument/documentSymbol"
 local defaults = {
@@ -31,10 +32,8 @@ local function cancel(doc)
   local pending = doc.pending
   doc.pending = nil
   if pending then
-    if pending.timer then
-      pending.timer:stop()
-      pending.timer:close()
-    end
+    pending.cancelled = true
+    pending.timeout:close()
     if pending.id then
       pcall(pending.client.cancel_request, pending.client, pending.id)
     end
@@ -127,18 +126,14 @@ local function refresh(buf, doc)
   end
   local tick, uri = api.nvim_buf_get_changedtick(buf), vim.uri_from_bufnr(buf)
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
-  local pending = { client = client }
+  local pending = { client = client, timeout = timer.new() }
   doc.pending = pending
   local function finish(err, result)
     if documents[buf] ~= doc or doc.pending ~= pending then
       return
     end
     doc.pending = nil
-    if pending.timer then
-      pending.timer:stop()
-      pending.timer:close()
-      pending.timer = nil
-    end
+    pending.timeout:close()
     if
       not enabled
       or not api.nvim_buf_is_loaded(buf)
@@ -172,18 +167,20 @@ local function refresh(buf, doc)
     finish(true)
     return
   end
+  -- LspRequest autocmds can cancel the work before the request ID is returned.
+  if doc.pending ~= pending then
+    if pending.cancelled and id then
+      pcall(client.cancel_request, client, id)
+    end
+    return
+  end
   pending.id = id
-  pending.timer = vim.uv.new_timer()
-  pending.timer:start(
-    config.request_timeout,
-    0,
-    vim.schedule_wrap(function()
-      if doc.pending == pending then
-        pcall(client.cancel_request, client, id)
-        finish(true)
-      end
-    end)
-  )
+  pending.timeout:start(config.request_timeout, function()
+    if doc.pending == pending then
+      pcall(client.cancel_request, client, id)
+      finish(true)
+    end
+  end)
 end
 
 local function queue(buf, doc, invalidate)
@@ -191,20 +188,17 @@ local function queue(buf, doc, invalidate)
   if invalidate then
     clear(buf, doc)
   end
-  doc.generation = (doc.generation or 0) + 1
-  local generation = doc.generation
   if not select_client(buf, doc) then
+    doc.debounce:cancel()
     clear(buf, doc)
     doc.client = nil
     redraw()
     return
   end
   redraw()
-  vim.defer_fn(function()
-    if documents[buf] == doc and generation == doc.generation then
-      refresh(buf, doc)
-    end
-  end, config.debounce)
+  doc.debounce:start(config.debounce, function()
+    refresh(buf, doc)
+  end)
 end
 
 local function restore(win)
@@ -233,7 +227,7 @@ local function scan()
         vim.wo[win].winbar = expression
       end
       if not documents[buf] then
-        local doc = {}
+        local doc = { debounce = timer.new() }
         documents[buf] = doc
         refresh(buf, doc)
       end
@@ -241,6 +235,7 @@ local function scan()
   end
   for buf, doc in pairs(documents) do
     if not visible[buf] then
+      doc.debounce:close()
       cancel(doc)
       clear(buf, doc)
       documents[buf] = nil
@@ -311,6 +306,7 @@ function M.disable()
   enabled = false
   pcall(api.nvim_del_augroup_by_name, "LspToolsBreadcrumbs")
   for buf, doc in pairs(documents) do
+    doc.debounce:close()
     cancel(doc)
     clear(buf, doc)
   end
