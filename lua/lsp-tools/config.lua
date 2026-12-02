@@ -191,7 +191,7 @@ local tool_fields = {
       validate = validators.optional(validators.any_of(false_value, validators.map_of(table_value, string_value))),
     },
     preview = {
-      default_choice = "off",
+      default_choice = "options",
       choices = {
         off = { value = false },
         options = {

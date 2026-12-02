@@ -105,6 +105,13 @@ for _, win in ipairs(api.nvim_list_wins()) do
     api.nvim_win_close(win, true)
   end
 end
+tools.results({ target }, { id = "preview-defaults" })
+results.close("preview-defaults")
+id = history.list()[1].id
+tools.update({ results = { preview = { layout = "right" } } })
+v = history.restore(results, id)
+check(v.options.preview.layout == "right", "history with no preview overrides inherits the current defaults")
+results.close("preview-defaults")
 local before = history.list()
 tools.setup({ results = { history = 0 } })
 v = tools.results({ { bufnr = source, text = "unrecorded" } }, { id = "disabled-history" })
