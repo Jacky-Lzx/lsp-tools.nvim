@@ -41,14 +41,6 @@ check(
 )
 vim.fn.maparg("<LocalLeader>?", "n", false, true).callback()
 check(not v.help and api.nvim_get_current_win() == v.win, "help closes using the local leader")
-check(
-  not pcall(tools.setup, { ui = { keymaps = { preview = "p" } } }) and api.nvim_win_is_valid(v.win),
-  "legacy configuration is rejected without closing the view"
-)
-for _, opts in ipairs({ { ui = { key_prefix = "x" } }, { results = { key_prefix = "x" } } }) do
-  local ok, err = pcall(tools.update, opts)
-  check(not ok and tostring(err):find("key_prefix was removed", 1, true), "removed prefix option is rejected")
-end
 tools.close_results()
 local h = tools.hover()
 api.nvim_set_current_win(h.win)

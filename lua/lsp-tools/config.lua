@@ -24,16 +24,6 @@ local false_value = validators.one_of({ false })
 
 local keymap_field = { replace = true, validate = validators.optional(validators.keymap()) }
 
-local function validate_ui(opts)
-  if opts.keymaps ~= nil then
-    return false, "keymaps was removed. Use keymap.bindings keyed by shortcuts"
-  end
-  if opts.key_prefix ~= nil then
-    return false, "key_prefix was removed. Use maplocalleader or keymap.bindings"
-  end
-  return true
-end
-
 -- An explicitly updated keymap is a complete specification for its configuration layer.
 function M.merge_update(previous, patch)
   local candidate = vim.tbl_deep_extend("force", {}, previous, patch)
@@ -93,10 +83,8 @@ end
 
 -- Validate supplied options without importing the implementation or its defaults.
 function M.tool(name, opts)
-  local valid, message = validate_ui(opts)
-  assert(valid, name .. "." .. (message or "invalid UI options"))
   if opts.keymap ~= nil then
-    valid, message = keymap_field.validate(opts.keymap)
+    local valid, message = keymap_field.validate(opts.keymap)
     assert(valid, name .. ".keymap " .. (message or "is invalid"))
   end
   if name == "breadcrumbs" then
@@ -224,10 +212,7 @@ end
 M.settings = config.new({
   enabled = { default = {}, validate = validators.map_of(validators.type("boolean"), string_value) },
   options = { fields = options },
-  ui = {
-    fields = { keymap = keymap_field },
-    validate = validate_ui,
-  },
+  ui = { fields = { keymap = keymap_field } },
 })
 
 local applying
