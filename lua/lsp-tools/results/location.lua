@@ -1,5 +1,6 @@
 local M = {}
 local api = vim.api
+M.max_source_bytes = 1024 * 1024
 function M.stat(filename)
   if not filename then
     return nil
@@ -11,7 +12,7 @@ function M.lsp(location, client, cache)
   local uri = assert(location.targetUri or location.uri)
   local range = assert(location.targetSelectionRange or location.range or location.targetRange)
   assert(type(uri) == "string" and range.start.line >= 0 and range.start.character >= 0)
-  local path = uri:sub(1, 7) == "file://" and vim.uri_to_fname(uri) or nil
+  local path = vim.startswith(uri, "file://") and vim.uri_to_fname(uri) or nil
   local buf = path and vim.fn.bufnr(path) or vim.uri_to_bufnr(uri)
   local loaded = buf and buf > 0 and api.nvim_buf_is_loaded(buf)
   local lines
@@ -21,7 +22,7 @@ function M.lsp(location, client, cache)
     if cache[path] == nil then
       local stat = vim.uv.fs_stat(path)
       local ok, text = false, nil
-      if stat and stat.size <= 1024 * 1024 then
+      if stat and stat.size <= M.max_source_bytes then
         ok, text = pcall(vim.fn.readfile, path)
       end
       cache[path] = ok and text or false

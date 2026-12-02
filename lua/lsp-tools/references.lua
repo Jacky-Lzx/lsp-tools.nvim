@@ -1,8 +1,14 @@
 local M = {}
 local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
+local DocumentHighlightKind = require("vim.lsp.protocol").DocumentHighlightKind
 local method = "textDocument/documentHighlight"
 local namespace = vim.api.nvim_create_namespace("lsp-tools.references")
+local highlight_groups = {
+  [DocumentHighlightKind.Text] = "LspReferenceText",
+  [DocumentHighlightKind.Read] = "LspReferenceRead",
+  [DocumentHighlightKind.Write] = "LspReferenceWrite",
+}
 local config
 local state, group
 
@@ -97,7 +103,7 @@ local function add(token, highlights, encoding)
       return {
         from = position(range.start),
         to = position(range["end"]),
-        kind = (kind == 2 or kind == 3) and kind or 1,
+        kind = highlight_groups[kind] and kind or DocumentHighlightKind.Text,
       }
     end)
     if ok and before(reference.from, reference.to) then
@@ -130,12 +136,11 @@ local function finish(token)
     end
   end
   token.items = items
-  local groups = { "LspReferenceText", "LspReferenceRead", "LspReferenceWrite" }
   for _, item in ipairs(items) do
     vim.api.nvim_buf_set_extmark(token.buf, namespace, item.from[1] - 1, item.from[2], {
       end_row = item.to[1] - 1,
       end_col = item.to[2],
-      hl_group = groups[item.kind] or groups[1],
+      hl_group = highlight_groups[item.kind],
       priority = vim.hl.priorities.user,
     })
   end

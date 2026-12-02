@@ -5,6 +5,7 @@ local panel = require("lsp-tools.ui.panel")
 local model = require("lsp-tools.results.model")
 local view = require("lsp-tools.results.view")
 local folds = require("lsp-tools.results.folds")
+local snapshot_cache_limit = 20
 local config
 local sessions, cache, cache_order = {}, {}, {}
 local ns = api.nvim_create_namespace("lsp-tools.results")
@@ -116,7 +117,7 @@ local function remember(v)
     end
   end
   cache_order[#cache_order + 1] = v.cache_key
-  if #cache_order > 20 then
+  if #cache_order > snapshot_cache_limit then
     cache[table.remove(cache_order, 1)] = nil
   end
 end

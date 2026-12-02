@@ -1,27 +1,28 @@
 local M = {}
 local api = vim.api
+local location = require("lsp-tools.results.location")
 local model = require("lsp-tools.results.model")
 local ns = api.nvim_create_namespace("lsp-tools.results.preview")
 local syntax_ns = api.nvim_create_namespace("lsp-tools.results.preview.syntax")
+local default_lines_before, default_lines_after = 3, 6
+local context_increment = 20
+local overlay_priority = vim.hl.priorities.treesitter + 10
+local range_highlight_priority = 150
 local function source(item, opts)
-  local first = math.max(1, item.pos[1] - (opts.before or 3))
+  local first = math.max(1, item.pos[1] - (opts.before or default_lines_before))
+  local last = item.pos[1] + (opts.after or default_lines_after)
   local buf = item.bufnr or (item.uri and vim.uri_to_bufnr(item.uri))
   if buf and api.nvim_buf_is_loaded(buf) then
-    return api.nvim_buf_get_lines(
-      buf,
-      first - 1,
-      math.min(api.nvim_buf_line_count(buf), item.pos[1] + (opts.after or 6)),
-      false
-    ),
+    return api.nvim_buf_get_lines(buf, first - 1, math.min(api.nvim_buf_line_count(buf), last), false),
       first,
       vim.bo[buf].filetype
   end
   if item.filename then
     local stat = vim.uv.fs_stat(item.filename)
-    if stat and stat.size <= 1024 * 1024 then
-      local ok, lines = pcall(vim.fn.readfile, item.filename, "", item.pos[1] + (opts.after or 6))
+    if stat and stat.size <= location.max_source_bytes then
+      local ok, lines = pcall(vim.fn.readfile, item.filename, "", last)
       if ok then
-        return vim.list_slice(lines, first, item.pos[1] + (opts.after or 6)), first
+        return vim.list_slice(lines, first, last), first
       end
     end
   end
@@ -49,7 +50,8 @@ local function treesitter(buf, lines, offset, ft)
             end_row = offset + range[4],
             end_col = range[5],
             hl_group = "@" .. name .. "." .. language:lang(),
-            priority = tonumber((metadata[capture] or {}).priority or metadata.priority) or 100,
+            priority = tonumber((metadata[capture] or {}).priority or metadata.priority)
+              or vim.hl.priorities.treesitter,
             strict = false,
           })
           painted = true
@@ -83,7 +85,13 @@ local function target(buf, item, lines, first, offset)
   if row < 0 or row >= #lines then
     return
   end
-  api.nvim_buf_set_extmark(buf, ns, offset + row, 0, { line_hl_group = "LspToolsResultsPreviewLine", priority = 110 })
+  api.nvim_buf_set_extmark(
+    buf,
+    ns,
+    offset + row,
+    0,
+    { line_hl_group = "LspToolsResultsPreviewLine", priority = overlay_priority }
+  )
   if item.column_unknown then
     return offset + row + 1, 0
   end
@@ -100,7 +108,7 @@ local function target(buf, item, lines, first, offset)
       end_row = offset + last_row,
       end_col = last_col,
       hl_group = "LspToolsResultsPreviewRange",
-      priority = 150,
+      priority = range_highlight_priority,
     })
   end
   return offset + row + 1, col
@@ -159,7 +167,7 @@ function M.open(item, opts, owner)
   api.nvim_buf_set_extmark(buf, ns, 0, #path - #filename, {
     end_col = #path,
     hl_group = "LspToolsResultsPreviewFile",
-    priority = 110,
+    priority = overlay_priority,
   })
   api.nvim_buf_set_extmark(buf, ns, 0, #path, { end_col = #lines[1], hl_group = "LspToolsResultsPosition" })
   if #metadata > 0 then
@@ -222,7 +230,10 @@ function M.open(item, opts, owner)
     local bindings = require("lsp-tools.ui.keymaps").new(buf, owner.options)
     bindings:map("return_list", { "<Esc>", "<LocalLeader>b" }, owner.return_list, "Return to results")
     bindings:map("more_context", "<LocalLeader>+", function()
-      owner.reopen({ before = (opts.before or 3) + 20, after = (opts.after or 6) + 20 })
+      owner.reopen({
+        before = (opts.before or default_lines_before) + context_increment,
+        after = (opts.after or default_lines_after) + context_increment,
+      })
     end, "Expand source context")
     bindings:map("preview_layout", "<LocalLeader>s", function()
       owner.reopen({ layout = opts.layout == "right" and "float" or "right" })

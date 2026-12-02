@@ -23,7 +23,7 @@ local function key(item)
   return table.concat({ item.uri, p.line, p.character, item.name }, ":")
 end
 local function disk(uri)
-  if uri:sub(1, 7) ~= "file://" then
+  if not vim.startswith(uri, "file://") then
     return nil
   end
   local ok, path = pcall(vim.uri_to_fname, uri)
@@ -105,6 +105,7 @@ render = function(s)
     s.bindings:hint(),
     "",
   }
+  local first_node_row = #lines + 1
   s.rows = {}
   local cursor = 1
   local function visit(n)
@@ -141,8 +142,8 @@ render = function(s)
     lines[#lines + 1] = s.status
   end
   panel.write(s, lines)
-  if cursor == 1 and s.rows[5] then
-    cursor = 5
+  if cursor == 1 and s.rows[first_node_row] then
+    cursor = first_node_row
   end
   vim.api.nvim_win_set_cursor(s.win, { cursor, 0 })
 end
@@ -248,7 +249,9 @@ local function preview(s, n)
     n.buf, n.tick = buf, vim.api.nvim_buf_get_changedtick(buf)
   end
   local row = location.range.start.line
-  local first, last = math.max(0, row - 3), math.min(vim.api.nvim_buf_line_count(buf), row + 9)
+  local context_before, context_after = 3, 8
+  local first = math.max(0, row - context_before)
+  local last = math.min(vim.api.nvim_buf_line_count(buf), row + context_after + 1)
   if first >= last then
     return
   end

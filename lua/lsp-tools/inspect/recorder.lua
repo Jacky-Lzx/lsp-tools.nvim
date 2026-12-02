@@ -1,4 +1,5 @@
 local M = {}
+local history_limit = 80
 local lifecycle, group = {}, nil
 function M.history(buf)
   return vim.deepcopy(vim.tbl_filter(function(event)
@@ -30,7 +31,7 @@ function M.setup()
         method = data.request.method,
         status = data.request.type,
       }
-      if #lifecycle > 80 then
+      if #lifecycle > history_limit then
         table.remove(lifecycle, 1)
       end
     end,

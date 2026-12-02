@@ -1,6 +1,15 @@
 local M = {}
 local api = vim.api
 local location = require("lsp-tools.results.location")
+local severity = vim.diagnostic.severity
+local diagnostic_highlights = {
+  [severity.ERROR] = "DiagnosticError",
+  [severity.WARN] = "DiagnosticWarn",
+  [severity.INFO] = "DiagnosticInfo",
+  [severity.HINT] = "DiagnosticHint",
+}
+local highlight_priority = 100
+local missing_severity_rank = 9
 
 function M.location(value, client, cache)
   local range = value.targetSelectionRange or value.range or value.targetRange
@@ -47,7 +56,7 @@ function M.format(item)
   local extra = item.kind and " [" .. (vim.lsp.protocol.SymbolKind[item.kind] or tostring(item.kind)) .. "]" or ""
   if item.severity then
     extra = " ["
-      .. (vim.diagnostic.severity[item.severity] or "OTHER")
+      .. (severity[item.severity] or "OTHER")
       .. "]"
       .. (item.source ~= "" and " " .. item.source or "")
       .. (item.diagnostic_code and " (" .. tostring(item.diagnostic_code) .. ")" or "")
@@ -69,14 +78,14 @@ function M.highlights(item)
         first + indent,
         first + indent + #item.name,
         hl = icon_hl,
-        priority = 100,
+        priority = highlight_priority,
       },
-      { first + indent + #item.name, first + #item.display_code, hl = "Comment", priority = 100 },
+      { first + indent + #item.name, first + #item.display_code, hl = "Comment", priority = highlight_priority },
     }
   end
   if item.severity then
-    local name = ({ "Error", "Warn", "Info", "Hint" })[item.severity] or "Info"
-    return { { first, first + #item.display_code, hl = "Diagnostic" .. name, priority = 100 } }
+    local group = diagnostic_highlights[item.severity] or diagnostic_highlights[severity.INFO]
+    return { { first, first + #item.display_code, hl = group, priority = highlight_priority } }
   end
   return {}
 end
@@ -90,7 +99,7 @@ function M.symbols(symbols, client, uri, cache, add, workspace, depth)
       if workspace and value.uri and not value.range then
         item = {
           uri = value.uri,
-          file = value.uri:sub(1, 7) == "file://" and vim.uri_to_fname(value.uri) or nil,
+          file = vim.startswith(value.uri, "file://") and vim.uri_to_fname(value.uri) or nil,
           pos = { 1, 0 },
           end_pos = { 1, 0 },
           data = {
@@ -180,7 +189,7 @@ function M.diagnostics(opts, origin)
   end
   table.sort(items, function(a, b)
     if a.severity ~= b.severity then
-      return (a.severity or 9) < (b.severity or 9)
+      return (a.severity or missing_severity_rank) < (b.severity or missing_severity_rank)
     end
     if a.uri ~= b.uri then
       return a.uri < b.uri

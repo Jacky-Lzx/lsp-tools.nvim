@@ -3,6 +3,7 @@ local timer = require("base_tools.timer")
 
 local panel = require("lsp-tools.ui.panel")
 local request = require("lsp-tools.lsp.request")
+local CodeActionTriggerKind = require("vim.lsp.protocol").CodeActionTriggerKind
 local config
 local sessions = {}
 local render, refresh
@@ -174,7 +175,7 @@ function M.fix(s, advance)
       params.position = nil
       local own = request.diagnostic_namespaces(client)[d.namespace]
       params.context = {
-        triggerKind = 1,
+        triggerKind = CodeActionTriggerKind.Invoked,
         diagnostics = own and d.user_data and d.user_data.lsp and { d.user_data.lsp } or {},
       }
       return params

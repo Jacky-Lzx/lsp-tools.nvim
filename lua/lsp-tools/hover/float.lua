@@ -3,6 +3,7 @@ local M = {}
 local markdown = require("base_tools.markdown")
 local api = vim.api
 local ns = api.nvim_create_namespace("lsp-tools.hover.float")
+local preview_conceallevel = 2
 local winhighlight = "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder"
 local installed
 
@@ -179,7 +180,7 @@ local function highlights(c)
 end
 
 local function render_signature(buf, win, opts)
-  vim.wo[win].conceallevel = 2
+  vim.wo[win].conceallevel = preview_conceallevel
   vim.wo[win].concealcursor = "nvic"
   if not vim.treesitter.highlighter.active[buf] then
     pcall(vim.treesitter.start, buf, "markdown")
@@ -263,7 +264,7 @@ local function render(buf, win, markdown, opts, styles, has_examples)
         end_col = style.last + 1,
         hl_group = style.group,
         url = style.url,
-        priority = 110,
+        priority = vim.hl.priorities.treesitter + 10,
       })
     end
     local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
@@ -283,7 +284,7 @@ local function render(buf, win, markdown, opts, styles, has_examples)
     end
     navigation(buf, hidden)
   else
-    vim.wo[win].conceallevel = 2
+    vim.wo[win].conceallevel = preview_conceallevel
     vim.wo[win].concealcursor = "nvic"
   end
   vim.keymap.set("n", "gx", open_link, { buffer = buf, desc = "Open documentation link" })

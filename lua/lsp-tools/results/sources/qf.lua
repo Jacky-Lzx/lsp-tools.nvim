@@ -1,6 +1,8 @@
 local M = {}
 local api = vim.api
-local severities = { E = 1, W = 2, I = 3, H = 4, N = 4 }
+local severity = vim.diagnostic.severity
+local severities = { E = severity.ERROR, W = severity.WARN, I = severity.INFO, H = severity.HINT, N = severity.HINT }
+local default_poll_interval_ms = 150
 local function stop(timer)
   if timer and not timer:is_closing() then
     timer:stop()
@@ -124,9 +126,10 @@ function M.open(results, opts, local_list)
   end
   options.watch = function(v)
     local timer = assert(vim.uv.new_timer())
+    local interval = opts.poll_interval or default_poll_interval_ms
     timer:start(
-      opts.poll_interval or 150,
-      opts.poll_interval or 150,
+      interval,
+      interval,
       vim.schedule_wrap(function()
         if not require("lsp-tools.ui.panel").alive(v) or v.pinned then
           return

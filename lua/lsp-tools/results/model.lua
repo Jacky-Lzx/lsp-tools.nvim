@@ -1,4 +1,5 @@
 local M = {}
+local missing_severity_rank = 9
 local function clean(value)
   return tostring(value or ""):gsub("[\r\n]", " ↵ ")
 end
@@ -20,7 +21,7 @@ function M.normalize(items, limit)
       if not item.uri and item.filename then
         item.uri = vim.uri_from_fname(vim.fn.fnamemodify(item.filename, ":p"))
       end
-      if item.uri and item.uri:sub(1, 7) == "file://" then
+      if item.uri and vim.startswith(item.uri, "file://") then
         local ok, filename = pcall(vim.uri_to_fname, item.uri)
         if ok then
           item.filename = filename
@@ -87,8 +88,11 @@ function M.rows(items, opts)
       if a.section_order and b.section_order and a.section_order ~= b.section_order then
         return a.section_order < b.section_order
       end
-      if opts.sort == "severity" and (a.severity or 9) ~= (b.severity or 9) then
-        return (a.severity or 9) < (b.severity or 9)
+      if opts.sort == "severity" then
+        local a_rank, b_rank = a.severity or missing_severity_rank, b.severity or missing_severity_rank
+        if a_rank ~= b_rank then
+          return a_rank < b_rank
+        end
       end
       if (a.filename or a.uri or "") ~= (b.filename or b.uri or "") then
         return (a.filename or a.uri or "") < (b.filename or b.uri or "")

@@ -165,8 +165,11 @@ setup()
 tools.jump_reference(1)
 pending = requests[#requests]
 check(pending.params.position.character == 1, "UTF-32 request position")
-pending.callback(nil, { highlight(0, 5, 3), highlight(0, 1, 3), { range = {} } })
+pending.callback(nil, { highlight(0, 5, 3, 99), highlight(0, 1, 3), { range = {} } })
 check(at(1, 8) and #marks() == 2, "UTF-32 results and malformed range isolation")
+for _, mark in ipairs(marks()) do
+  check(mark[4].hl_group == "LspReferenceText", "unknown and missing highlight kinds use Text")
+end
 
 setup({ debounce = 1 })
 check(

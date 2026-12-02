@@ -1,6 +1,8 @@
 -- Bounded asynchronous requests shared by the optional tools.
 local M = {}
 local timer = require("base_tools.timer")
+local history_limit = 80
+local default_timeout_ms = 3000
 local history = {}
 
 function M.context(win)
@@ -111,7 +113,7 @@ function M.start(opts, callback)
     }
 
     history[#history + 1] = entry
-    if #history > 80 then
+    if #history > history_limit then
       table.remove(history, 1)
     end
 
@@ -147,7 +149,7 @@ function M.start(opts, callback)
     token.requests[#token.requests + 1] = { client = client, started = vim.uv.hrtime() }
   end
 
-  timeout:start(opts.timeout or 3000, function()
+  timeout:start(opts.timeout or default_timeout_ms, function()
     for _, call in ipairs(token.requests) do
       finish(call, { message = "Request timed out" }, nil, nil, "timeout")
     end

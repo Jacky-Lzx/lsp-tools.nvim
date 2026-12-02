@@ -8,6 +8,7 @@ local window = require("lsp-tools.ui.window")
 local method = "textDocument/documentSymbol"
 local ns = api.nvim_create_namespace("lsp-tools.outline")
 local current_ns = api.nvim_create_namespace("lsp-tools.outline.current")
+local current_line_priority = 90
 local config
 local mode_labels = { compact = "Compact", sections = "Sections", structure = "Structure", all = "All" }
 local unfiltered_filetypes = {
@@ -110,7 +111,7 @@ update_current = function(s)
       if entry.node.key == node.key then
         api.nvim_buf_set_extmark(s.out, current_ns, row - 1, 0, {
           line_hl_group = "LspToolsOutlineCurrent",
-          priority = 90,
+          priority = current_line_priority,
         })
         if config.follow_cursor and api.nvim_get_current_win() == s.source then
           api.nvim_win_set_cursor(s.win, { row, 0 })

@@ -1,5 +1,7 @@
 local M = {}
 local api = vim.api
+local minimum_fence_length = 3
+local markdown_code_indent = 4
 
 local function markdown_rows(markdown, source, first, count, fenced)
   local excluded, quotes = vim.tbl_extend("force", {}, fenced or {}), {}
@@ -115,7 +117,7 @@ function M.markdown_layout(lines, markdown, source)
     local lang = vim.trim(vim.treesitter.get_node_text(node:named_child(0), input))
     local terminator_col = (columns[last] or 0) + 1
     local terminated = lines[last] and lines[last]:sub(terminator_col, terminator_col) == "<"
-    local size = 3
+    local size = minimum_fence_length
     -- A bare >word can also be a Markdown blockquote. Look for the help closer.
     local valid = end_col == 0
       and (col > 0 or terminated)
@@ -174,7 +176,7 @@ function M.markdown_layout(lines, markdown, source)
       local prefix = line:sub(from, opening.col):gsub("[ \t]+$", "")
       local indent = prefix:match("^[ \t]*")
       -- The prose around a help example can share its indentation.
-      prose_indent = (#indent >= 4 or indent:find("\t", 1, true)) and indent or nil
+      prose_indent = (#indent >= markdown_code_indent or indent:find("\t", 1, true)) and indent or nil
       if prefix ~= "" then
         result[#result + 1] = prose_indent and prefix:sub(#prose_indent + 1) or prefix
       end

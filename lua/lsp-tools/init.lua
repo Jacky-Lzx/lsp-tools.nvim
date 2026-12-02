@@ -149,7 +149,7 @@ local function apply_configuration(candidate, previous, changed, opts)
       opts.server_provider
     )
   local commands = require("lsp-tools.commands")
-  local had_command = vim.fn.exists(":LspTools") == 2
+  local had_command = vim.api.nvim_get_commands({}).LspTools ~= nil
   commands.setup(M, candidate.enabled)
 
   local attempted = {}

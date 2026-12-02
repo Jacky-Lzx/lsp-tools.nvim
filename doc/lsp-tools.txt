@@ -864,8 +864,15 @@ DIAGNOSTIC OVERVIEW                  *lsp-tools-reference-diagnostic-overview*
 The `filters` action (default `<LocalLeader>/`) opens an interactive field
 menu: literal text, severity (including Error+Warning), source, diagnostic
 code and namespace. Filters combine and affect only this view. Reset clears
-the view filter. Configure durable named combinations with e.g. `results = {
-presets = { Build = { severity = { 1, 2 }, source = "compiler" } } }`.
+the view filter. Configure durable named combinations during setup, for example:
+>lua
+    local severity = vim.diagnostic.severity
+    require("lsp-tools").setup({
+      results = {
+        presets = { Build = { severity = { severity.ERROR, severity.WARN }, source = "compiler" } },
+      },
+    })
+<
 Save/load from the menu also supports project-scoped presets for this Neovim
 session. Namespace IDs and buffer IDs are session-local; prefer source/code
 filters in configuration presets. Cancelled or closed dialogs do not change a

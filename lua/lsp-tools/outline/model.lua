@@ -107,9 +107,9 @@ local environments = {
 }
 function M.structure(node)
   return M.section(node)
-    or node.kind == 19 and environments[node.detail] == true
-    or node.kind == 18 and vim.tbl_contains({ "itemize", "enumerate", "description" }, node.detail)
-    or node.kind == 22 and node.detail == "item"
+    or node.kind == kind.Object and environments[node.detail] == true
+    or node.kind == kind.Array and vim.tbl_contains({ "itemize", "enumerate", "description" }, node.detail)
+    or node.kind == kind.EnumMember and node.detail == "item"
 end
 
 local callables = {

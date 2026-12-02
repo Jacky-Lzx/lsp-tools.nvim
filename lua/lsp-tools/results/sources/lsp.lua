@@ -7,14 +7,14 @@ local function refresh_key(v)
   return key and require("lsp-tools.ui.keymaps").label(key) or "the refresh action"
 end
 local methods = {
-  { "definitions", "Definitions", "textDocument/definition" },
-  { "references", "References", "textDocument/references" },
-  { "implementations", "Implementations", "textDocument/implementation" },
-  { "type_definitions", "Type Definitions", "textDocument/typeDefinition" },
-  { "declarations", "Declarations", "textDocument/declaration" },
+  { id = "definitions", label = "Definitions", method = "textDocument/definition" },
+  { id = "references", label = "References", method = "textDocument/references" },
+  { id = "implementations", label = "Implementations", method = "textDocument/implementation" },
+  { id = "type_definitions", label = "Type Definitions", method = "textDocument/typeDefinition" },
+  { id = "declarations", label = "Declarations", method = "textDocument/declaration" },
 }
-for i, method in ipairs(methods) do
-  method[4] = i
+for i, spec in ipairs(methods) do
+  spec.order = i
 end
 local function context(v)
   if api.nvim_win_is_valid(v.ctx.win) and vim.bo[api.nvim_win_get_buf(v.ctx.win)].buftype == "" then
@@ -42,9 +42,9 @@ local function origin_valid(v)
 end
 function M.open(results, opts)
   local selected = {}
-  for _, method in ipairs(methods) do
-    if not opts.method or opts.method == method[1] or opts.method == method[3] then
-      selected[#selected + 1] = method
+  for _, spec in ipairs(methods) do
+    if not opts.method or opts.method == spec.id or opts.method == spec.method then
+      selected[#selected + 1] = spec
     end
   end
   assert(#selected > 0, "Unknown location method")
@@ -64,14 +64,14 @@ function M.open(results, opts)
     results.render(v)
     local generation, remaining = v.query_generation, #selected
     local sections, errors, cache = {}, {}, {}
-    for _, method in ipairs(selected) do
+    for _, spec in ipairs(selected) do
       local token = request.start({
         buf = ctx.buf,
-        method = method[3],
-        timeout = opts.request_timeout or 3000,
+        method = spec.method,
+        timeout = opts.request_timeout,
         params = function(client)
           local params = request.position(ctx, client)
-          if method[1] == "references" then
+          if spec.id == "references" then
             params.context = { includeDeclaration = opts.include_declaration ~= false }
           end
           return params
@@ -89,7 +89,7 @@ function M.open(results, opts)
         end
         local items, seen = {}, {}
         if #responses == 0 then
-          errors[#errors + 1] = method[2] .. ": unsupported"
+          errors[#errors + 1] = spec.label .. ": unsupported"
         end
         for _, response in ipairs(responses) do
           if response.error then
@@ -107,7 +107,7 @@ function M.open(results, opts)
               local ok, item = pcall(location.lsp, value, response.client, cache)
               if ok then
                 local key = table.concat({
-                  method[1],
+                  spec.id,
                   item.uri,
                   item.pos[1],
                   item.pos[2],
@@ -118,7 +118,7 @@ function M.open(results, opts)
                 if seen[key] then
                   seen[key].data.client_ids[#seen[key].data.client_ids + 1] = response.client.id
                 else
-                  item.id, item.section, item.source, item.section_order = key, method[2], "LSP", method[4]
+                  item.id, item.section, item.source, item.section_order = key, spec.label, "LSP", spec.order
                   seen[key] = item
                   items[#items + 1] = item
                 end
@@ -128,20 +128,20 @@ function M.open(results, opts)
             end
           end
         end
-        sections[method[1]] = items
+        sections[spec.id] = items
         remaining = remaining - 1
         if remaining == 0 then
           v.loading = false
           local all = {}
-          for _, kind in ipairs(selected) do
-            vim.list_extend(all, sections[kind[1]] or {})
+          for _, selected_spec in ipairs(selected) do
+            vim.list_extend(all, sections[selected_spec.id] or {})
           end
           v.status = #errors > 0 and table.concat(errors, " · ") or nil
           results.set_items(v, all)
         end
       end)
       if token.active then
-        v.requests[method[1]] = token
+        v.requests[spec.id] = token
       end
     end
   end

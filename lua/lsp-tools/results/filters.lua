@@ -1,4 +1,5 @@
 local M = {}
+local severity = vim.diagnostic.severity
 local saved = {}
 local function project(v)
   local root = vim.api.nvim_buf_is_valid(v.ctx.buf) and vim.fs.root(v.ctx.buf, { ".git" }) or nil
@@ -89,9 +90,9 @@ function M.open(results, v)
       })[choice]
       local values, seen = { { label = "All", value = false } }, {}
       if field == "severity" then
-        values[#values + 1] = { label = "Errors and warnings", value = { 1, 2 } }
-        for i = 1, 4 do
-          values[#values + 1] = { label = vim.diagnostic.severity[i], value = i }
+        values[#values + 1] = { label = "Errors and warnings", value = { severity.ERROR, severity.WARN } }
+        for _, level in ipairs({ severity.ERROR, severity.WARN, severity.INFO, severity.HINT }) do
+          values[#values + 1] = { label = severity[level], value = level }
         end
       else
         for _, item in ipairs(v.items) do

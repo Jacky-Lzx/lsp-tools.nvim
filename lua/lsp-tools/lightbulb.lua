@@ -1,7 +1,9 @@
 local M = {}
 local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
+local CodeActionTriggerKind = require("vim.lsp.protocol").CodeActionTriggerKind
 local ns = vim.api.nvim_create_namespace("lsp-tools.lightbulb")
+local indicator_priority = 20
 local config
 local group, pending, debounce, marked
 local method = "textDocument/codeAction"
@@ -52,7 +54,7 @@ local function query()
           end
         end
       end
-      params.context = { diagnostics = diagnostics, triggerKind = 2 }
+      params.context = { diagnostics = diagnostics, triggerKind = CodeActionTriggerKind.Automatic }
       return params
     end,
   }, function(results)
@@ -67,8 +69,9 @@ local function query()
             if icon == "" then
               return
             end
-            local opts = config.sign and { sign_text = icon, sign_hl_group = hl, priority = 20 }
-              or { virt_text = { { icon, hl } }, virt_text_pos = "eol", priority = 20 }
+            local opts = config.sign and { sign_text = icon, sign_hl_group = hl }
+              or { virt_text = { { icon, hl } }, virt_text_pos = "eol" }
+            opts.priority = indicator_priority
             vim.api.nvim_buf_set_extmark(ctx.buf, ns, ctx.pos[1] - 1, 0, opts)
             marked = ctx.buf
             return
