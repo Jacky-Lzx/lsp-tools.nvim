@@ -1,4 +1,5 @@
 local M = {}
+local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
 local panel = require("lsp-tools.ui.panel")
 local config
@@ -11,11 +12,7 @@ local function cancel(s)
     s.pending.cancel()
     s.pending = nil
   end
-  if s.timer then
-    s.timer:stop()
-    s.timer:close()
-    s.timer = nil
-  end
+  s.timer:cancel()
 end
 
 local function source_context(s)
@@ -115,10 +112,12 @@ function M.open(opts)
     filetype = "markdown",
     focus = opts.focus ~= false,
   })
+  s.timer = timer.new()
   s.follow = opts.follow_cursor == nil and config.follow_cursor or opts.follow_cursor
   sessions[s] = true
   s.on_close = function()
     cancel(s)
+    s.timer:close()
     sessions[s] = nil
   end
   local function map(lhs, fn, desc)
@@ -169,16 +168,11 @@ function M.open(opts)
         return
       end
       cancel(s)
-      s.timer = assert(vim.uv.new_timer())
-      s.timer:start(
-        config.debounce,
-        0,
-        vim.schedule_wrap(function()
-          if panel.alive(s) and s.follow then
-            refresh(s)
-          end
-        end)
-      )
+      s.timer:start(config.debounce, function()
+        if panel.alive(s) and s.follow then
+          refresh(s)
+        end
+      end)
     end,
   })
   vim.api.nvim_create_autocmd("LspDetach", {

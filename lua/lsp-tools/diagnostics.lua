@@ -1,4 +1,5 @@
 local M = {}
+local timer = require("base_tools.timer")
 
 local panel = require("lsp-tools.ui.panel")
 local request = require("lsp-tools.lsp.request")
@@ -104,6 +105,7 @@ refresh = function(s)
     if remaining < s.advance.count then
       local advance = s.advance
       s.advance = nil
+      s.advance_timer:cancel()
       local index = 1
       for i, d in ipairs(s.items) do
         if d.lnum >= advance.row then
@@ -207,6 +209,9 @@ function M.fix(s, advance)
       s.status = "Fix applied"
       if s.on_applied then
         s.on_applied(d, action, context)
+        if not panel.alive(s) then
+          return
+        end
       end
       if advance then
         s.advance = {
@@ -217,13 +222,13 @@ function M.fix(s, advance)
           pos = vim.api.nvim_win_get_cursor(s.ctx.win),
         }
         local token = s.advance
-        vim.defer_fn(function()
+        s.advance_timer:start(config.advance_timeout, function()
           if panel.alive(s) and s.advance == token then
             s.advance = nil
             s.status = "No confirmed diagnostic refresh; use r or ]d to continue"
             render(s)
           end
-        end, config.advance_timeout)
+        end)
       end
       if advance and s.diagnostic_generation > baseline_generation then
         refresh(s)
@@ -247,6 +252,7 @@ function M.open(opts)
     focus = opts.focus ~= false,
   })
   sessions[s] = true
+  s.advance_timer = timer.new()
   s.filter, s.index = opts.filter or {}, 1
   s.on_applied = opts.on_applied
   s.diagnostic_generation = 0
@@ -266,6 +272,7 @@ function M.open(opts)
   end
   s.on_close = function()
     sessions[s] = nil
+    s.advance_timer:close()
     if s.pending then
       s.pending.cancel()
     end

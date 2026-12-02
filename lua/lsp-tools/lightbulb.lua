@@ -1,8 +1,9 @@
 local M = {}
+local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
 local ns = vim.api.nvim_create_namespace("lsp-tools.lightbulb")
 local config
-local enabled, group, pending, timer, marked
+local enabled, group, pending, debounce, marked
 local method = "textDocument/codeAction"
 
 local function clients()
@@ -17,10 +18,8 @@ local function clear()
     pending.cancel()
     pending = nil
   end
-  if timer then
-    timer:stop()
-    timer:close()
-    timer = nil
+  if debounce then
+    debounce:cancel()
   end
   if marked and vim.api.nvim_buf_is_valid(marked) then
     vim.api.nvim_buf_clear_namespace(marked, ns, 0, -1)
@@ -83,14 +82,17 @@ end
 local function schedule()
   clear()
   if #clients() > 0 then
-    timer = assert(vim.uv.new_timer())
-    timer:start(config.debounce, 0, vim.schedule_wrap(query))
+    debounce:start(config.debounce, query)
   end
 end
 
 function M.disable()
   enabled = false
   clear()
+  if debounce then
+    debounce:close()
+    debounce = nil
+  end
   if group then
     vim.api.nvim_del_augroup_by_id(group)
     group = nil
@@ -101,6 +103,7 @@ function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("lightbulb", opts or {})
   M.disable()
   config, enabled = next_config, true
+  debounce = timer.new()
   group = vim.api.nvim_create_augroup("LspToolsLightbulb", { clear = true })
   vim.api.nvim_create_autocmd(
     { "CursorMoved", "TextChanged", "BufEnter", "InsertLeave", "LspAttach", "DiagnosticChanged" },

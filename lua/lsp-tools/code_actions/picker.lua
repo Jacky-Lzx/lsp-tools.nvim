@@ -1,4 +1,5 @@
 local M = {}
+local timer = require("base_tools.timer")
 local active = {}
 local function notify(message)
   vim.notify(message, vim.log.levels.ERROR, { title = "Code Actions" })
@@ -57,11 +58,13 @@ function M.open(actions, opts, on_choice, config, on_applied)
     item.waiters = { callback }
     local done = false
     local request_id
+    local timeout = timer.new()
     local function finish(err, result)
       if done then
         return
       end
       done = true
+      timeout:close()
       pending[item] = nil
       local waiters = item.waiters
       item.waiters = nil
@@ -83,13 +86,18 @@ function M.open(actions, opts, on_choice, config, on_applied)
       return
     end
     if not done then
-      pending[item] = { client = client, id = request_id }
-      vim.defer_fn(function()
+      if closed then
+        timeout:close()
+        client:cancel_request(request_id)
+        return
+      end
+      pending[item] = { client = client, id = request_id, timer = timeout }
+      timeout:start(config.resolve_timeout, function()
         if not done then
           client:cancel_request(request_id)
           finish({ message = "Code action resolution timed out" })
         end
-      end, config.resolve_timeout)
+      end)
     end
   end
 
@@ -99,6 +107,7 @@ function M.open(actions, opts, on_choice, config, on_applied)
     generation = generation + 1
     stop_render()
     for _, request in pairs(pending) do
+      request.timer:close()
       request.client:cancel_request(request.id)
     end
     pending = {}

@@ -1,5 +1,6 @@
 -- LSP semantics live here; selection-tools owns matching, windows and preview frames.
 local M = {}
+local timer = require("base_tools.timer")
 local api = vim.api
 local request = require("lsp-tools.lsp.request")
 local model = require("lsp-tools.pickers.model")
@@ -18,16 +19,8 @@ local methods = {
   workspace_symbols = { "Workspace symbols", "workspace/symbol" },
 }
 
-local function stop(timer)
-  if timer and not timer:is_closing() then
-    timer:stop()
-    timer:close()
-  end
-end
-
 local function cancel(s)
-  stop(s.timer)
-  s.timer = nil
+  s.timer:cancel()
   for _, token in ipairs(s.tokens) do
     token.cancel()
   end
@@ -191,7 +184,6 @@ local function find(s, ctx)
   cancel(s)
   s.finder = ctx
   local function start()
-    s.timer = nil
     if ctx.is_cancelled() then
       return
     end
@@ -276,7 +268,7 @@ local function find(s, ctx)
     end)
     s.tokens[#s.tokens + 1] = token
   end
-  s.timer = vim.defer_fn(start, s.kind == "workspace_symbols" and s.opts.debounce or 0)
+  s.timer:start(s.kind == "workspace_symbols" and s.opts.debounce or 0, start)
   return function()
     cancel(s)
   end
@@ -311,6 +303,7 @@ function M.open(kind, opts)
     opts = opts,
     origin = request.context(),
     tokens = {},
+    timer = timer.new(),
     method = definition and definition[2],
     locations = definition and kind ~= "symbols" and kind ~= "workspace_symbols",
   }
@@ -364,6 +357,7 @@ function M.open(kind, opts)
     end,
     on_close = function()
       cancel(s)
+      s.timer:close()
       if s.handle then
         s.handle.closed = true
       end

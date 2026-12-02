@@ -173,22 +173,21 @@ check(#vim.api.nvim_buf_get_extmarks(buf, other_namespace, 0, -1, {}) == 1, "dis
 check(not tools.jump_reference(1), "disabled module does not move or request")
 
 clients = { make_client(1, "utf-16") }
-local deferred, original_defer = {}, vim.defer_fn
-vim.defer_fn = function(callback, delay)
-  deferred[delay] = callback
-  return vim.uv.new_timer()
+local queued, schedule = {}, vim.schedule
+vim.schedule = function(callback)
+  queued[#queued + 1] = callback
 end
-setup()
+setup({ debounce = 0 })
+vim.schedule = schedule
+assert(#queued == 1, "zero-delay debounce queues one callback")
 n = #requests
 tools.jump_reference(1)
-deferred[50]() -- A debounce callback may already be scheduled when its timer is stopped.
+queued[1]() -- A debounce callback may already be scheduled when it is cancelled.
 check(#requests == n + 1, "an already queued debounce cannot duplicate an immediate jump request")
 pending = requests[#requests]
 tools.setup({ breadcrumbs = false, code_actions = false, references = false })
 pending.callback(nil, utf16)
 check(pending.cancelled and #marks() == 0 and at(1, 4), "disable cancels pending jumps and discards late results")
-vim.defer_fn = original_defer
-
 setup()
 tools.jump_reference(1)
 requests[#requests].callback(nil, {

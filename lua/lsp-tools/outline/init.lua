@@ -1,4 +1,5 @@
 local M = {}
+local timer = require("base_tools.timer")
 local api = vim.api
 local model = require("lsp-tools.outline.model")
 local window = require("lsp-tools.ui.window")
@@ -58,13 +59,11 @@ local function alive(s)
     and sessions[s.tab] == s
 end
 local function cancel(s)
+  s.debounce_timer:cancel()
   local pending = s.pending
   s.pending = nil
   if pending then
-    if pending.timer then
-      pending.timer:stop()
-      pending.timer:close()
-    end
+    pending.timer:close()
     if pending.id then
       pcall(pending.client.cancel_request, pending.client, pending.id)
     end
@@ -216,7 +215,6 @@ refresh = function(s)
     return
   end
   cancel(s)
-  s.generation = (s.generation or 0) + 1
   local client = select_client(s)
   if not client then
     s.doc = nil
@@ -227,7 +225,7 @@ refresh = function(s)
   local tick, uri = snapshot(s.buf)
   local buf = s.buf
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
-  local pending = { client = client }
+  local pending = { client = client, timer = timer.new() }
   s.pending = pending
   s.status = "Loading"
   render(s)
@@ -236,11 +234,7 @@ refresh = function(s)
       return
     end
     s.pending = nil
-    if pending.timer then
-      pending.timer:stop()
-      pending.timer:close()
-      pending.timer = nil
-    end
+    pending.timer:close()
     if not alive(s) or s.buf ~= buf or not api.nvim_buf_is_loaded(buf) then
       return
     end
@@ -284,29 +278,24 @@ refresh = function(s)
     finish({ message = "Request failed" })
     return
   end
+  if s.pending ~= pending then
+    pcall(client.cancel_request, client, id)
+    return
+  end
   pending.id = id
-  pending.timer = vim.uv.new_timer()
-  pending.timer:start(
-    config.request_timeout,
-    0,
-    vim.schedule_wrap(function()
-      if s.pending == pending then
-        pcall(client.cancel_request, client, id)
-        finish({ message = "Request timed out (r: retry)" })
-      end
-    end)
-  )
+  pending.timer:start(config.request_timeout, function()
+    if s.pending == pending then
+      pcall(client.cancel_request, client, id)
+      finish({ message = "Request timed out (r: retry)" })
+    end
+  end)
 end
 
 local function queue(s)
   cancel(s)
-  s.generation = (s.generation or 0) + 1
-  local generation = s.generation
-  vim.defer_fn(function()
-    if alive(s) and generation == s.generation then
-      refresh(s)
-    end
-  end, config.debounce)
+  s.debounce_timer:start(config.debounce, function()
+    refresh(s)
+  end)
 end
 
 local function track(s, win)
@@ -318,7 +307,6 @@ local function track(s, win)
   s.source_options = source_options(win)
   if s.buf ~= buf then
     cancel(s)
-    s.generation = (s.generation or 0) + 1
     s.buf, s.doc, s.status = buf, s.docs[buf], nil
     render(s)
     refresh(s)
@@ -343,6 +331,7 @@ close = function(s)
     group = nil
   end
   cancel(s)
+  s.debounce_timer:close()
   local focused = api.nvim_get_current_win() == s.win
   if valid(s.win) then
     local ok = false
@@ -465,6 +454,7 @@ function M.open(opts)
     buf = buf,
     docs = {},
     rows = {},
+    debounce_timer = timer.new(),
     source_options = source_options(original),
   }
   sessions[tab] = s

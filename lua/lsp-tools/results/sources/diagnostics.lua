@@ -1,14 +1,9 @@
 local M = {}
+local timer = require("base_tools.timer")
 local api = vim.api
 local panel = require("lsp-tools.ui.panel")
 local function signature(d)
   return table.concat({ d.namespace or "", d.bufnr, d.message, d.source or "", d.code or "" }, "\31")
-end
-local function stop(timer)
-  if timer and not timer:is_closing() then
-    timer:stop()
-    timer:close()
-  end
 end
 function M.open(results, opts)
   local ctx = opts.context or require("lsp-tools.lsp.request").context()
@@ -70,8 +65,7 @@ function M.open(results, opts)
       if count < v.advance.count then
         local advance = v.advance
         v.advance = nil
-        stop(v.advance_timer)
-        v.advance_timer = nil
+        v.advance_timer:cancel()
         local next_item = v.filtered[math.min(advance.ordinal, #v.filtered)]
         if next_item then
           results.select(v, next_item.id)
@@ -125,25 +119,13 @@ function M.open(results, opts)
             tick = api.nvim_buf_get_changedtick(source.buf),
             pos = api.nvim_win_get_cursor(source.win),
           }
-          stop(v.advance_timer)
-          v.advance_timer = assert(vim.uv.new_timer())
-          local timer = v.advance_timer
-          timer:start(
-            opts.advance_timeout or 5000,
-            0,
-            vim.schedule_wrap(function()
-              stop(timer)
-              if v.advance_timer ~= timer then
-                return
-              end
-              v.advance_timer = nil
-              if panel.alive(v) and v.advance then
-                v.advance = nil
-                v.status = "Waiting for confirmed diagnostics; refresh manually to continue"
-                results.render(v)
-              end
-            end)
-          )
+          v.advance_timer:start(opts.advance_timeout or 5000, function()
+            if panel.alive(v) and v.advance then
+              v.advance = nil
+              v.status = "Waiting for confirmed diagnostics; refresh manually to continue"
+              results.render(v)
+            end
+          end)
         end
         if not v.pinned then
           refresh(v)
@@ -177,6 +159,7 @@ function M.open(results, opts)
     return false
   end
   options.watch = function(v)
+    v.advance_timer = timer.new()
     v.scope = opts.scope or "all"
     assert(v.scope == "all" or v.scope == "project" or v.scope == "buffer", "Invalid diagnostic scope")
     api.nvim_create_autocmd({ "DiagnosticChanged", "BufWipeout" }, {
@@ -203,7 +186,7 @@ function M.open(results, opts)
       end,
     })
     return function()
-      stop(v.advance_timer)
+      v.advance_timer:close()
     end
   end
   options.actions = vim.tbl_extend("force", opts.actions or {}, {

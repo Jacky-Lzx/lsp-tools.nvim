@@ -1,16 +1,10 @@
 local M = {}
+local timer = require("base_tools.timer")
 local method = "textDocument/documentHighlight"
 local namespace = vim.api.nvim_create_namespace("lsp-tools.references")
 local config
 local enabled = false
 local state, group
-
-local function stop_timer(timer)
-  if timer and not timer:is_closing() then
-    timer:stop()
-    timer:close()
-  end
-end
 
 local function cancel_requests(token)
   for _, request in ipairs(token.requests or {}) do
@@ -29,8 +23,7 @@ local function clear()
   if not old then
     return
   end
-  stop_timer(old.timer)
-  stop_timer(old.timeout)
+  old.timer:close()
   cancel_requests(old)
   if vim.api.nvim_buf_is_valid(old.buf) then
     vim.api.nvim_buf_clear_namespace(old.buf, namespace, 0, -1)
@@ -127,7 +120,7 @@ local function finish(token)
     end
     return
   end
-  stop_timer(token.timeout)
+  token.timer:close()
   token.ready = true
   table.sort(token.items, function(a, b)
     if vim.deep_equal(a.from, b.from) then
@@ -170,6 +163,7 @@ local function request(token)
     return
   end
   token.started = true
+  token.timer:cancel()
   local clients = vim.lsp.get_clients({ bufnr = token.buf, method = method })
   token.remaining = #clients
   if #clients == 0 then
@@ -208,15 +202,15 @@ local function request(token)
       response({ message = "Could not send documentHighlight" })
     end
   end
-  if not token.ready then
-    token.timeout = vim.defer_fn(function()
+  if state == token and not token.ready then
+    token.timer:start(config.request_timeout, function()
       if valid(token, true) then
         cancel_requests(token)
         finish(token)
       elseif state == token then
         clear()
       end
-    end, config.request_timeout)
+    end)
   end
 end
 
@@ -228,6 +222,7 @@ local function context()
     pos = vim.api.nvim_win_get_cursor(0),
     items = {},
     requests = {},
+    timer = timer.new(),
   }
 end
 
@@ -243,9 +238,9 @@ local function refresh()
   end
   state = context()
   local token = state
-  token.timer = vim.defer_fn(function()
+  token.timer:start(config.debounce, function()
     request(token)
-  end, config.debounce)
+  end)
 end
 
 ---Jump between the current symbol's document highlights. Requests are asynchronous.
@@ -269,7 +264,6 @@ function M.jump(count, opts)
       state.count = (state.count or 0) + count
       state.wrap = wrap
       if not state.started then
-        stop_timer(state.timer)
         request(state)
       end
       return true

@@ -1,4 +1,5 @@
 local M = {}
+local timer = require("base_tools.timer")
 local preview = require("lsp-tools.code_actions.preview")
 local render = require("lsp-tools.code_actions.render")
 local workspace = require("lsp-tools.rename.workspace_edit")
@@ -9,13 +10,6 @@ local watch
 
 local function notify(message)
   vim.notify(message, vim.log.levels.WARN, { title = "LSP Rename" })
-end
-
-local function stop(timer)
-  if timer and not timer:is_closing() then
-    timer:stop()
-    timer:close()
-  end
 end
 
 local function close(token, from_picker)
@@ -38,7 +32,7 @@ local function close(token, from_picker)
   if token.pending then
     local pending = token.pending
     token.pending = nil
-    stop(pending.timer)
+    pending.timer:close()
     pending.done = true
     if pending.id then
       pending.client:cancel_request(pending.id)
@@ -79,14 +73,14 @@ local function request(token, method, params, callback)
     fail(token, "The source position, buffer, or language server changed. Request rename again.")
     return
   end
-  local pending = { client = token.client }
+  local pending = { client = token.client, timer = timer.new() }
   token.pending = pending
   local function response(err, result)
     if pending.done or token.closed then
       return
     end
     pending.done = true
-    stop(pending.timer)
+    pending.timer:close()
     token.pending = nil
     vim.schedule(function()
       if token.closed then
@@ -106,11 +100,11 @@ local function request(token, method, params, callback)
   if not sent then
     response({ message = "Could not send request" })
   elseif not pending.done then
-    pending.timer = vim.defer_fn(function()
+    pending.timer:start(config.request_timeout, function()
       if not pending.done and not token.closed then
         fail(token, method .. " timed out")
       end
-    end, config.request_timeout)
+    end)
   end
 end
 

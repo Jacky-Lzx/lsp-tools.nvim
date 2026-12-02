@@ -1,4 +1,5 @@
 local M = {}
+local timer = require("base_tools.timer")
 local api = vim.api
 local panel = require("lsp-tools.ui.panel")
 local model = require("lsp-tools.results.model")
@@ -9,12 +10,6 @@ local enabled = false
 local sessions, cache, cache_order = {}, {}, {}
 local ns = api.nvim_create_namespace("lsp-tools.results")
 local render, refresh, preview
-local function stop(timer)
-  if timer and not timer:is_closing() then
-    timer:stop()
-    timer:close()
-  end
-end
 function M.current(id)
   return panel.get("results-" .. (id or "results"))
 end
@@ -260,27 +255,15 @@ preview = function(v, changes)
   end
 end
 local function schedule_preview(v)
-  stop(v.preview_timer)
-  v.preview_timer = nil
   if not v.auto_preview or api.nvim_get_current_win() ~= v.win then
+    v.preview_timer:cancel()
     return
   end
-  v.preview_timer = assert(vim.uv.new_timer())
-  local timer = v.preview_timer
-  timer:start(
-    v.options.debounce,
-    0,
-    vim.schedule_wrap(function()
-      stop(timer)
-      if v.preview_timer ~= timer then
-        return
-      end
-      v.preview_timer = nil
-      if panel.alive(v) and api.nvim_get_current_win() == v.win then
-        preview(v)
-      end
-    end)
-  )
+  v.preview_timer:start(v.options.debounce, function()
+    if panel.alive(v) and api.nvim_get_current_win() == v.win then
+      preview(v)
+    end
+  end)
 end
 render = function(v)
   if not panel.alive(v) then
@@ -354,25 +337,13 @@ function M.refresh(v)
   refresh(v)
 end
 function M.schedule(v)
-  stop(v.refresh_timer)
-  v.refresh_timer = nil
   if v.pinned or not panel.alive(v) then
+    v.refresh_timer:cancel()
     return
   end
-  v.refresh_timer = assert(vim.uv.new_timer())
-  local timer = v.refresh_timer
-  timer:start(
-    v.options.debounce,
-    0,
-    vim.schedule_wrap(function()
-      stop(timer)
-      if v.refresh_timer ~= timer then
-        return
-      end
-      v.refresh_timer = nil
-      refresh(v)
-    end)
-  )
+  v.refresh_timer:start(v.options.debounce, function()
+    refresh(v)
+  end)
 end
 function M.filter(v, filter)
   v.filter = vim.tbl_extend("force", v.filter, filter or {})
@@ -456,6 +427,7 @@ function M.open(items, opts)
     close_keys = {},
     keymap = options.keymap,
   })
+  v.preview_timer, v.refresh_timer = timer.new(), timer.new()
   for name, value in pairs({
     wrap = false,
     list = false,
@@ -496,8 +468,8 @@ function M.open(items, opts)
       require("lsp-tools.results.history").capture(v)
     end
     folds.release(v)
-    stop(v.preview_timer)
-    stop(v.refresh_timer)
+    v.preview_timer:close()
+    v.refresh_timer:close()
     close_preview(v)
     close_help(v)
     for _, cleanup in ipairs(v.stops) do
@@ -692,8 +664,7 @@ function M.open(items, opts)
         if current == v.win then
           schedule_preview(v)
         elseif not v.preview or current ~= v.preview.win then
-          stop(v.preview_timer)
-          v.preview_timer = nil
+          v.preview_timer:cancel()
           close_preview(v)
         end
       end)
