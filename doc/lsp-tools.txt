@@ -44,7 +44,29 @@ COMMANDS                                                  *lsp-tools-commands*
                                    Open a floating inspector. Defaults to overview.
 :LspTools outline [toggle/open/close]
                                    Control Outline. Defaults to toggle.
+:LspTools diagnostic [toggle/open/close]
+                                   Control diagnostic details for the current buffer.
+:LspTools diagnostics [toggle/open/close]
+                                   Control the persistent diagnostic results list.
+:LspTools quickfix [toggle/open/close]
+                                   Control Quickfix results.
+:LspTools loclist [toggle/open/close]
+                                   Control location-list results.
+:LspTools locations [toggle/open/close]
+                                   Control the LSP locations list.
+:LspTools pick_diagnostics         Search received diagnostics.
+:LspTools hover                    Pin hover documentation.
+:LspTools code_action              Choose a code action.
+:LspTools link                     Open the document link under the cursor.
+:LspTools rename [new_name]         Preview a rename. Omit the name to prompt.
+:LspTools call_hierarchy [incoming/outgoing]
+                                   Open call hierarchy. Defaults to incoming.
+:LspTools type_hierarchy [supertypes/subtypes]
+                                   Open type hierarchy. Defaults to supertypes.
 
+Panel commands with an action argument default to toggle. The command picker
+lists actions for enabled features. Enable `diagnostics` for diagnostic details,
+`results` for the persistent lists and `pickers` for diagnostic search.
 See the detailed reference below for arguments and feature-specific commands.
 
 ==============================================================================
@@ -82,6 +104,8 @@ code_action() preserves native LSP options while collecting replies incrementall
   jump_reference(count?, opts?)  Navigate references; negative count goes back.
   code_action(opts?)        Collect actions incrementally; preserve native options.
   diagnostic(opts?)         Open diagnostic details and fixes.
+  toggle_diagnostic()       Toggle diagnostic details in the current tab.
+  close_diagnostic()        Close diagnostic details in the current tab.
   hover(opts?)              Pin hover documentation.
   open_link(opts?)          Open the current semantic link.
   inspect(opts?)            Open client/provider/request inspection.
@@ -686,7 +710,9 @@ is needed for this workflow. lsp-tools installs no global mappings.
 OPTIONAL DIAGNOSTIC WORKFLOW *lsp-tools-reference-optional-diagnostic-workflow*
 
 Enable `diagnostics = true`, then call `require("lsp-tools").diagnostic()` to
-open persistent details for the current buffer. `diagnostic({ filter = {
+open persistent details for the current buffer. Use
+`:LspTools diagnostic [toggle/open/close]` to control the panel in the current
+tab. `diagnostic({ filter = {
 severity = vim.diagnostic.severity.ERROR }, focus = false })` limits the
 native diagnostic query and optionally leaves focus in the source. Existing
 diagnostic signs, virtual text, native floats, Trouble and Snacks lists remain

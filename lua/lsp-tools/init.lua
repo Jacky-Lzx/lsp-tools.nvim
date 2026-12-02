@@ -377,6 +377,19 @@ function M.diagnostic(opts)
   return call("diagnostics", "open", opts)
 end
 
+---Toggle the current tab's diagnostic details panel.
+function M.toggle_diagnostic()
+  return call("diagnostics", "toggle")
+end
+
+---Close the current tab's diagnostic details panel without loading it.
+function M.close_diagnostic()
+  local loaded = package.loaded["lsp-tools.diagnostics"]
+  if loaded then
+    loaded.close()
+  end
+end
+
 ---Pin hover documentation in a searchable Markdown side window.
 function M.hover(opts)
   return call("hover", "open", opts)

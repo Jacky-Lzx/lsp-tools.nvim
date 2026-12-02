@@ -325,6 +325,19 @@ function M.open(opts)
   return s
 end
 
+function M.close()
+  panel.close(panel.get("diagnostics"))
+end
+
+function M.toggle()
+  local existing = panel.get("diagnostics")
+  if existing then
+    panel.close(existing)
+    return false
+  end
+  return M.open()
+end
+
 function M.disable()
   enabled = false
   for s in pairs(vim.tbl_extend("force", {}, sessions)) do
