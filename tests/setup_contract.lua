@@ -4,6 +4,10 @@ local options = {}
 local caller = vim.deepcopy(options)
 plugin.setup(options)
 assert(vim.deep_equal(caller, options), "setup mutated caller configuration")
+local breadcrumb_defaults = plugin.configuration().options.breadcrumbs
+assert(breadcrumb_defaults.winbar == false and breadcrumb_defaults.mode == "all")
+assert(breadcrumb_defaults.debounce == 200 and breadcrumb_defaults.request_timeout == 3000)
+assert(not package.loaded["lsp-tools.breadcrumbs"], "Resolving defaults must leave breadcrumbs cold")
 local commands = vim.api.nvim_get_commands({})
 local handlers = vim.api.nvim_get_autocmds({})
 assert(not pcall(plugin.setup, false), "setup(false) must reject an invalid configuration type")
@@ -16,6 +20,7 @@ print("lsp-tools.nvim: setup input isolation, invalid configuration and registra
 local opts = {
   rename = { delta = { args = { "--width=40" } } },
   lightbulb = { debounce = 12 },
+  breadcrumbs = { client_name = "fixture", icons = { Method = { icon = "m" } } },
   ui = { keymaps = { close = { "z" } } },
 }
 plugin.setup(opts)
@@ -25,6 +30,7 @@ plugin.update({ references = false })
 assert(plugin.configuration().enabled.lightbulb and plugin.configuration().options.lightbulb.debounce == 12)
 assert(plugin.configuration().options.rename.delta.args[1] == "--width=40")
 local before = plugin.configuration()
+assert(vim.deep_equal(before.options.breadcrumbs.icons.Method, { icon = "m", hl = "Function" }))
 local moved, message = pcall(plugin.setup, { lua = true })
 assert(not moved and tostring(message):find("lua-tools.nvim", 1, true))
 assert(vim.deep_equal(before, plugin.configuration()), "Migration error changed existing tools")
@@ -34,6 +40,26 @@ assert(vim.deep_equal(before, plugin.configuration()))
 local ok, wrap_error = pcall(plugin.update, { inspect = { wrap = "off" } })
 assert(not ok and tostring(wrap_error):find("inspect.wrap must be boolean", 1, true))
 assert(vim.deep_equal(before, plugin.configuration()))
+
+for key, value in pairs({ client_name = true, client_filter = "bad", winbar = "on", request_timeout = math.huge }) do
+  local accepted, reason = pcall(plugin.update, { breadcrumbs = { [key] = value } })
+  assert(not accepted and tostring(reason):find("breadcrumbs." .. key, 1, true))
+  assert(vim.deep_equal(before, plugin.configuration()), "Invalid breadcrumbs update changed configuration")
+end
+plugin.update({ breadcrumbs = { enabled = false, debounce = math.huge } })
+assert(plugin.configuration().enabled.breadcrumbs == false)
+plugin.update({ breadcrumbs = true })
+assert(vim.deep_equal(plugin.configuration().options.breadcrumbs, before.options.breadcrumbs))
+local filter = function()
+  return true
+end
+plugin.update({ breadcrumbs = { client_name = false, client_filter = filter } })
+local breadcrumb_options = plugin.configuration().options.breadcrumbs
+assert(breadcrumb_options.client_name == false and breadcrumb_options.client_filter == filter)
+assert(vim.deep_equal(breadcrumb_options.icons, before.options.breadcrumbs.icons))
+plugin.update({ breadcrumbs = { client_filter = false } })
+assert(plugin.configuration().options.breadcrumbs.client_filter == false)
+assert(not package.loaded["lsp-tools.breadcrumbs"], "Updating options must leave breadcrumbs cold")
 
 plugin.update({ rename = { enabled = false, backend = "ignored" }, ui = { keymaps = { help = false } } })
 local disabled = plugin.configuration()
@@ -71,6 +97,7 @@ assert(vim.ui.select == select_before, "Failed configuration preserves the nativ
 
 plugin.setup()
 assert(not plugin.configuration().enabled.lightbulb)
+assert(vim.deep_equal(plugin.configuration().options.breadcrumbs, breadcrumb_defaults))
 assert(next(plugin.configuration().options.rename) == nil)
 assert(next(plugin.configuration().ui.keymaps) == nil)
 local custom = function() end

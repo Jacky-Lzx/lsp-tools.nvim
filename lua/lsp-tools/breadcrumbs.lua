@@ -3,17 +3,7 @@ local api = vim.api
 local timer = require("base_tools.timer")
 local model = require("lsp-tools.outline.model")
 local method = "textDocument/documentSymbol"
-local defaults = {
-  enabled = true,
-  winbar = false,
-  separator = " › ",
-  debounce = 200,
-  request_timeout = 3000,
-  mode = "all",
-  icons = require("lsp-tools.symbols.icons"),
-}
-local config = vim.deepcopy(defaults)
-local enabled = false
+local config
 local documents, windows = {}, {}
 local expression = "%{%v:lua.require'lsp-tools'.breadcrumbs()%}"
 local namespace = api.nvim_create_namespace("lsp-tools.breadcrumbs")
@@ -111,7 +101,7 @@ local function select_client(buf, doc)
 end
 
 local function refresh(buf, doc)
-  if not enabled or documents[buf] ~= doc or not api.nvim_buf_is_loaded(buf) then
+  if not config or documents[buf] ~= doc or not api.nvim_buf_is_loaded(buf) then
     return
   end
   cancel(doc)
@@ -135,7 +125,7 @@ local function refresh(buf, doc)
     doc.pending = nil
     pending.timeout:close()
     if
-      not enabled
+      not config
       or not api.nvim_buf_is_loaded(buf)
       or tick ~= api.nvim_buf_get_changedtick(buf)
       or uri ~= vim.uri_from_bufnr(buf)
@@ -209,7 +199,7 @@ local function restore(win)
 end
 
 local function scan()
-  if not enabled then
+  if not config then
     return
   end
   local visible = {}
@@ -254,7 +244,7 @@ end
 
 ---Read the outer-to-inner path without requests or UI mutations.
 function M.get(win)
-  if not enabled then
+  if not config then
     return {}
   end
   win = target(win)
@@ -286,6 +276,10 @@ end
 
 ---Return escaped statusline text for use in %{%...%} expressions.
 function M.statusline(opts)
+  if not config then
+    return ""
+  end
+
   opts = opts or {}
   local parts = {}
   for _, node in ipairs(M.get(opts.winid)) do
@@ -303,7 +297,7 @@ function M.statusline(opts)
 end
 
 function M.disable()
-  enabled = false
+  config = nil
   pcall(api.nvim_del_augroup_by_name, "LspToolsBreadcrumbs")
   for buf, doc in pairs(documents) do
     doc.debounce:close()
@@ -317,18 +311,10 @@ function M.disable()
   redraw()
 end
 
+---Apply the validated options supplied by the plugin lifecycle.
 function M.setup(opts)
   M.disable()
-  config = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
-  for _, key in ipairs({ "debounce", "request_timeout" }) do
-    assert(type(config[key]) == "number" and config[key] > 0, "breadcrumbs." .. key .. " must be positive")
-  end
-  assert(type(config.separator) == "string", "breadcrumbs.separator must be a string")
-  assert(config.mode == "all" or config.mode == "auto" or config.mode == "sections", "invalid breadcrumbs.mode")
-  enabled = config.enabled ~= false
-  if not enabled then
-    return
-  end
+  config = opts
   local group = api.nvim_create_augroup("LspToolsBreadcrumbs", { clear = true })
   api.nvim_create_autocmd({ "BufWinEnter", "BufWinLeave", "WinEnter", "WinClosed", "BufWipeout" }, {
     group = group,

@@ -20,10 +20,29 @@ M.tools = {
 }
 
 local string_value = validators.type("string")
-local action_keys = validators.any_of(validators.one_of({ false }), string_value, validators.list_of(string_value))
+local false_value = validators.one_of({ false })
+local action_keys = validators.any_of(false_value, string_value, validators.list_of(string_value))
 local ui_fields = {
   key_prefix = { default = "<LocalLeader>", validate = validators.nonempty_string() },
   keymaps = { default = {}, validate = validators.map_of(action_keys, string_value) },
+}
+
+local breadcrumb_icons = vim.deepcopy(require("lsp-tools.symbols.icons"))
+breadcrumb_icons.get = nil
+
+local function positive_delay(value)
+  return type(value) == "number" and value > 0 and value < math.huge, "must be a finite positive number"
+end
+
+local breadcrumb_fields = {
+  winbar = { default = false, validate = validators.type("boolean") },
+  separator = { default = " › ", validate = string_value },
+  debounce = { default = 200, validate = positive_delay },
+  request_timeout = { default = 3000, validate = positive_delay },
+  mode = { default = "all", validate = validators.one_of({ "all", "auto", "sections" }) },
+  icons = { default = breadcrumb_icons, validate = validators.any_of(validators.type("table"), false_value) },
+  client_name = { validate = validators.optional(validators.any_of(string_value, false_value)) },
+  client_filter = { validate = validators.optional(validators.any_of(validators.type("function"), false_value)) },
 }
 
 function M.diff(config)
@@ -58,6 +77,9 @@ function M.tool(name, opts)
       local valid, message = field.validate(opts[key])
       assert(valid, name .. "." .. key .. " " .. (message or "is invalid"))
     end
+  end
+  if name == "breadcrumbs" then
+    return
   end
   if name == "hover" and opts.float ~= nil then
     assert(opts.float == false or type(opts.float) == "table", "hover.float must be false or a table")
@@ -142,20 +164,9 @@ function M.tool(name, opts)
       "outline.indent must be a nonnegative integer"
     )
   end
-  if name == "outline" or name == "breadcrumbs" then
+  if name == "outline" then
     if opts.mode ~= nil then
       assert(vim.tbl_contains({ "auto", "all", "sections", "structure" }, opts.mode), "invalid " .. name .. ".mode")
-    end
-  end
-  if name == "breadcrumbs" then
-    if opts.mode ~= nil then
-      assert(opts.mode ~= "structure", "invalid breadcrumbs.mode")
-    end
-    if opts.debounce ~= nil then
-      assert(opts.debounce > 0, "breadcrumbs.debounce must be positive")
-    end
-    if opts.separator ~= nil then
-      assert(type(opts.separator) == "string", "breadcrumbs.separator must be a string")
     end
   end
   if name == "lightbulb" and opts.text ~= nil then
@@ -179,6 +190,7 @@ end
 local options = {}
 for _, name in ipairs(M.tools) do
   options[name] = {
+    fields = name == "breadcrumbs" and breadcrumb_fields or nil,
     validate = function(value, get)
       if get("enabled", name) then
         M.tool(name, value)

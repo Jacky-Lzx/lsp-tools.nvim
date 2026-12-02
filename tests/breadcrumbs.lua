@@ -86,6 +86,12 @@ check(breadcrumbs.get(win)[1].name == "impl Circuit", "callers cannot mutate cac
 local rendered = api.nvim_eval_statusline(vim.wo[win].winbar, { winid = win, use_winbar = true, highlights = true })
 check(rendered.str:find("next%{bad} name", 1, true), "native winbar evaluates escaped names safely")
 check(#rendered.highlights > 1, "native winbar has semantic highlights")
+local owned_winbar = vim.wo[win].winbar
+check(not pcall(tools.update, { breadcrumbs = { debounce = math.huge } }), "infinite debounce rejected")
+check(
+  vim.wo[win].winbar == owned_winbar and text() == "impl Circuit › next%%{bad} name",
+  "invalid update preserves the owned winbar and cached path"
+)
 local requested = #calls
 for row = 1, 6 do
   api.nvim_win_set_cursor(win, { row, 0 })
