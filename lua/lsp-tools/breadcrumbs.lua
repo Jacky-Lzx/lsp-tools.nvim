@@ -1,4 +1,5 @@
 local M = {}
+
 local api = vim.api
 local timer = require("base_tools.timer")
 local model = require("lsp-tools.outline.model")
@@ -12,6 +13,7 @@ local function source(win)
   if not api.nvim_win_is_valid(win) or api.nvim_win_get_config(win).relative ~= "" then
     return
   end
+
   local buf = api.nvim_win_get_buf(win)
   if vim.bo[buf].buftype == "" and api.nvim_buf_is_loaded(buf) then
     return buf
@@ -21,9 +23,11 @@ end
 local function cancel(doc)
   local pending = doc.pending
   doc.pending = nil
+
   if pending then
     pending.cancelled = true
     pending.timeout:close()
+
     if pending.id then
       pcall(pending.client.cancel_request, pending.client, pending.id)
     end
@@ -104,26 +108,34 @@ local function refresh(buf, doc)
   if not config or documents[buf] ~= doc or not api.nvim_buf_is_loaded(buf) then
     return
   end
+
   cancel(doc)
+
   local client = select_client(buf, doc)
   if client ~= doc.client then
     clear(buf, doc)
   end
+
   doc.client = client
   redraw()
+
   if not client then
     return
   end
+
   local tick, uri = api.nvim_buf_get_changedtick(buf), vim.uri_from_bufnr(buf)
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
   local pending = { client = client, timeout = timer.new() }
   doc.pending = pending
+
   local function finish(err, result)
     if documents[buf] ~= doc or doc.pending ~= pending then
       return
     end
+
     doc.pending = nil
     pending.timeout:close()
+
     if
       not config
       or not api.nvim_buf_is_loaded(buf)
@@ -134,6 +146,7 @@ local function refresh(buf, doc)
     then
       return
     end
+
     if not err then
       local ok, roots = pcall(model.normalize, result or {}, lines, client.offset_encoding, uri)
       if ok then
@@ -146,17 +159,21 @@ local function refresh(buf, doc)
     else
       clear(buf, doc)
     end
+
     redraw()
   end
+
   local ok, id = client:request(method, { textDocument = { uri = uri } }, function(err, result)
     vim.schedule(function()
       finish(err, result)
     end)
   end, buf)
+
   if not ok then
     finish(true)
     return
   end
+
   -- LspRequest autocmds can cancel the work before the request ID is returned.
   if doc.pending ~= pending then
     if pending.cancelled and id then
@@ -164,6 +181,7 @@ local function refresh(buf, doc)
     end
     return
   end
+
   pending.id = id
   pending.timeout:start(config.request_timeout, function()
     if doc.pending == pending then
@@ -178,6 +196,7 @@ local function queue(buf, doc, invalidate)
   if invalidate then
     clear(buf, doc)
   end
+
   if not select_client(buf, doc) then
     doc.debounce:cancel()
     clear(buf, doc)
@@ -185,7 +204,9 @@ local function queue(buf, doc, invalidate)
     redraw()
     return
   end
+
   redraw()
+
   doc.debounce:start(config.debounce, function()
     refresh(buf, doc)
   end)
@@ -195,6 +216,7 @@ local function restore(win)
   if api.nvim_win_is_valid(win) and vim.wo[win].winbar == expression then
     vim.wo[win].winbar = windows[win]
   end
+
   windows[win] = nil
 end
 
@@ -202,12 +224,14 @@ local function scan()
   if not config then
     return
   end
+
   local visible = {}
   for _, win in ipairs(api.nvim_list_wins()) do
     local buf = source(win)
     if not buf and windows[win] ~= nil then
       restore(win)
     end
+
     if buf then
       visible[buf] = true
       -- Existing winbar providers keep ownership of their window.
@@ -216,6 +240,7 @@ local function scan()
         windows[win] = ""
         vim.wo[win].winbar = expression
       end
+
       if not documents[buf] then
         local doc = { debounce = timer.new() }
         documents[buf] = doc
@@ -223,6 +248,7 @@ local function scan()
       end
     end
   end
+
   for buf, doc in pairs(documents) do
     if not visible[buf] then
       doc.debounce:close()
@@ -231,6 +257,7 @@ local function scan()
       documents[buf] = nil
     end
   end
+
   for win in pairs(windows) do
     if not api.nvim_win_is_valid(win) then
       windows[win] = nil
@@ -299,22 +326,27 @@ end
 function M.disable()
   config = nil
   pcall(api.nvim_del_augroup_by_name, "LspToolsBreadcrumbs")
+
   for buf, doc in pairs(documents) do
     doc.debounce:close()
     cancel(doc)
     clear(buf, doc)
   end
+
   documents = {}
   for win in pairs(windows) do
     restore(win)
   end
+
   redraw()
 end
 
 ---Apply the validated options supplied by the plugin lifecycle.
 function M.setup(opts)
   M.disable()
+
   config = opts
+
   local group = api.nvim_create_augroup("LspToolsBreadcrumbs", { clear = true })
   api.nvim_create_autocmd({ "BufWinEnter", "BufWinLeave", "WinEnter", "WinClosed", "BufWipeout" }, {
     group = group,
@@ -339,9 +371,11 @@ function M.setup(opts)
       if doc and select_client(buf, doc) ~= doc.client then
         refresh(buf, doc)
       end
+
       redraw()
     end,
   })
+
   require("lsp-tools.icons").watch(group, redraw)
   scan()
 end

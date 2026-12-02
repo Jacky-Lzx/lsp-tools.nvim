@@ -235,20 +235,25 @@ function M.dispose()
     vim.api.nvim_del_augroup_by_id(automatic_group)
     automatic_group = nil
   end
+
   for _, name in ipairs(names) do
     tools[name]:dispose(package.loaded["lsp-tools." .. name])
   end
+
   for _, name in ipairs({ "hover.float", "inspect.recorder" }) do
     local module = package.loaded["lsp-tools." .. name]
     if module then
       module.disable()
     end
   end
+
   local servers = package.loaded["lsp-tools.servers"]
   if servers then
     servers.dispose()
   end
+
   require("lsp-tools.commands").dispose()
+
   settings:reset()
 end
 
@@ -258,6 +263,7 @@ function M.configuration()
   if servers then
     configs, _, activation, _, hints, provider = servers.configuration()
   end
+
   local snapshot = config.get()
   snapshot.servers = configs or {}
   snapshot.server_activation = activation or "eager"
