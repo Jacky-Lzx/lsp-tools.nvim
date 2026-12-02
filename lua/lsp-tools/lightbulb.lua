@@ -1,7 +1,7 @@
 local M = {}
 local request = require("lsp-tools.lsp.request")
 local ns = vim.api.nvim_create_namespace("lsp-tools.lightbulb")
-local config = { debounce = 200, request_timeout = 1500, text = "", hl = "DiagnosticHint", sign = false }
+local config
 local enabled, group, pending, timer, marked
 local method = "textDocument/codeAction"
 
@@ -97,16 +97,8 @@ function M.disable()
   end
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(type(next_config.debounce) == "number" and next_config.debounce >= 0, "debounce must be nonnegative")
-  assert(
-    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
-    "request_timeout must be positive"
-  )
-  assert(type(next_config.text) == "string" and next_config.text ~= "", "lightbulb text must not be empty")
+  local next_config = require("lsp-tools.config").tool("lightbulb", opts or {})
   M.disable()
   config, enabled = next_config, true
   group = vim.api.nvim_create_augroup("LspToolsLightbulb", { clear = true })

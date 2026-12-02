@@ -1,7 +1,7 @@
 local M = {}
 local request = require("lsp-tools.lsp.request")
 local panel = require("lsp-tools.ui.panel")
-local config = { width = 0.4, request_timeout = 3000, debounce = 200, follow_cursor = false }
+local config
 local enabled = false
 local sessions = {}
 local refresh
@@ -210,15 +210,8 @@ function M.disable()
   end
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(
-    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
-    "request_timeout must be positive"
-  )
-  assert(type(next_config.debounce) == "number" and next_config.debounce >= 0, "debounce must be nonnegative")
+  local next_config = require("lsp-tools.config").tool("hover", opts or {})
   M.disable()
   config, enabled = next_config, true
 end

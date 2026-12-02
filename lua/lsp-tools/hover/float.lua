@@ -363,11 +363,11 @@ function M.disable()
 end
 
 function M.setup(opts)
+  opts = require("lsp-tools.config").tool("hover", { float = opts }).float
   M.disable()
   if opts == false then
     return
   end
-  opts = opts or {}
   local state = { enabled = true, original = vim.lsp.util.open_floating_preview }
   state.wrapper = function(contents, syntax, options)
     local method = options and options.focus_id
@@ -376,11 +376,11 @@ function M.setup(opts)
       return state.original(contents, syntax, options)
     end
     local styled = vim.tbl_extend("force", {
-      border = opts.border or "rounded",
+      border = opts.border,
       title = { { signature and " Signature Help " or " Documentation ", "LspToolsHoverTitle" } },
       title_pos = "left",
-      max_width = opts.max_width or 80,
-      max_height = opts.max_height or 20,
+      max_width = opts.max_width,
+      max_height = opts.max_height,
     }, options)
     styled.max_width = math.max(1, math.min(styled.max_width, vim.o.columns - 4))
     styled.max_height = math.max(1, math.min(styled.max_height, vim.o.lines - 4))

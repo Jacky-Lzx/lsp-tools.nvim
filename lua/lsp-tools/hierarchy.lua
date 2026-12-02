@@ -2,7 +2,7 @@ local M = {}
 local request = require("lsp-tools.lsp.request")
 local panel = require("lsp-tools.ui.panel")
 local enabled = false
-local config = { width = 0.35, request_timeout = 3000, max_nodes = 500, max_depth = 20 }
+local config
 local sessions, choosing = {}, {}
 local specs = {
   call = {
@@ -468,13 +468,8 @@ function M.disable()
     panel.close(s)
   end
 end
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  for _, name in ipairs({ "request_timeout", "max_nodes", "max_depth" }) do
-    assert(type(next_config[name]) == "number" and next_config[name] > 0, name .. " must be positive")
-  end
+  local next_config = require("lsp-tools.config").tool("hierarchy", opts or {})
   M.disable()
   config, enabled = next_config, true
 end

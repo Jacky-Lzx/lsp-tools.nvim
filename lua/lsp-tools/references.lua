@@ -1,14 +1,7 @@
 local M = {}
 local method = "textDocument/documentHighlight"
 local namespace = vim.api.nvim_create_namespace("lsp-tools.references")
-local config = {
-  debounce = 200,
-  request_timeout = 1500,
-  wrap = false,
-  jumplist = true,
-  foldopen = true,
-  notify_end = true,
-}
+local config
 local enabled = false
 local state, group
 
@@ -297,18 +290,8 @@ function M.disable()
   clear()
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(type(next_config.debounce) == "number" and next_config.debounce >= 0, "debounce must be nonnegative")
-  assert(
-    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
-    "request_timeout must be positive"
-  )
-  for _, key in ipairs({ "wrap", "jumplist", "foldopen", "notify_end" }) do
-    assert(type(next_config[key]) == "boolean", key .. " must be a boolean")
-  end
+  local next_config = require("lsp-tools.config").tool("references", opts or {})
   M.disable()
   config = next_config
   enabled = true

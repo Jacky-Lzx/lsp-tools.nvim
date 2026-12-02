@@ -4,7 +4,7 @@ local sessions = {}
 local method = "textDocument/linkedEditingRange"
 local request = require("lsp-tools.lsp.request")
 local enabled, setup_group = false, nil
-local config = { request_timeout = 1500 }
+local config
 
 -- A repeated character class covers common HTML/XML and TeX providers. Other
 -- ECMAScript expressions need an explicit validator, not a lossy regex guess.
@@ -250,15 +250,8 @@ function M.disable()
   end
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(
-    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
-    "request_timeout must be positive"
-  )
-  assert(next_config.validate == nil or type(next_config.validate) == "function", "validate must be a function")
+  local next_config = require("lsp-tools.config").tool("linked_editing", opts or {})
   M.disable()
   config, enabled = next_config, true
   local function attach(buf)

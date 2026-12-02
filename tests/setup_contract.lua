@@ -47,13 +47,18 @@ for _, invalid in ipairs({
   { references = { debounce = math.huge } },
   { diagnostics = { advance_timeout = 0 / 0 } },
   { outline = { width = math.huge } },
+  { outline = { debounce = 0 } },
   { hover = { float = { max_width = math.huge } } },
+  { results = { max_items = 1.5 } },
   { results = { preview = { height = math.huge } } },
 }) do
-  assert(not pcall(plugin.setup, invalid), "Setup accepted a non-finite option")
-  assert(not pcall(plugin.update, invalid), "Update accepted a non-finite option")
-  assert(vim.deep_equal(before, plugin.configuration()), "A non-finite option changed the configuration")
+  assert(not pcall(plugin.setup, invalid), "Setup accepted an invalid numeric option")
+  assert(not pcall(plugin.update, invalid), "Update accepted an invalid numeric option")
+  assert(vim.deep_equal(before, plugin.configuration()), "An invalid numeric option changed the configuration")
 end
+
+local results = require("lsp-tools.config").tool("results", { group_by = {}, history = 0, focus = false })
+assert(next(results.group_by) == nil and results.history == 0 and results.focus == false)
 
 for key, value in pairs({ client_name = true, client_filter = "bad", winbar = "on", request_timeout = math.huge }) do
   local accepted, reason = pcall(plugin.update, { breadcrumbs = { [key] = value } })

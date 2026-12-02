@@ -5,20 +5,7 @@ local window = require("lsp-tools.ui.window")
 local method = "textDocument/documentSymbol"
 local ns = api.nvim_create_namespace("lsp-tools.outline")
 local current_ns = api.nvim_create_namespace("lsp-tools.outline.current")
-local defaults = {
-  enabled = true,
-  width = 0.25,
-  min_width = 20,
-  max_width = 60,
-  indent = 1,
-  focus_on_open = false,
-  follow_cursor = true,
-  debounce = 200,
-  request_timeout = 3000,
-  mode = "auto",
-  icons = require("lsp-tools.symbols.icons"),
-}
-local config = vim.deepcopy(defaults)
+local config
 local mode_labels = { compact = "Compact", sections = "Sections", structure = "Structure", all = "All" }
 local unfiltered_filetypes = {
   asciidoc = true,
@@ -603,19 +590,9 @@ function M.disable()
 end
 
 function M.setup(opts)
+  local next_config = require("lsp-tools.config").tool("outline", opts or {})
   M.disable()
-  config = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
-  assert(
-    type(config.indent) == "number" and config.indent >= 0 and config.indent % 1 == 0,
-    "outline.indent must be a non-negative integer"
-  )
-  for _, key in ipairs({ "width", "min_width", "max_width", "debounce", "request_timeout" }) do
-    assert(type(config[key]) == "number" and config[key] > 0, "outline." .. key .. " must be positive")
-  end
-  assert(
-    config.mode == "auto" or config.mode == "all" or config.mode == "sections" or config.mode == "structure",
-    "invalid outline.mode"
-  )
+  config = next_config
   enabled = config.enabled ~= false
   if not enabled then
     return

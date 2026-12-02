@@ -4,21 +4,7 @@ local panel = require("lsp-tools.ui.panel")
 local model = require("lsp-tools.results.model")
 local view = require("lsp-tools.results.view")
 local folds = require("lsp-tools.results.folds")
-local config = {
-  position = "bottom",
-  width = 0.35,
-  height = 0.3,
-  focus = false,
-  group_by = { "file" },
-  sort = "position",
-  auto_preview = true,
-  debounce = 80,
-  max_items = 5000,
-  icons = true,
-  indent_guides = true,
-  multiline = true,
-  history = 20,
-}
+local config
 local enabled = false
 local sessions, cache, cache_order = {}, {}, {}
 local ns = api.nvim_create_namespace("lsp-tools.results")
@@ -790,20 +776,8 @@ function M.disable()
     panel.close(v)
   end
 end
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(
-    next_config.position == "bottom" or next_config.position == "right",
-    "results.position must be bottom or right"
-  )
-  assert(next_config.max_items > 0 and next_config.max_items % 1 == 0, "max_items must be a positive integer")
-  assert(next_config.debounce >= 0, "debounce must be nonnegative")
-  assert(
-    type(next_config.history) == "number" and next_config.history >= 0 and next_config.history % 1 == 0,
-    "history must be a nonnegative integer"
-  )
+  local next_config = require("lsp-tools.config").tool("results", opts or {})
   M.disable()
   view.setup()
   config, enabled = next_config, true

@@ -1,7 +1,7 @@
 local M = {}
 local request = require("lsp-tools.lsp.request")
 local enabled, group, active = false, nil, nil
-local config = { request_timeout = 3000 }
+local config
 local watch
 
 local function cancel()
@@ -161,17 +161,8 @@ function M.disable()
   end
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(
-    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
-    "request_timeout must be positive"
-  )
-  for _, name in ipairs({ "fallback", "open" }) do
-    assert(next_config[name] == nil or type(next_config[name]) == "function", name .. " must be a function")
-  end
+  local next_config = require("lsp-tools.config").tool("links", opts or {})
   M.disable()
   config, enabled = next_config, true
 end

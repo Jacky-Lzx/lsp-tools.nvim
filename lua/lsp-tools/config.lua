@@ -41,10 +41,11 @@ function M.merge_update(previous, patch)
   return candidate
 end
 
-local breadcrumb_icons = vim.deepcopy(require("lsp-tools.symbols.icons"))
-breadcrumb_icons.get = nil
+local symbol_icons = vim.deepcopy(require("lsp-tools.symbols.icons"))
+symbol_icons.get = nil
 
 local positive_number = validators.range(0, nil, { exclusive_min = true })
+local nonnegative_number = validators.range(0)
 local optional_positive = { validate = validators.optional(positive_number) }
 local optional_nonnegative_integer = { validate = validators.optional(validators.integer(0)) }
 local optional_boolean = { validate = validators.optional(boolean_value) }
@@ -62,7 +63,7 @@ local common_fields = {
   max_nodes = optional_positive,
   max_depth = optional_positive,
   max_items = optional_positive,
-  debounce = { validate = validators.optional(validators.range(0)) },
+  debounce = { validate = validators.optional(nonnegative_number) },
   indent = optional_nonnegative_integer,
   open = optional_function,
   fallback = optional_function,
@@ -100,7 +101,7 @@ local tool_fields = {
     debounce = { default = 200, validate = positive_number },
     request_timeout = { default = 3000, validate = positive_number },
     mode = { default = "all", validate = validators.one_of({ "all", "auto", "sections" }) },
-    icons = { default = breadcrumb_icons, validate = validators.any_of(table_value, false_value) },
+    icons = { default = symbol_icons, validate = validators.any_of(table_value, false_value) },
     client_name = { validate = validators.optional(validators.any_of(string_value, false_value)) },
     client_filter = { validate = validators.optional(validators.any_of(function_value, false_value)) },
   },
@@ -115,15 +116,20 @@ local tool_fields = {
     input = { default = false, validate = validators.any_of(false_value, function_value) },
   }),
   hover = {
+    width = { default = 0.4, validate = positive_number },
+    request_timeout = { default = 3000, validate = positive_number },
+    debounce = { default = 200, validate = nonnegative_number },
+    follow_cursor = { default = false, validate = boolean_value },
     float = {
-      default_choice = "off",
+      default_choice = "options",
       choices = {
         off = { value = false },
         options = {
           fields = {
+            border = { default = "rounded", validate = validators.any_of(string_value, table_value) },
             on_render = optional_function,
-            max_width = { validate = validators.optional(validators.integer(1)) },
-            max_height = { validate = validators.optional(validators.integer(1)) },
+            max_width = { default = 80, validate = validators.integer(1) },
+            max_height = { default = 20, validate = validators.integer(1) },
           },
         },
       },
@@ -131,7 +137,7 @@ local tool_fields = {
   },
   pickers = {
     request_timeout = { default = 3000, validate = positive_number },
-    debounce = { default = 100, validate = validators.range(0) },
+    debounce = { default = 100, validate = nonnegative_number },
     jump_single = { default = true, validate = boolean_value },
     include_current = { default = false, validate = boolean_value },
     include_declaration = { default = true, validate = boolean_value },
@@ -147,8 +153,40 @@ local tool_fields = {
     request_timeout = { default = 3000, validate = positive_number },
     advance_timeout = { default = 5000, validate = positive_number },
   },
+  links = {
+    request_timeout = { default = 3000, validate = positive_number },
+  },
+  linked_editing = {
+    request_timeout = { default = 1500, validate = positive_number },
+  },
+  references = {
+    debounce = { default = 200, validate = nonnegative_number },
+    request_timeout = { default = 1500, validate = positive_number },
+    wrap = { default = false, validate = boolean_value },
+    jumplist = { default = true, validate = boolean_value },
+    foldopen = { default = true, validate = boolean_value },
+    notify_end = { default = true, validate = boolean_value },
+  },
+  hierarchy = {
+    width = { default = 0.35, validate = positive_number },
+    request_timeout = { default = 3000, validate = positive_number },
+    max_nodes = { default = 500, validate = positive_number },
+    max_depth = { default = 20, validate = positive_number },
+  },
   results = {
-    history = optional_nonnegative_integer,
+    position = { default = "bottom", validate = validators.one_of({ "bottom", "right" }) },
+    width = { default = 0.35, validate = positive_number },
+    height = { default = 0.3, validate = positive_number },
+    focus = { default = false, validate = boolean_value },
+    group_by = { default = { "file" }, replace = true, validate = validators.list_of(string_value) },
+    sort = { default = "position", validate = string_value },
+    auto_preview = { default = true, validate = boolean_value },
+    debounce = { default = 80, validate = nonnegative_number },
+    max_items = { default = 5000, validate = validators.integer(1) },
+    icons = { default = true, validate = boolean_value },
+    indent_guides = { default = true, validate = boolean_value },
+    multiline = { default = true, validate = boolean_value },
+    history = { default = 20, validate = validators.integer(0) },
     presets = {
       validate = validators.optional(validators.any_of(false_value, validators.map_of(table_value, string_value))),
     },
@@ -168,8 +206,26 @@ local tool_fields = {
       },
     },
   },
-  outline = { mode = { validate = validators.optional(validators.one_of({ "auto", "all", "sections", "structure" })) } },
-  lightbulb = { text = { validate = validators.optional(validators.nonempty_string()) } },
+  outline = {
+    enabled = { default = true, validate = boolean_value },
+    width = { default = 0.25, validate = positive_number },
+    min_width = { default = 20, validate = positive_number },
+    max_width = { default = 60, validate = positive_number },
+    indent = { default = 1, validate = validators.integer(0) },
+    focus_on_open = { default = false, validate = boolean_value },
+    follow_cursor = { default = true, validate = boolean_value },
+    debounce = { default = 200, validate = positive_number },
+    request_timeout = { default = 3000, validate = positive_number },
+    mode = { default = "auto", validate = validators.one_of({ "auto", "all", "sections", "structure" }) },
+    icons = { default = symbol_icons, validate = validators.any_of(table_value, false_value) },
+  },
+  lightbulb = {
+    debounce = { default = 200, validate = nonnegative_number },
+    request_timeout = { default = 1500, validate = positive_number },
+    text = { default = "", validate = validators.nonempty_string() },
+    hl = { default = "DiagnosticHint", validate = string_value },
+    sign = { default = false, validate = boolean_value },
+  },
 }
 
 local tool_configs = {}
