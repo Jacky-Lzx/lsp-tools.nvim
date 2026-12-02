@@ -142,6 +142,11 @@ local tool_fields = {
     height = { default = 0.65, validate = positive_number },
     wrap = { default = true, validate = boolean_value },
   },
+  diagnostics = {
+    width = { default = 0.35, validate = positive_number },
+    request_timeout = { default = 3000, validate = positive_number },
+    advance_timeout = { default = 5000, validate = positive_number },
+  },
   results = {
     history = optional_nonnegative_integer,
     presets = {

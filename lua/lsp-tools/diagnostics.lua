@@ -2,7 +2,7 @@ local M = {}
 local panel = require("lsp-tools.panel")
 local request = require("lsp-tools.request")
 local enabled = false
-local config = { width = 0.35, request_timeout = 3000, advance_timeout = 5000 }
+local config
 local sessions = {}
 local render, refresh
 
@@ -345,18 +345,8 @@ function M.disable()
   end
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  assert(
-    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
-    "request_timeout must be positive"
-  )
-  assert(
-    type(next_config.advance_timeout) == "number" and next_config.advance_timeout > 0,
-    "advance_timeout must be positive"
-  )
+  local next_config = require("lsp-tools.config").tool("diagnostics", opts or {})
   M.disable()
   config, enabled = next_config, true
 end

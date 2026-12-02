@@ -40,6 +40,11 @@ local function check(value, message)
   assert(value, message)
   count = count + 1
 end
+for _, field in ipairs({ "width", "request_timeout", "advance_timeout" }) do
+  local ok, err = pcall(diagnostics.setup, { [field] = math.huge })
+  check(not ok and tostring(err):find("diagnostics." .. field, 1, true), field .. " must be finite")
+end
+check(panel.alive(s), "invalid setup leaves the diagnostic panel open")
 local function text()
   return table.concat(vim.api.nvim_buf_get_lines(s.out, 0, -1, false), "\n")
 end
