@@ -2,7 +2,7 @@
 local M = {}
 
 local sessions = {}
-local window = require("lsp-tools.window")
+local window = require("lsp-tools.ui.window")
 local window_options = window.options({ winfixwidth = true })
 
 function M.alive(s)
@@ -141,7 +141,7 @@ function M.open(name, ctx, opts)
     end
     M.close(s)
   end
-  s.bindings = require("lsp-tools.keymaps").new(out, opts)
+  s.bindings = require("lsp-tools.ui.keymaps").new(out, opts)
   s.bindings:map("close", opts.close_keys or { "<Esc>", "<LocalLeader>q" }, close, "Close tool")
   s.bindings:map("help", "<LocalLeader>?", function()
     s.bindings:show_help(win)

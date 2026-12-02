@@ -1,7 +1,7 @@
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local inspect = require("lsp-tools.inspect")
-local panel = require("lsp-tools.panel")
-local request = require("lsp-tools.request")
+local panel = require("lsp-tools.ui.panel")
+local request = require("lsp-tools.lsp.request")
 local buf = vim.api.nvim_get_current_buf()
 -- Keep the default headless grid width: resizing columns without an attached UI
 -- can make native checkhealth tabline redraws write beyond the allocated grid.

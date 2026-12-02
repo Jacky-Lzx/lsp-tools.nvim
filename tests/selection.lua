@@ -65,7 +65,7 @@ local old = p
 p = open()
 assert(old.closed and not p.closed and cancelled == 2, "replacement cleans up only the previous transaction")
 p:close()
-assert(cancelled == 3 and not require("lsp-tools.selection").current())
+assert(cancelled == 3 and not require("lsp-tools.ui.selection").current())
 p = open()
 local late = calls[#calls]
 p:confirm()

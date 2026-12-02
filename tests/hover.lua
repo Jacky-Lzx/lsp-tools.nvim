@@ -1,6 +1,6 @@
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local hover = require("lsp-tools.hover")
-local panel = require("lsp-tools.panel")
+local panel = require("lsp-tools.ui.panel")
 local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
 vim.o.columns = 160
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "😀foo", "bar" })

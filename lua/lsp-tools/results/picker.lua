@@ -45,7 +45,7 @@ function M.open(results, picker, opts)
   end
   local ctx
   if picker.main and api.nvim_win_is_valid(picker.main) then
-    ctx = api.nvim_win_call(picker.main, require("lsp-tools.request").context)
+    ctx = api.nvim_win_call(picker.main, require("lsp-tools.lsp.request").context)
   end
   local options = vim.tbl_extend("force", {
     id = "picker",

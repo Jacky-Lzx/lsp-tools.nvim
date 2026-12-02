@@ -1,5 +1,5 @@
 local M = {}
-local request = require("lsp-tools.request")
+local request = require("lsp-tools.lsp.request")
 local ns = vim.api.nvim_create_namespace("lsp-tools.lightbulb")
 local config = { debounce = 200, request_timeout = 1500, text = "", hl = "DiagnosticHint", sign = false }
 local enabled, group, pending, timer, marked
@@ -64,7 +64,7 @@ local function query()
       if not result.error and type(result.result) == "table" then
         for _, action in ipairs(result.result) do
           if not action.disabled then
-            local icon, hl = require("lsp-tools.icons").get("ui", "lightbulb", config.text, config.hl)
+            local icon, hl = require("lsp-tools.ui.icons").get("ui", "lightbulb", config.text, config.hl)
             if icon == "" then
               return
             end
@@ -121,7 +121,7 @@ function M.setup(opts)
     { "InsertEnter", "BufLeave", "WinLeave", "BufWipeout", "LspDetach" },
     { group = group, callback = clear }
   )
-  require("lsp-tools.icons").watch(group, schedule)
+  require("lsp-tools.ui.icons").watch(group, schedule)
   schedule()
 end
 

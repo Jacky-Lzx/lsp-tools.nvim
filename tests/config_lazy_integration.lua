@@ -54,8 +54,8 @@ local function run()
     "results.picker",
     "results.sources.diagnostics",
     "results.sources.lsp",
-    "workspace_edit",
-    "panel",
+    "rename.workspace_edit",
+    "ui.panel",
     "code_actions.picker",
     "code_actions.preview",
     "code_actions.render",
@@ -67,7 +67,7 @@ local function run()
   end
   vim.api.nvim_input(" a")
   local function picker()
-    return require("lsp-tools.selection").current()
+    return require("lsp-tools.ui.selection").current()
   end
   wait(function()
     return picker() and picker():current()

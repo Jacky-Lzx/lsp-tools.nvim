@@ -74,7 +74,7 @@ local function run()
     vim.deep_equal(repeated_sources[1].after, repeated_sources[2].before),
     "Sequential edits require distinct snapshots of the same path"
   )
-  local workspace = require("lsp-tools.workspace_edit").capture(repeated.edit, "utf-8", vim.fn.getcwd())
+  local workspace = require("lsp-tools.rename.workspace_edit").capture(repeated.edit, "utf-8", vim.fn.getcwd())
   assert(#workspace.items[1].sources == 2 and workspace.validate(), "Rename keeps per-file snapshot order")
 
   local old_client = vim.lsp.get_client_by_id
@@ -93,7 +93,7 @@ local function run()
   actions.setup({ backend = "native", native = { file_header = false } })
   actions.pick({ { action = action, ctx = { bufnr = source, client_id = 98765 } } })
   local function picker()
-    return require("lsp-tools.selection").current()
+    return require("lsp-tools.ui.selection").current()
   end
   local function frame()
     local p = picker()

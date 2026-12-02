@@ -1,6 +1,6 @@
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local diagnostics = require("lsp-tools.diagnostics")
-local panel = require("lsp-tools.panel")
+local panel = require("lsp-tools.ui.panel")
 local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
 vim.o.columns = 160
 vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".lua")
@@ -92,7 +92,7 @@ check(s.advance == nil and s.items[s.index].message == "second", "confirmed refr
 vim.diagnostic.set(ns, buf, { first, second })
 vim.api.nvim_set_current_win(win)
 vim.api.nvim_win_set_cursor(win, { 1, 0 })
-require("lsp-tools.panel").close(s)
+require("lsp-tools.ui.panel").close(s)
 s = diagnostics.open()
 check(diagnostics.fix(s, true), "another fix starts")
 vim.diagnostic.set(ns, buf, { second })

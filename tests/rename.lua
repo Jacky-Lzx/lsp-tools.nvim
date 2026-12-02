@@ -36,7 +36,7 @@ vim.lsp.get_client_by_id = function(id)
     end
   end
 end
-package.loaded["lsp-tools.selection"] = {
+package.loaded["lsp-tools.ui.selection"] = {
   pick = function(opts)
     picker_options = opts
     picker = { item = opts.items[1], closed = false, closes = 0 }

@@ -12,7 +12,7 @@ local function run()
     results = { auto_preview = false },
     hover = true,
   })
-  local panel, results = require("lsp-tools.panel"), require("lsp-tools.results")
+  local panel, results = require("lsp-tools.ui.panel"), require("lsp-tools.results")
   local source, owner = api.nvim_get_current_buf(), api.nvim_get_current_win()
   api.nvim_buf_set_name(source, vim.fn.tempname() .. ".lua")
   api.nvim_buf_set_lines(source, 0, -1, false, { "local value = 1", "return value" })
@@ -106,7 +106,7 @@ local function run()
       check(done(), "key completed: " .. lhs)
     end
   end
-  local ctx = require("lsp-tools.request").context()
+  local ctx = require("lsp-tools.lsp.request").context()
   local s = panel.open("protection", ctx)
   panel.write(s, { "Shared diagnostic / hierarchy / inspection panel" })
   protected(s.win, s.out, "shared panel")
@@ -203,7 +203,7 @@ local function run()
   api.nvim_win_close(win, true)
 
   api.nvim_set_current_win(owner)
-  s = panel.open("native-close", require("lsp-tools.request").context())
+  s = panel.open("native-close", require("lsp-tools.lsp.request").context())
   local close_count = 0
   s.on_close = function()
     close_count = close_count + 1
@@ -215,7 +215,7 @@ local function run()
 
   -- A panel left as the tab's last window must unlock only during its own teardown.
   api.nvim_set_current_win(owner)
-  s = panel.open("last-window", require("lsp-tools.request").context())
+  s = panel.open("last-window", require("lsp-tools.lsp.request").context())
   api.nvim_win_close(owner, true)
   panel.close(s)
   check(api.nvim_win_is_valid(s.win) and api.nvim_win_get_buf(s.win) == source, "last panel restores its source")

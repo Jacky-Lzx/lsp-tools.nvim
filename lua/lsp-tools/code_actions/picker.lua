@@ -227,7 +227,7 @@ function M.open(actions, opts, on_choice, config, on_applied)
       end
     end
   end
-  picker = require("lsp-tools.selection").pick(options)
+  picker = require("lsp-tools.ui.selection").pick(options)
   if not closed then
     active[close] = function()
       picker:close()

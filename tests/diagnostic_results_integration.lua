@@ -36,7 +36,7 @@ vim.diagnostic.set(ns, b, { { lnum = 0, col = 0, message = "second error", sever
 local v = tools.diagnostics({ focus = true, group_by = {} })
 vim.fn.maparg("<LocalLeader>A", "n", false, true).callback()
 local function picker()
-  return require("lsp-tools.selection").current()
+  return require("lsp-tools.ui.selection").current()
 end
 wait(function()
   return picker() and picker():current()

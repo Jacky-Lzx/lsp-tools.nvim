@@ -1,6 +1,6 @@
 local M = {}
 local api = vim.api
-local panel = require("lsp-tools.panel")
+local panel = require("lsp-tools.ui.panel")
 local function signature(d)
   return table.concat({ d.namespace or "", d.bufnr, d.message, d.source or "", d.code or "" }, "\31")
 end
@@ -11,7 +11,7 @@ local function stop(timer)
   end
 end
 function M.open(results, opts)
-  local ctx = opts.context or require("lsp-tools.request").context()
+  local ctx = opts.context or require("lsp-tools.lsp.request").context()
   local root = opts.root
     or vim.fs.root(ctx.buf, { ".git" })
     or (api.nvim_buf_get_name(ctx.buf) ~= "" and vim.fs.dirname(api.nvim_buf_get_name(ctx.buf)))
@@ -107,7 +107,7 @@ function M.open(results, opts)
         matches = matches + 1
       end
     end
-    local source = require("lsp-tools.request").context()
+    local source = require("lsp-tools.lsp.request").context()
     local s = require("lsp-tools").diagnostic({
       diagnostic = raw,
       focus = not fix,

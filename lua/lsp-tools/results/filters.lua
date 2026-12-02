@@ -11,7 +11,7 @@ local function project(v)
   return vim.uv.fs_realpath(root) or root
 end
 local function alive(v)
-  return require("lsp-tools.panel").alive(v)
+  return require("lsp-tools.ui.panel").alive(v)
 end
 function M.presets(v)
   return vim.tbl_extend("force", {}, v.options.presets or {}, saved[project(v)] or {})

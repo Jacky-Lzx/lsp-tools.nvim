@@ -126,6 +126,6 @@ total = #calls
 key("l", 5)
 check(#calls == total and s.status:find("Source changed", 1, true), "edited documents reject stale expansions")
 hierarchy.disable()
-check(not require("lsp-tools.panel").alive(s), "disable closes tree")
+check(not require("lsp-tools.ui.panel").alive(s), "disable closes tree")
 print(("hierarchies: %d assertions passed"):format(count))
 vim.cmd("qa!")

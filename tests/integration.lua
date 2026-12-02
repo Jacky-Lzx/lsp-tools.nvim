@@ -30,7 +30,7 @@ local function run()
     end
   end
   local function current()
-    return require("lsp-tools.selection").current()
+    return require("lsp-tools.ui.selection").current()
   end
   local function preview_text(picker)
     local buf = vim.api.nvim_win_get_buf(picker.preview_win)

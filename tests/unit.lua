@@ -112,7 +112,7 @@ local preview_win = vim.api.nvim_open_win(preview_buf, false, {
   style = "minimal",
   hide = true,
 })
-package.loaded["lsp-tools.selection"] = {
+package.loaded["lsp-tools.ui.selection"] = {
   pick = function(options)
     captured = options
     picker = { selected = options.items[1], preview_win = preview_win, preview_buf = preview_buf }

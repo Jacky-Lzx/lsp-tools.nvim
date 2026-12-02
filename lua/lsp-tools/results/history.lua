@@ -147,7 +147,7 @@ function M.restore(results, id, opts)
   end
   local options = vim.tbl_deep_extend("force", {}, entry.options, opts or {})
   options.keymap = opts and opts.keymap or entry.options.keymap
-  options.context = require("lsp-tools.request").context()
+  options.context = require("lsp-tools.lsp.request").context()
   options.title, options.toggle = entry.title .. " · history", false
   options._state = vim.deepcopy(entry.state)
   options._state.history_snapshot = true

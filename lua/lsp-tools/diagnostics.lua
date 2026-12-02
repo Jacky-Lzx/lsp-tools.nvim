@@ -1,7 +1,7 @@
 local M = {}
 
-local panel = require("lsp-tools.panel")
-local request = require("lsp-tools.request")
+local panel = require("lsp-tools.ui.panel")
+local request = require("lsp-tools.lsp.request")
 local enabled = false
 local config
 local sessions = {}

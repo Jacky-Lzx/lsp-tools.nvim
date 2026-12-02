@@ -2,7 +2,7 @@ local M = {}
 
 local sessions = {}
 local method = "textDocument/linkedEditingRange"
-local request = require("lsp-tools.request")
+local request = require("lsp-tools.lsp.request")
 local enabled, setup_group = false, nil
 local config = { request_timeout = 1500 }
 

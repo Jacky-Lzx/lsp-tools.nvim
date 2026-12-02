@@ -94,7 +94,7 @@ local function run()
     end, "real LuaLS semantic analysis is ready")
   end
   local function current()
-    return require("lsp-tools.selection").current()
+    return require("lsp-tools.ui.selection").current()
   end
   local general_api, general_calls, input_origin
   if native_input then

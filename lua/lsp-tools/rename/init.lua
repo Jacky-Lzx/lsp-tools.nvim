@@ -1,7 +1,7 @@
 local M = {}
 local preview = require("lsp-tools.code_actions.preview")
 local render = require("lsp-tools.code_actions.render")
-local workspace = require("lsp-tools.workspace_edit")
+local workspace = require("lsp-tools.rename.workspace_edit")
 local config
 local enabled = false
 local active, group
@@ -228,7 +228,7 @@ local function show(token, edit, baseline)
     close(token, true)
   end
   local opened, picker = pcall(function()
-    return require("lsp-tools.selection").pick(options)
+    return require("lsp-tools.ui.selection").pick(options)
   end)
   if not opened then
     fail(token, "Cannot open rename preview: " .. tostring(picker))
@@ -264,7 +264,7 @@ local function input(token, default, new_name)
     rename(token, new_name)
   else
     token.stage = "input"
-    local provider = config.input or require("lsp-tools.input").rename
+    local provider = config.input or require("lsp-tools.rename.input").rename
     local answered = false
     local ok, result = pcall(provider, {
       title = "Rename",

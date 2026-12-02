@@ -1,6 +1,6 @@
 local M = {}
 local api = vim.api
-local panel = require("lsp-tools.panel")
+local panel = require("lsp-tools.ui.panel")
 local model = require("lsp-tools.results.model")
 local view = require("lsp-tools.results.view")
 local folds = require("lsp-tools.results.folds")
@@ -101,12 +101,12 @@ local function help(v)
     border = "rounded",
     title = " Result keys ",
   })
-  require("lsp-tools.window").apply(win)
+  require("lsp-tools.ui.window").apply(win)
   v.help = { win = win, buf = buf }
   for i in ipairs(lines) do
     api.nvim_buf_set_extmark(buf, ns, i - 1, 2, { end_col = 2 + #mappings[i].lhs, hl_group = "Special" })
   end
-  local bindings = require("lsp-tools.keymaps").new(buf, v.options)
+  local bindings = require("lsp-tools.ui.keymaps").new(buf, v.options)
   local function close()
     close_help(v)
     if panel.alive(v) then
@@ -164,7 +164,7 @@ local function target_window(v)
     end
     local buf = api.nvim_buf_is_valid(v.ctx.buf) and v.ctx.buf or api.nvim_create_buf(true, false)
     v.ctx.win = api.nvim_open_win(buf, true, { split = "above", win = v.win })
-    require("lsp-tools.window").set(v.ctx.win, v.source_options)
+    require("lsp-tools.ui.window").set(v.ctx.win, v.source_options)
     vim.wo[v.ctx.win][0].winfixbuf = false
     return v.ctx.win, true
   end
@@ -225,7 +225,7 @@ function M.jump(v, keep_focus, destination)
   if restore_options and api.nvim_win_is_valid(target) then
     -- Buffer switches restore per-buffer window options; apply editor defaults
     -- after the jump so this replacement editor never inherits the result UI.
-    require("lsp-tools.window").set(target, v.source_options)
+    require("lsp-tools.ui.window").set(target, v.source_options)
     vim.wo[target][0].winfixbuf = false
   end
   if not ok or not handled then
@@ -442,11 +442,11 @@ function M.open(items, opts)
   end
   local tab = api.nvim_get_current_tabpage()
   local cache_key = tostring(tab) .. ":" .. id
-  local ctx = opts.context or require("lsp-tools.request").context()
+  local ctx = opts.context or require("lsp-tools.lsp.request").context()
   if not api.nvim_buf_is_valid(ctx.buf) or vim.bo[ctx.buf].buftype ~= "" then
     for _, win in ipairs(api.nvim_tabpage_list_wins(tab)) do
       if vim.bo[api.nvim_win_get_buf(win)].buftype == "" then
-        ctx = api.nvim_win_call(win, require("lsp-tools.request").context)
+        ctx = api.nvim_win_call(win, require("lsp-tools.lsp.request").context)
         break
       end
     end
@@ -455,7 +455,7 @@ function M.open(items, opts)
     panel.close(existing)
   end
   if not api.nvim_buf_is_valid(ctx.buf) then
-    ctx = require("lsp-tools.request").context()
+    ctx = require("lsp-tools.lsp.request").context()
   end
   local saved = cache[cache_key] or {}
   local options = vim.tbl_deep_extend("force", {}, config, opts)
@@ -808,7 +808,7 @@ function M.setup(opts)
   view.setup()
   config, enabled = next_config, true
   local group = api.nvim_create_augroup("LspToolsResultsIcons", { clear = true })
-  require("lsp-tools.icons").watch(group, function()
+  require("lsp-tools.ui.icons").watch(group, function()
     for v in pairs(sessions) do
       render(v)
     end

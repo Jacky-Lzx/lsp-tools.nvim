@@ -206,7 +206,7 @@ function M.new(buf, opts)
       border = "rounded",
       title = " Tool keys ",
     })
-    require("lsp-tools.window").apply(self.help)
+    require("lsp-tools.ui.window").apply(self.help)
     vim.keymap.set("n", "<Esc>", function()
       self:close_help()
       if api.nvim_win_is_valid(win) then

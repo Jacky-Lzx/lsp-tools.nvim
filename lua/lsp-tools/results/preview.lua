@@ -212,14 +212,14 @@ function M.open(item, opts, owner)
     window[opts.layout == "right" and "width" or "height"] = opts.layout == "right" and width or height
   end
   local win = api.nvim_open_win(buf, false, window)
-  require("lsp-tools.window").apply(win, {
+  require("lsp-tools.ui.window").apply(win, {
     number = true,
     statuscolumn = "  %#LineNr#%4{v:lua.require'lsp-tools.results.preview'.line_number()}  ",
     winhighlight = "Normal:LspToolsResultsPreviewNormal,NormalFloat:LspToolsResultsPreviewNormal,FloatBorder:LspToolsResultsPreviewBorder,FloatFooter:LspToolsResultsPreviewMeta",
   })
   vim.b[buf].lsp_tools_preview = { start = offset + 1, finish = offset + (code and #code or 0), first = first or 1 }
   if owner then
-    local bindings = require("lsp-tools.keymaps").new(buf, owner.options)
+    local bindings = require("lsp-tools.ui.keymaps").new(buf, owner.options)
     bindings:map("return_list", { "<Esc>", "<LocalLeader>b" }, owner.return_list, "Return to results")
     bindings:map("more_context", "<LocalLeader>+", function()
       owner.reopen({ before = (opts.before or 3) + 20, after = (opts.after or 6) + 20 })

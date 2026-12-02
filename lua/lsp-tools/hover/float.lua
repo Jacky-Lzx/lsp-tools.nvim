@@ -265,7 +265,7 @@ local function open_link()
 end
 
 local function render(buf, win, markdown, opts, styles, has_examples)
-  require("lsp-tools.window").apply(win, {
+  require("lsp-tools.ui.window").apply(win, {
     linebreak = true,
     breakindent = true,
     breakindentopt = "list:-1",
@@ -399,7 +399,7 @@ function M.setup(opts)
       end
       -- Neovim highlights the active parameter using coordinates in the original text.
       local buf, win = state.original(contents, syntax, styled)
-      require("lsp-tools.window").set(win, { winhighlight = winhighlight, winblend = 0 })
+      require("lsp-tools.ui.window").set(win, { winhighlight = winhighlight, winblend = 0 })
       if syntax == "markdown" then
         render_signature(buf, win, styled)
       end

@@ -1,10 +1,10 @@
 local M = {}
 local api = vim.api
-local request = require("lsp-tools.request")
+local request = require("lsp-tools.lsp.request")
 local location = require("lsp-tools.results.location")
 local function refresh_key(v)
   local key = (v.bindings.actions.refresh or {})[1]
-  return key and require("lsp-tools.keymaps").label(key) or "the refresh action"
+  return key and require("lsp-tools.ui.keymaps").label(key) or "the refresh action"
 end
 local methods = {
   { "definitions", "Definitions", "textDocument/definition" },
@@ -77,7 +77,7 @@ function M.open(results, opts)
           return params
         end,
       }, function(responses)
-        if not require("lsp-tools.panel").alive(v) or generation ~= v.query_generation then
+        if not require("lsp-tools.ui.panel").alive(v) or generation ~= v.query_generation then
           return
         end
         if not request.valid(ctx, true, true) then

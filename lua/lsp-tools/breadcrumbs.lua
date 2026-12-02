@@ -376,7 +376,7 @@ function M.setup(opts)
     end,
   })
 
-  require("lsp-tools.icons").watch(group, redraw)
+  require("lsp-tools.ui.icons").watch(group, redraw)
   scan()
 end
 

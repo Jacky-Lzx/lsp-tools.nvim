@@ -40,7 +40,7 @@ function M.start(opts, config, present)
   M.cancel()
 
   opts = opts or {}
-  local request = require("lsp-tools.request")
+  local request = require("lsp-tools.lsp.request")
   local origin = request.context()
   local session = { active = true }
   active = session

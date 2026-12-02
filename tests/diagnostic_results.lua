@@ -54,12 +54,12 @@ for _, item in ipairs(v.items) do
 end
 results.select(v, warning.id)
 key("<LocalLeader>d")
-local detail = require("lsp-tools.panel").get("diagnostics")
+local detail = require("lsp-tools.ui.panel").get("diagnostics")
 check(
   detail.items[detail.index].message == "lint warning",
   "details select the exact diagnostic among overlapping ranges"
 )
-require("lsp-tools.panel").close(detail)
+require("lsp-tools.ui.panel").close(detail)
 key("<LocalLeader>F")
 vim.diagnostic.set(ns, one, {})
 vim.wait(10, function()
@@ -125,7 +125,7 @@ check(not results.current("diagnostics") and not vim.api.nvim_buf_is_valid(v.out
 
 vim.api.nvim_set_current_buf(two)
 local source_win = vim.api.nvim_get_current_win()
-local panel = require("lsp-tools.panel")
+local panel = require("lsp-tools.ui.panel")
 vim.cmd("LspTools diagnostic")
 detail = panel.get("diagnostics")
 check(detail and detail.ctx.buf == two, "diagnostic command toggles open the current buffer details")

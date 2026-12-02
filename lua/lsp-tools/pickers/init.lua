@@ -1,7 +1,7 @@
 -- LSP semantics live here; selection-tools owns matching, windows and preview frames.
 local M = {}
 local api = vim.api
-local request = require("lsp-tools.request")
+local request = require("lsp-tools.lsp.request")
 local model = require("lsp-tools.pickers.model")
 local config = {}
 local active

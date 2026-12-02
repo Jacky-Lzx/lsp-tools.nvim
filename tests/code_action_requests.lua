@@ -74,7 +74,7 @@ local function run()
     return { title = title, kind = "quickfix", command = "fixture." .. title }
   end
   local function picker()
-    return require("lsp-tools.selection").current()
+    return require("lsp-tools.ui.selection").current()
   end
   local original_all = vim.lsp.buf_request_all
   local function invoke(opts)

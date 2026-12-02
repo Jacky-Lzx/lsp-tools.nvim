@@ -1,5 +1,5 @@
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
-local workspace = require("lsp-tools.workspace_edit")
+local workspace = require("lsp-tools.rename.workspace_edit")
 local count = 0
 local function check(value, message)
   assert(value, message)

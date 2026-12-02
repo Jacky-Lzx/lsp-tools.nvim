@@ -1,6 +1,6 @@
 local M = {}
-local request = require("lsp-tools.request")
-local panel = require("lsp-tools.panel")
+local request = require("lsp-tools.lsp.request")
+local panel = require("lsp-tools.ui.panel")
 local enabled = false
 local config = { width = 0.35, request_timeout = 3000, max_nodes = 500, max_depth = 20 }
 local sessions, choosing = {}, {}
@@ -115,7 +115,7 @@ render = function(s)
       or n.expanded and "▾"
       or "▸"
     if not (n.children and #n.children == 0) then
-      icon = require("lsp-tools.icons").get(
+      icon = require("lsp-tools.ui.icons").get(
         "ui",
         n.cycle and "cycle" or n.loading and "loading" or n.expanded and "expanded" or "collapsed",
         icon
@@ -263,7 +263,7 @@ local function preview(s, n)
     max_height = 16,
     close_events = { "CursorMoved", "BufLeave" },
   })
-  require("lsp-tools.window").apply(win)
+  require("lsp-tools.ui.window").apply(win)
   s.preview, s.preview_buf = win, preview_buf
 end
 prepare = function(s)
@@ -410,7 +410,7 @@ local function open(ctx, client, kind, direction, opts)
     end
   end)
   s.bindings:apply()
-  require("lsp-tools.icons").watch(s.group, function()
+  require("lsp-tools.ui.icons").watch(s.group, function()
     render(s)
   end)
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "LspDetach" }, {

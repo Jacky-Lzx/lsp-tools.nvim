@@ -1,5 +1,5 @@
 local M = {}
-local request = require("lsp-tools.request")
+local request = require("lsp-tools.lsp.request")
 local enabled, group, active = false, nil, nil
 local config = { request_timeout = 3000 }
 local watch

@@ -4,7 +4,7 @@ local function check(value, message)
   assert(value, message)
   count = count + 1
 end
-local input = require("lsp-tools.input")
+local input = require("lsp-tools.rename.input")
 check(not package.loaded["input-tools"], "resolving the bridge must not load input-tools")
 local original_global = vim.ui.input
 local opts = { prompt = "Filter: ", default = "value" }

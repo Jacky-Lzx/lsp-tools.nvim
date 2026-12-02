@@ -135,7 +135,7 @@ check(invoked == 0, "setup and status never call dynamic cmd/root callbacks for 
 check(statuses[1].executable == false, "missing executables reported without rejecting registration")
 check(statuses[2].dynamic_root and statuses[2].executable == nil, "dynamic command and root remain unevaluated")
 check(
-  not package.loaded["lspconfig"] and not package.loaded["lsp-tools.panel"],
+  not package.loaded["lspconfig"] and not package.loaded["lsp-tools.ui.panel"],
   "management does not require legacy lspconfig or an interactive view"
 )
 vim.lsp.config("lsp_tools_dynamic", { filetypes = "invalid external update" })

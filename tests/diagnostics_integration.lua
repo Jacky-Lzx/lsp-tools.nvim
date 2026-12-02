@@ -34,7 +34,7 @@ vim.diagnostic.set(ns, buf, { diagnostic })
 local s = tools.diagnostic()
 assert(require("lsp-tools.diagnostics").fix(s, true))
 local function picker()
-  return require("lsp-tools.selection").current()
+  return require("lsp-tools.ui.selection").current()
 end
 assert(vim.wait(5000, function()
   return picker() and picker():current()

@@ -26,8 +26,8 @@ for _, name in ipairs({
   "code_actions.picker",
   "code_actions.preview",
   "code_actions.render",
-  "workspace_edit",
-  "panel",
+  "rename.workspace_edit",
+  "ui.panel",
 }) do
   check(not package.loaded["lsp-tools." .. name], name .. " is not required for setup")
 end

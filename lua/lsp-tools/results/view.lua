@@ -87,7 +87,7 @@ local function file_icon(path, icons)
     return "", prefix .. "File"
   end
   if package.loaded["theme_tools.icons"] then
-    return require("lsp-tools.icons").prefix("file", path or "", "", prefix .. "File")
+    return require("lsp-tools.ui.icons").prefix("file", path or "", "", prefix .. "File")
   end
   local provider = package.loaded["nvim-web-devicons"]
   if provider then
@@ -101,7 +101,7 @@ end
 local function sign(item, icons)
   if not severity[item.severity] then
     if icons then
-      return require("lsp-tools.icons").prefix("ui", "bullet", "", prefix .. "Guide")
+      return require("lsp-tools.ui.icons").prefix("ui", "bullet", "", prefix .. "Guide")
     end
     return "· ", prefix .. "Guide"
   end
@@ -109,7 +109,7 @@ local function sign(item, icons)
   local configured = type(config) == "table" and type(config.text) == "table" and config.text[item.severity]
   local icon = icons and (configured or signs[item.severity]) or ({ "E", "W", "I", "H" })[item.severity]
   if icons then
-    return require("lsp-tools.icons").prefix(
+    return require("lsp-tools.ui.icons").prefix(
       "diagnostic",
       severity[item.severity]:lower(),
       clean(icon),
@@ -144,7 +144,10 @@ local function indent(line, row, guides, enabled, continuation)
   end
 end
 local function group(line, row, v)
-  line:add(v.options.icons and require("lsp-tools.icons").prefix("ui", "expanded", "") or "▾ ", prefix .. "Guide")
+  line:add(
+    v.options.icons and require("lsp-tools.ui.icons").prefix("ui", "expanded", "") or "▾ ",
+    prefix .. "Guide"
+  )
   if row.field == "file" then
     local icon, hl = file_icon(row.value, v.options.icons)
     line:add(icon, hl)
@@ -157,7 +160,7 @@ local function group(line, row, v)
     end
   elseif row.field == "directory" then
     line:add(
-      v.options.icons and require("lsp-tools.icons").prefix("directory", row.value or "", "") or "",
+      v.options.icons and require("lsp-tools.ui.icons").prefix("directory", row.value or "", "") or "",
       prefix .. "Directory"
     )
     line:add(label(row.value, v), prefix .. "Directory")
@@ -264,7 +267,7 @@ function M.layout(v)
 end
 function M.winbar(v)
   local help_key = v.bindings and (v.bindings.actions.help or {})[1]
-  local help = help_key and (require("lsp-tools.keymaps").label(help_key) .. " help ") or ""
+  local help = help_key and (require("lsp-tools.ui.keymaps").label(help_key) .. " help ") or ""
   local function escape(value)
     return (clean(value):gsub("%%", "%%%%"))
   end

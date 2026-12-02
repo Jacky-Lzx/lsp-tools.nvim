@@ -1,7 +1,7 @@
 local M = {}
 local api = vim.api
 local model = require("lsp-tools.outline.model")
-local window = require("lsp-tools.window")
+local window = require("lsp-tools.ui.window")
 local method = "textDocument/documentSymbol"
 local ns = api.nvim_create_namespace("lsp-tools.outline")
 local current_ns = api.nvim_create_namespace("lsp-tools.outline.current")
@@ -161,7 +161,7 @@ render = function(s)
     local prefix = string.rep(" ", config.indent * entry.depth)
       .. (
         entry.children
-          and require("lsp-tools.icons").prefix(
+          and require("lsp-tools.ui.icons").prefix(
             "ui",
             s.doc.folds[node.key] and "collapsed" or "expanded",
             s.doc.folds[node.key] and "▸" or "▾"
@@ -177,7 +177,7 @@ render = function(s)
     local message = "No symbols"
     if s.doc and #s.doc.roots > 0 and mode ~= "all" then
       local key = (s.bindings.actions.mode or {})[1]
-      message = key and "No matches · " .. require("lsp-tools.keymaps").label(key) .. " for all" or "No matches"
+      message = key and "No matches · " .. require("lsp-tools.ui.keymaps").label(key) .. " for all" or "No matches"
     end
     lines = { s.status or message }
   end
@@ -483,7 +483,7 @@ function M.open(opts)
   sessions[tab] = s
   set_options(win, window_options)
   width(s)
-  s.bindings = require("lsp-tools.keymaps").new(out, vim.tbl_extend("force", {}, config, opts))
+  s.bindings = require("lsp-tools.ui.keymaps").new(out, vim.tbl_extend("force", {}, config, opts))
   local function map(keys, callback, desc)
     local action = ({
       ["<CR>"] = "jump",
@@ -684,7 +684,7 @@ watch = function()
     end,
   })
   api.nvim_create_autocmd("ColorScheme", { group = group, callback = highlights })
-  require("lsp-tools.icons").watch(group, function()
+  require("lsp-tools.ui.icons").watch(group, function()
     for _, s in pairs(sessions) do
       render(s)
     end

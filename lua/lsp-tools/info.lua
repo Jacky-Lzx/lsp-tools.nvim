@@ -1,7 +1,7 @@
 local M = {}
 
 local function source_buffer()
-  local panel = package.loaded["lsp-tools.panel"]
+  local panel = package.loaded["lsp-tools.ui.panel"]
   local inspect = panel and panel.get("inspect")
   if inspect and vim.api.nvim_get_current_win() == inspect.win then
     return inspect.ctx.buf

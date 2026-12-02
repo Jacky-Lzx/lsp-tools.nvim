@@ -11,10 +11,10 @@ local function version(list)
   return table.concat({ list.id or 0, list.changedtick or 0, list.idx or 0, list.title or "" }, ":")
 end
 function M.open(results, opts, local_list)
-  local ctx = opts.context or require("lsp-tools.request").context()
+  local ctx = opts.context or require("lsp-tools.lsp.request").context()
   local owner = opts.winid or ctx.win
   if local_list and opts.winid and api.nvim_win_is_valid(owner) then
-    ctx = api.nvim_win_call(owner, require("lsp-tools.request").context)
+    ctx = api.nvim_win_call(owner, require("lsp-tools.lsp.request").context)
   end
   assert(
     opts.poll_interval == nil or type(opts.poll_interval) == "number" and opts.poll_interval > 0,
@@ -128,7 +128,7 @@ function M.open(results, opts, local_list)
       opts.poll_interval or 150,
       opts.poll_interval or 150,
       vim.schedule_wrap(function()
-        if not require("lsp-tools.panel").alive(v) or v.pinned then
+        if not require("lsp-tools.ui.panel").alive(v) or v.pinned then
           return
         end
         local list = read()
