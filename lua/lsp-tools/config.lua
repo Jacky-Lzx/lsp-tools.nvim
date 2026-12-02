@@ -41,9 +41,7 @@ end
 local breadcrumb_icons = vim.deepcopy(require("lsp-tools.symbols.icons"))
 breadcrumb_icons.get = nil
 
-local function positive_delay(value)
-  return type(value) == "number" and value > 0 and value < math.huge, "must be a finite positive number"
-end
+local positive_delay = validators.range(0, nil, { exclusive_min = true })
 
 local breadcrumb_fields = {
   winbar = { default = false, validate = validators.type("boolean") },
