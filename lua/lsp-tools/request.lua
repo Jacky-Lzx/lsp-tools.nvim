@@ -1,5 +1,6 @@
 -- Bounded asynchronous requests shared by the optional tools.
 local M = {}
+local timer = require("base_tools.timer")
 local history = {}
 
 function M.context(win)
@@ -56,20 +57,13 @@ function M.start(opts, callback)
   local clients = opts.clients or vim.lsp.get_clients({ bufnr = opts.buf, method = opts.method })
   local token = { active = true, requests = {}, results = {} }
   local remaining = #clients
-  local timer
-  local function stop_timer()
-    if timer then
-      timer:stop()
-      timer:close()
-      timer = nil
-    end
-  end
+  local timeout = timer.new()
   function token.cancel()
     if not token.active then
       return
     end
     token.active = false
-    stop_timer()
+    timeout:close()
     for _, call in ipairs(token.requests) do
       if not call.done and call.id then
         call.done = true
@@ -106,7 +100,7 @@ function M.start(opts, callback)
     end
     if remaining == 0 and token.active then
       token.active = false
-      stop_timer()
+      timeout:close()
       callback(token.results)
     end
   end
@@ -119,21 +113,16 @@ function M.start(opts, callback)
   for _, client in ipairs(clients) do
     token.requests[#token.requests + 1] = { client = client, started = vim.uv.hrtime() }
   end
-  timer = assert(vim.uv.new_timer())
-  timer:start(
-    opts.timeout or 3000,
-    0,
-    vim.schedule_wrap(function()
-      for _, call in ipairs(token.requests) do
-        if not call.done then
-          if call.id then
-            call.client:cancel_request(call.id)
-          end
-          finish(call, { message = "Request timed out" })
+  timeout:start(opts.timeout or 3000, function()
+    for _, call in ipairs(token.requests) do
+      if not call.done then
+        if call.id then
+          call.client:cancel_request(call.id)
         end
+        finish(call, { message = "Request timed out" })
       end
-    end)
-  )
+    end
+  end)
   for _, call in ipairs(token.requests) do
     if not token.active then
       break
