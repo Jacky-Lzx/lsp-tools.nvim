@@ -197,7 +197,6 @@ renderer:
 
 ```lua
 require("lsp-tools").setup({
-  ui = { key_prefix = "<LocalLeader>" },
   results = {
     position = "bottom",
     auto_preview = true,

@@ -242,7 +242,6 @@ function M.open(opts)
   local ctx = request.context()
   local s = panel.open("diagnostics", ctx, {
     keymap = opts.keymap or config.keymap,
-    key_prefix = opts.key_prefix or config.key_prefix,
     width = config.width,
     focus = opts.focus ~= false,
   })

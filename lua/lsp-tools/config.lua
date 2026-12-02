@@ -22,10 +22,17 @@ M.tools = {
 local string_value = validators.type("string")
 local false_value = validators.one_of({ false })
 
-local ui_fields = {
-  key_prefix = { default = "<LocalLeader>", validate = validators.nonempty_string() },
-  keymap = { replace = true, validate = validators.optional(validators.keymap()) },
-}
+local keymap_field = { replace = true, validate = validators.optional(validators.keymap()) }
+
+local function validate_ui(opts)
+  if opts.keymaps ~= nil then
+    return false, "keymaps was removed. Use keymap.bindings keyed by shortcuts"
+  end
+  if opts.key_prefix ~= nil then
+    return false, "key_prefix was removed. Use maplocalleader or keymap.bindings"
+  end
+  return true
+end
 
 -- An explicitly updated keymap is a complete specification for its configuration layer.
 function M.merge_update(previous, patch)
@@ -86,12 +93,11 @@ end
 
 -- Validate supplied options without importing the implementation or its defaults.
 function M.tool(name, opts)
-  assert(opts.keymaps == nil, name .. ".keymaps was removed. Use keymap.bindings keyed by shortcuts")
-  for key, field in pairs(ui_fields) do
-    if opts[key] ~= nil then
-      local valid, message = field.validate(opts[key])
-      assert(valid, name .. "." .. key .. " " .. (message or "is invalid"))
-    end
+  local valid, message = validate_ui(opts)
+  assert(valid, name .. "." .. (message or "invalid UI options"))
+  if opts.keymap ~= nil then
+    valid, message = keymap_field.validate(opts.keymap)
+    assert(valid, name .. ".keymap " .. (message or "is invalid"))
   end
   if name == "breadcrumbs" then
     return
@@ -219,10 +225,8 @@ M.settings = config.new({
   enabled = { default = {}, validate = validators.map_of(validators.type("boolean"), string_value) },
   options = { fields = options },
   ui = {
-    fields = ui_fields,
-    validate = function(value)
-      return value.keymaps == nil, "keymaps was removed. Use keymap.bindings keyed by shortcuts"
-    end,
+    fields = { keymap = keymap_field },
+    validate = validate_ui,
   },
 })
 

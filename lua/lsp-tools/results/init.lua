@@ -113,8 +113,8 @@ local function help(v)
       api.nvim_set_current_win(v.win)
     end
   end
-  bindings:map("close", { "<Esc>", "<prefix>q" }, close, "Close help")
-  bindings:map("help", "<prefix>?", close, "Close help")
+  bindings:map("close", { "<Esc>", "<LocalLeader>q" }, close, "Close help")
+  bindings:map("help", "<LocalLeader>?", close, "Close help")
   bindings:apply()
 end
 local function remember(v)
@@ -469,7 +469,6 @@ function M.open(items, opts)
     filetype = "lsp-tools-results",
     close_keys = {},
     keymap = options.keymap,
-    key_prefix = options.key_prefix,
   })
   for name, value in pairs({
     wrap = false,
@@ -547,9 +546,9 @@ function M.open(items, opts)
       ["<LocalLeader>A"] = "fix_next",
       ["<LocalLeader>S"] = "scope",
     })[lhs] or lhs
-    local default = lhs:gsub("<LocalLeader>", "<prefix>")
+    local default = lhs
     if action == "close" then
-      default = { "<Esc>", "<prefix>q" }
+      default = { "<Esc>", "<LocalLeader>q" }
     end
     v.bindings:map(action, default, fn, desc)
   end
@@ -588,14 +587,14 @@ function M.open(items, opts)
     jump_tab = "tab",
   }) do
     local suffix = ({ split = "-", vsplit = "|", tab = "t" })[destination]
-    v.bindings:map(action, "<prefix>" .. suffix, function()
+    v.bindings:map(action, "<LocalLeader>" .. suffix, function()
       M.jump(v, false, destination)
     end, "Jump in " .. destination)
   end
   map("<LocalLeader>p", function()
     preview(v)
   end, "Preview source")
-  v.bindings:map("focus_preview", "<prefix>w", function()
+  v.bindings:map("focus_preview", "<LocalLeader>w", function()
     if not v.preview or not api.nvim_win_is_valid(v.preview.win) then
       preview(v)
     end
@@ -603,10 +602,10 @@ function M.open(items, opts)
       api.nvim_set_current_win(v.preview.win)
     end
   end, "Focus source preview")
-  v.bindings:map("filters", "<prefix>/", function()
+  v.bindings:map("filters", "<LocalLeader>/", function()
     require("lsp-tools.results.filters").open(M, v)
   end, "Filter panel and presets")
-  v.bindings:map("history", "<prefix>H", function()
+  v.bindings:map("history", "<LocalLeader>H", function()
     require("lsp-tools.results.history").capture(v)
     M.history({ focus = true })
   end, "Browse result history")

@@ -220,7 +220,6 @@ function M.open(opts)
   end
   local s = panel.open("inspect", ctx, {
     keymap = opts.keymap or config.keymap,
-    key_prefix = opts.key_prefix or config.key_prefix,
     float = float_layout(),
     focus = opts.focus ~= false,
     win_options = { wrap = wrap },

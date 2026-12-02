@@ -500,22 +500,22 @@ function M.open(opts)
       q = "close",
       ["<Esc>"] = "close",
     })[keys] or keys
-    local key = keys:match("^%a$") and "<prefix>" .. keys or keys
+    local key = keys:match("^%a$") and "<LocalLeader>" .. keys or keys
     if action == "close" then
-      key = { "<Esc>", "<prefix>q" }
+      key = { "<Esc>", "<LocalLeader>q" }
     end
     if action == "toggle_fold" then
       key = { "<Tab>", "za" }
     end
     if action == "collapse" then
-      key = { "zc", "<prefix>h" }
+      key = { "zc", "<LocalLeader>h" }
     end
     if action == "expand" then
-      key = { "zo", "<prefix>l" }
+      key = { "zo", "<LocalLeader>l" }
     end
     s.bindings:map(action, key, callback, desc)
   end
-  s.bindings:map("help", "<prefix>?", function()
+  s.bindings:map("help", "<LocalLeader>?", function()
     s.bindings:show_help(s.win)
   end, "Show key bindings")
   map("<CR>", function()

@@ -1,5 +1,6 @@
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
-vim.g.mapleader = " "
+vim.g.mapleader = ","
+vim.g.maplocalleader = " x"
 local tools, api = require("lsp-tools"), vim.api
 tools.setup({
   code_actions = false,
@@ -7,8 +8,8 @@ tools.setup({
   breadcrumbs = false,
   outline = false,
   results = true,
-  hover = { keymap = { bindings = { ["<prefix>f"] = false } } },
-  ui = { key_prefix = "<Leader>x", keymap = { bindings = { ["<prefix>y"] = false } } },
+  hover = { keymap = { bindings = { ["<LocalLeader>f"] = false } } },
+  ui = { keymap = { bindings = { ["<LocalLeader>y"] = false } } },
 })
 local count = 0
 local function check(value, message)
@@ -18,41 +19,50 @@ end
 local refreshed = 0
 local v = tools.results({ { bufnr = api.nvim_get_current_buf(), text = "hello" } }, {
   focus = true,
-  keymap = { bindings = { ["<prefix>p"] = false, ["<F6>"] = "refresh" } },
+  keymap = { bindings = { ["<LocalLeader>p"] = false, ["<F6>"] = "refresh" } },
   refresh = function()
     refreshed = refreshed + 1
   end,
 })
 check(
-  vim.fn.maparg("<Leader>xp", "n") == "" and not v.keymaps["<Space>xp"],
+  vim.fn.maparg("<LocalLeader>p", "n") == "" and not v.keymaps["<Space>xp"],
   "disabled actions install no key or help row"
 )
 vim.fn.maparg("<F6>", "n", false, true).callback()
-check(refreshed == 1 and v.keymaps["<F6>"], "multiple custom keys invoke the semantic action")
+check(
+  refreshed == 1 and v.keymaps["<F6>"] and vim.fn.maparg("<LocalLeader>r", "n") ~= "",
+  "custom and default keys both invoke refresh"
+)
 check(vim.fn.maparg("g", "n") == "" and vim.fn.maparg("f", "n") == "", "native motions stay available")
-vim.fn.maparg("<Leader>x?", "n", false, true).callback()
+vim.fn.maparg("<LocalLeader>?", "n", false, true).callback()
 check(
   v.help and not table.concat(api.nvim_buf_get_lines(v.help.buf, 0, -1, false), "\n"):find("Preview source", 1, true),
   "help reflects the effective action configuration"
 )
-vim.fn.maparg("<Leader>x?", "n", false, true).callback()
-check(not v.help and api.nvim_get_current_win() == v.win, "help closes using the configured prefix")
+vim.fn.maparg("<LocalLeader>?", "n", false, true).callback()
+check(not v.help and api.nvim_get_current_win() == v.win, "help closes using the local leader")
 check(
   not pcall(tools.setup, { ui = { keymaps = { preview = "p" } } }) and api.nvim_win_is_valid(v.win),
   "legacy configuration is rejected without closing the view"
 )
+for _, opts in ipairs({ { ui = { key_prefix = "x" } }, { results = { key_prefix = "x" } } }) do
+  local ok, err = pcall(tools.update, opts)
+  check(not ok and tostring(err):find("key_prefix was removed", 1, true), "removed prefix option is rejected")
+end
 tools.close_results()
 local h = tools.hover()
 api.nvim_set_current_win(h.win)
 check(
-  vim.fn.maparg("<Leader>xr", "n", false, true).callback and vim.fn.maparg("r", "n") == "",
-  "other panels share the prefix and preserve native letters"
+  vim.fn.maparg("<LocalLeader>r", "n", false, true).callback
+    and vim.fn.maparg("<Leader>r", "n") == ""
+    and vim.fn.maparg("r", "n") == "",
+  "other panels use the local leader and preserve native letters"
 )
 check(
-  vim.fn.maparg("<Leader>xf", "n") == "" and vim.fn.maparg("<Leader>xy", "n") == "",
+  vim.fn.maparg("<LocalLeader>f", "n") == "" and vim.fn.maparg("<LocalLeader>y", "n") == "",
   "tool and shared action disabling combine"
 )
-vim.fn.maparg("<Leader>x?", "n", false, true).callback()
+vim.fn.maparg("<LocalLeader>?", "n", false, true).callback()
 local help = h.bindings.help
 check(help and api.nvim_win_is_valid(help), "other panels expose owned key help")
 require("lsp-tools.hover").disable()
@@ -97,7 +107,7 @@ tools.setup({
   results = {
     keymap = {
       bindings = {
-        ["<Leader>xp"] = false,
+        ["<Space>xp"] = false,
         ["<F6>"] = {
           function(ctx)
             check(ctx.buf == results_buf and ctx.run("unknown") == false, "chain receives its buffer and action runner")
@@ -116,17 +126,16 @@ tools.setup({
       },
     },
   },
-  hover = { keymap = { bindings = { ["<prefix>f"] = false } } },
+  hover = { keymap = { bindings = { ["<LocalLeader>f"] = false } } },
   ui = {
-    key_prefix = "<Leader>x",
-    keymap = { bindings = { ["<F7>"] = "help", ["<F8>"] = "help", ["<prefix>q"] = "sort" } },
+    keymap = { bindings = { ["<F7>"] = "help", ["<F8>"] = "help", ["<LocalLeader>q"] = "sort" } },
   },
 })
 v = open_results()
 results_buf = v.out
-check(next(mapping(v.out, "<Leader>xp")) == nil, "false removes the inherited key after prefix expansion")
+check(next(mapping(v.out, "<LocalLeader>p")) == nil, "false removes a local-leader mapping by its expanded key")
 check(
-  mapping(v.out, "<Leader>x?").callback and mapping(v.out, "<F8>").callback,
+  mapping(v.out, "<LocalLeader>?").callback and mapping(v.out, "<F8>").callback,
   "merge keeps the default and global help aliases"
 )
 check(mapping(v.out, "<F7>").desc == "Refresh results", "tool binding takes precedence over a global binding")
@@ -139,8 +148,14 @@ check(not pcall(tools.update, { ui = { keymap = { bindings = { ["<F10>"] = true 
 check(api.nvim_win_is_valid(v.win), "invalid configuration leaves the panel open")
 tools.close_results()
 h = tools.hover()
-check(mapping(h.out, "<Leader>xq").desc == "Close tool", "an unavailable global action leaves the inherited key intact")
-check(next(mapping(h.out, "<Leader>xf")) == nil, "a tool can disable an inherited shortcut alongside a global keymap")
+check(
+  mapping(h.out, "<LocalLeader>q").desc == "Close tool",
+  "an unavailable global action leaves the inherited key intact"
+)
+check(
+  next(mapping(h.out, "<LocalLeader>f")) == nil,
+  "a tool can disable an inherited shortcut alongside a global keymap"
+)
 require("lsp-tools.hover").disable()
 
 tools.update({ results = { keymap = { strategy = "replace", bindings = { ["<F9>"] = "refresh" } } } })

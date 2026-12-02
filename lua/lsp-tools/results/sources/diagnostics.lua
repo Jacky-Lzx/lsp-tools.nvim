@@ -208,21 +208,21 @@ function M.open(results, opts)
   end
   options.actions = vim.tbl_extend("force", opts.actions or {}, {
     details = {
-      keys = "<prefix>d",
+      keys = "<LocalLeader>d",
       desc = "Diagnostic details",
       action = function(item, v)
         detail(item, v, false)
       end,
     },
     fix = {
-      keys = "<prefix>a",
+      keys = "<LocalLeader>a",
       desc = "Preview diagnostic fix",
       action = function(item, v)
         detail(item, v, true, false)
       end,
     },
     fix_next = {
-      keys = "<prefix>A",
+      keys = "<LocalLeader>A",
       desc = "Fix and continue",
       action = function(item, v)
         detail(item, v, true, true)
@@ -231,7 +231,7 @@ function M.open(results, opts)
   })
   options.keys = vim.tbl_extend("force", opts.keys or {}, {
     scope = {
-      keys = "<prefix>S",
+      keys = "<LocalLeader>S",
       desc = "Cycle all/project/buffer scope",
       action = function(v)
         v.scope = v.scope == "all" and "project" or v.scope == "project" and "buffer" or "all"

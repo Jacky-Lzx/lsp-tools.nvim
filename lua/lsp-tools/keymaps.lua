@@ -31,10 +31,9 @@ local function key_list(value)
   return value or {}
 end
 
-local function resolve_bindings(ordered, definitions, expand, ui, opts)
+local function resolve_bindings(ordered, definitions, ui, opts)
   local effective, sequence = {}, {}
   local function put(lhs, actions, desc)
-    lhs = expand(lhs)
     local id = key_id(lhs)
     local binding = { lhs = lhs, actions = actions, desc = desc, id = id }
     effective[id] = binding
@@ -50,7 +49,7 @@ local function resolve_bindings(ordered, definitions, expand, ui, opts)
     end
     for lhs, value in pairs(spec.bindings or {}) do
       if value == false then
-        effective[key_id(expand(lhs))] = nil
+        effective[key_id(lhs)] = nil
       end
     end
     for _, binding in ipairs(keymap.resolve_config(spec)) do
@@ -80,13 +79,7 @@ end
 function M.new(buf, opts)
   opts = opts or {}
   local ui = config.get("ui")
-  local prefix = opts.key_prefix or ui.key_prefix
   local definitions, ordered = {}, {}
-  local function expand(lhs)
-    return (lhs:gsub("<prefix>", function()
-      return prefix
-    end))
-  end
   local self = { buf = buf, entries = {}, actions = {} }
   function self:map(action, default, callback, desc)
     local definition = { action = action, keys = default, callback = callback, desc = desc or action }
@@ -99,7 +92,7 @@ function M.new(buf, opts)
       return
     end
 
-    local bindings = resolve_bindings(ordered, definitions, expand, ui, opts)
+    local bindings = resolve_bindings(ordered, definitions, ui, opts)
     local function run(action)
       local def = definitions[action]
       return def ~= nil and def.callback() ~= false
@@ -172,9 +165,9 @@ function M.new(buf, opts)
     if lhs == "l" and kind == "inspect" then
       action = "log"
     end
-    local default = lhs:match("^%a$") and "<prefix>" .. lhs or lhs
+    local default = lhs:match("^%a$") and "<LocalLeader>" .. lhs or lhs
     if action == "expand" then
-      default = { "<Tab>", "<prefix>l" }
+      default = { "<Tab>", "<LocalLeader>l" }
     end
     return self:map(action, default, callback, desc or action:gsub("_", " "))
   end

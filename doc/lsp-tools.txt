@@ -380,19 +380,19 @@ its root policy and native LSP log.
 ==============================================================================
 PANEL ACTION MAPPINGS              *lsp-tools-reference-panel-action-mappings*
 
-Configure the common prefix under `ui`. Each `keymap` can use the `merge` or
-`replace` strategy with bindings keyed by Neovim key notation.
+Each `keymap` can use the `merge` or `replace` strategy with bindings keyed
+by Neovim key notation. Default letter shortcuts use `<LocalLeader>`.
+Set `vim.g.maplocalleader` before opening panels to choose that leader.
 
 >lua
     require("lsp-tools").setup({
       ui = {
-        key_prefix = "<LocalLeader>",
         keymap = { bindings = { ["<F1>"] = "help" } },
       },
       results = {
         keymap = {
           strategy = "merge",
-          bindings = { ["<F6>"] = "preview", ["<prefix>p"] = false },
+          bindings = { ["<F6>"] = "preview", ["<LocalLeader>p"] = false },
         },
       },
       outline = {
@@ -424,9 +424,9 @@ also provide `jump_keep`, `auto_preview`, `filter`, `errors`, `sort`, `group`,
 `pin`, `export`, `next`, `previous`, `details`, `fix`, `fix_next`, and
 `scope`. Hover adds `follow`/`open_link`; hierarchies add
 `expand`/`collapse`/`direction`/`callsite`; inspection adds `log`; outline
-adds `toggle_fold`, `collapse_all`, `expand_all`, and `mode`. Letter actions
-use the prefix; native Vim motions remain available. Panel help lists only its
-effective owned bindings. Literal result `actions` and `keys` callbacks remain
+adds `toggle_fold`, `collapse_all`, `expand_all`, and `mode`. Native Vim
+motions remain available. Panel help lists only its effective owned bindings.
+Literal result `actions` and `keys` callbacks remain
 supported; named definitions accept `{ keys, action, desc }`.
 
 ==============================================================================

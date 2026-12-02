@@ -63,11 +63,11 @@ assert(not package.loaded["lsp-tools.breadcrumbs"], "Updating options must leave
 
 plugin.update({
   rename = { enabled = false, backend = "ignored" },
-  ui = { keymap = { bindings = { ["<prefix>?"] = false } } },
+  ui = { keymap = { bindings = { ["<LocalLeader>?"] = false } } },
 })
 local disabled = plugin.configuration()
 assert(disabled.enabled.rename == false and vim.deep_equal(disabled.options.rename, before.options.rename))
-assert(vim.deep_equal(disabled.ui.keymap.bindings, { ["<prefix>?"] = false }))
+assert(vim.deep_equal(disabled.ui.keymap.bindings, { ["<LocalLeader>?"] = false }))
 plugin.update({ rename = true })
 assert(
   plugin.configuration().enabled.rename and vim.deep_equal(plugin.configuration().options.rename, before.options.rename)
@@ -89,12 +89,12 @@ end
 local select_before = vim.ui.select
 local applied, apply_error = pcall(plugin.update, {
   code_actions = { request_timeout = 12345 },
-  ui = { key_prefix = "<Leader>x" },
+  ui = { keymap = { bindings = { ["<F8>"] = "help" } } },
 })
 code_actions.setup = setup_actions
 assert(not applied and tostring(apply_error):find("fixture setup failed", 1, true))
 assert(rejected_candidate.options.code_actions.request_timeout == 12345)
-assert(rejected_candidate.ui.key_prefix == "<Leader>x")
+assert(vim.deep_equal(rejected_candidate.ui.keymap.bindings, { ["<F8>"] = "help" }))
 assert(vim.deep_equal(prior, plugin.configuration()), "A failed tool setup must not publish the candidate")
 assert(vim.ui.select == select_before, "Failed configuration preserves the native selection integration")
 
