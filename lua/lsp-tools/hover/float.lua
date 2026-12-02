@@ -1,5 +1,6 @@
 -- Style native LSP documentation floats while retaining their request and focus lifecycle.
 local M = {}
+local markdown = require("base_tools.markdown")
 local api = vim.api
 local ns = api.nvim_create_namespace("lsp-tools.hover.float")
 local winhighlight = "Normal:LspToolsHoverNormal,NormalFloat:LspToolsHoverNormal,FloatBorder:LspToolsHoverBorder"
@@ -177,32 +178,6 @@ local function highlights(c)
   end
 end
 
-local function conceal_fences(buf, lines)
-  local ok, markdown = pcall(require, "base_tools.markdown")
-  if ok then
-    return markdown.conceal_fences(buf, ns)
-  end
-
-  local fence
-  local hidden, fenced = {}, {}
-  for row, line in ipairs(lines) do
-    local marker, rest = line:match("^%s*([`~]+)(.*)$")
-    if marker and #marker >= 3 and (marker:match("^`+$") or marker:match("^~+$")) then
-      local opening = not fence and not (marker:sub(1, 1) == "`" and rest:find("`", 1, true))
-      local closing = fence and marker:sub(1, 1) == fence:sub(1, 1) and #marker >= #fence and rest:match("^%s*$")
-      if opening or closing then
-        fence = opening and marker or nil
-        hidden[row] = true
-        api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { conceal_lines = "" })
-      end
-    end
-    if fence or hidden[row] then
-      fenced[row] = true
-    end
-  end
-  return hidden, fenced
-end
-
 local function render_signature(buf, win, opts)
   vim.wo[win].conceallevel = 2
   vim.wo[win].concealcursor = "nvic"
@@ -212,7 +187,7 @@ local function render_signature(buf, win, opts)
   -- Overload cycling replaces the text in the same buffer.
   api.nvim_buf_clear_namespace(buf, ns, 0, -1)
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
-  local hidden, fenced = conceal_fences(buf, lines)
+  local hidden, fenced = markdown.conceal_fences(buf, ns)
   navigation(buf, hidden)
   local fences = vim.tbl_keys(hidden)
   table.sort(fences)
@@ -278,19 +253,10 @@ local function render(buf, win, markdown, opts, styles, has_examples)
       vim.cmd.setlocal({ args = { "filetype=markdown" }, mods = { noautocmd = true } })
     end)
     vim.bo[buf].formatlistpat = [[^\s*\%([-+*]\|\d\+[.)]\)\s\+]]
-    local target = require("lsp-tools.hover.scroll").attach(win)
-    if target and target.set_format then
-      preview = target
-      preview:set_format("markdown", { rule_highlight = "LspToolsHoverBorder" })
-      if not vim.treesitter.highlighter.active[buf] then
-        vim.bo[buf].syntax = "markdown"
-      end
-    else
-      if not pcall(vim.treesitter.start, buf, "markdown") then
-        vim.bo[buf].syntax = "markdown"
-      end
-      vim.wo[win].conceallevel = 2
-      vim.wo[win].concealcursor = "nvic"
+    preview = require("lsp-tools.hover.scroll").attach(win)
+    preview:set_format("markdown", { rule_highlight = "LspToolsHoverBorder" })
+    if not vim.treesitter.highlighter.active[buf] then
+      vim.bo[buf].syntax = "markdown"
     end
     for _, style in ipairs(styles) do
       api.nvim_buf_set_extmark(buf, ns, style.row, style.first + 1, {
@@ -301,12 +267,7 @@ local function render(buf, win, markdown, opts, styles, has_examples)
       })
     end
     local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
-    local hidden, fenced
-    if preview then
-      hidden, fenced = preview:markdown_rows()
-    else
-      hidden, fenced = conceal_fences(buf, lines)
-    end
+    local hidden, fenced = preview:markdown_rows()
     require("lsp-tools.hover.vimdoc").highlight(buf, ns, lines, 1, fenced, has_examples)
     for row, line in ipairs(lines) do
       if not fenced[row] then
@@ -317,16 +278,6 @@ local function render(buf, win, markdown, opts, styles, has_examples)
         local heading = line:match("^%s*#+%s+")
         if heading then
           api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { end_col = #heading, conceal = "" })
-        elseif not preview and line:match("^%s*%-%-%-+%s*$") then
-          api.nvim_buf_set_extmark(buf, ns, row - 1, 0, {
-            virt_text = {
-              {
-                string.rep("─", math.max(1, api.nvim_win_get_width(win) - 1)),
-                "LspToolsHoverBorder",
-              },
-            },
-            virt_text_pos = "overlay",
-          })
         end
       end
     end
