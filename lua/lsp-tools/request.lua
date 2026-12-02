@@ -6,6 +6,7 @@ local history = {}
 function M.context(win)
   win = win or vim.api.nvim_get_current_win()
   local buf = vim.api.nvim_win_get_buf(win)
+
   return {
     win = win,
     buf = buf,
@@ -50,6 +51,7 @@ function M.diagnostic_namespaces(client)
       result[id] = true
     end
   end
+
   return result
 end
 
@@ -57,11 +59,14 @@ function M.start(opts, callback)
   local clients = opts.clients or vim.lsp.get_clients({ bufnr = opts.buf, method = opts.method })
   local token = { active = true, requests = {}, results = {} }
   local remaining = #clients
+
   local timeout = timer.new()
+
   function token.cancel()
     if not token.active then
       return
     end
+
     token.active = false
     timeout:close()
     for _, call in ipairs(token.requests) do
@@ -71,14 +76,17 @@ function M.start(opts, callback)
       end
     end
   end
+
   local function finish(call, err, result, ctx)
     if not token.active or call.done then
       return
     end
+
     call.done = true
     if result == vim.NIL then
       result = nil
     end
+
     local entry = {
       buf = opts.buf,
       client_id = call.client.id,
@@ -88,31 +96,37 @@ function M.start(opts, callback)
       empty = result == nil or result == vim.NIL or type(result) == "table" and next(result) == nil,
       elapsed_ms = math.floor((vim.uv.hrtime() - call.started) / 1e6),
     }
+
     history[#history + 1] = entry
     if #history > 80 then
       table.remove(history, 1)
     end
+
     local response = { client = call.client, error = err, result = result, context = ctx }
     token.results[#token.results + 1] = response
     remaining = remaining - 1
     if opts.on_result then
       opts.on_result(response)
     end
+
     if remaining == 0 and token.active then
       token.active = false
       timeout:close()
       callback(token.results)
     end
   end
+
   if remaining == 0 then
     token.active = false
     callback({})
     return token
   end
+
   -- Prepare all calls first: test transports and local clients may reply inline.
   for _, client in ipairs(clients) do
     token.requests[#token.requests + 1] = { client = client, started = vim.uv.hrtime() }
   end
+
   timeout:start(opts.timeout or 3000, function()
     for _, call in ipairs(token.requests) do
       if not call.done then
@@ -123,13 +137,16 @@ function M.start(opts, callback)
       end
     end
   end)
+
   for _, call in ipairs(token.requests) do
     if not token.active then
       break
     end
+
     local ok, params = pcall(function()
       return type(opts.params) == "function" and opts.params(call.client) or opts.params
     end)
+
     if not ok then
       finish(call, { message = tostring(params) })
     else
@@ -137,6 +154,7 @@ function M.start(opts, callback)
       ok, sent, id = pcall(call.client.request, call.client, opts.method, params, function(err, result, ctx)
         finish(call, err, result, ctx)
       end, opts.buf)
+
       if not ok or not sent then
         finish(call, { message = not ok and tostring(sent) or "Could not send request" })
       elseif not call.done then
@@ -144,6 +162,7 @@ function M.start(opts, callback)
       end
     end
   end
+
   return token
 end
 

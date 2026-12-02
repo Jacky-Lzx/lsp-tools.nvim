@@ -1,5 +1,6 @@
 -- Owned scratch windows. Opening a tool never reuses another tool's window.
 local M = {}
+
 local sessions = {}
 local window = require("lsp-tools.window")
 local window_options = window.options({ winfixwidth = true })
@@ -117,7 +118,7 @@ function M.open(name, ctx, opts)
     M.close(existing)
   end
   local original = vim.api.nvim_get_current_win()
-  local filetype = opts.filetype or "lsp-tools-" .. name
+  local filetype = opts.filetype or ("lsp-tools-" .. name)
   local s = { ctx = ctx }
   if opts.float then
     s.float = require("base_tools.float").open({

@@ -1,4 +1,5 @@
 local M = {}
+
 local sessions = {}
 local method = "textDocument/linkedEditingRange"
 local request = require("lsp-tools.request")

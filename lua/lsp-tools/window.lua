@@ -1,5 +1,6 @@
 -- Local defaults for tool-owned windows; source editors keep their own options.
 local M = {}
+
 local defaults = {
   number = false,
   relativenumber = false,

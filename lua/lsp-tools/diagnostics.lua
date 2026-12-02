@@ -1,4 +1,5 @@
 local M = {}
+
 local panel = require("lsp-tools.panel")
 local request = require("lsp-tools.request")
 local enabled = false
@@ -335,11 +336,13 @@ function M.toggle()
     panel.close(existing)
     return false
   end
+
   return M.open()
 end
 
 function M.disable()
   enabled = false
+
   for s in pairs(vim.tbl_extend("force", {}, sessions)) do
     panel.close(s)
   end
@@ -347,6 +350,7 @@ end
 
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("diagnostics", opts or {})
+
   M.disable()
   config, enabled = next_config, true
 end
