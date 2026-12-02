@@ -7,8 +7,8 @@ tools.setup({
   breadcrumbs = false,
   outline = false,
   results = true,
-  hover = { keymaps = { follow = false } },
-  ui = { key_prefix = "<Leader>x", keymaps = { copy = false } },
+  hover = { keymap = { bindings = { ["<prefix>f"] = false } } },
+  ui = { key_prefix = "<Leader>x", keymap = { bindings = { ["<prefix>y"] = false } } },
 })
 local count = 0
 local function check(value, message)
@@ -18,7 +18,7 @@ end
 local refreshed = 0
 local v = tools.results({ { bufnr = api.nvim_get_current_buf(), text = "hello" } }, {
   focus = true,
-  keymaps = { preview = false, refresh = { "<prefix>r", "<F6>" } },
+  keymap = { bindings = { ["<prefix>p"] = false, ["<F6>"] = "refresh" } },
   refresh = function()
     refreshed = refreshed + 1
   end,
@@ -38,8 +38,8 @@ check(
 vim.fn.maparg("<Leader>x?", "n", false, true).callback()
 check(not v.help and api.nvim_get_current_win() == v.win, "help closes using the configured prefix")
 check(
-  not pcall(tools.setup, { ui = { keymaps = { preview = 123 } } }) and api.nvim_win_is_valid(v.win),
-  "invalid configuration preserves an existing view"
+  not pcall(tools.setup, { ui = { keymaps = { preview = "p" } } }) and api.nvim_win_is_valid(v.win),
+  "legacy configuration is rejected without closing the view"
 )
 tools.close_results()
 local h = tools.hover()
@@ -63,6 +63,7 @@ local bindings = require("lsp-tools.keymaps").new(buf)
 bindings:map("first", "<F8>", function() end)
 bindings:map("second", "<F8>", function() end)
 bindings:map("first", "<F9>", function() end)
+bindings:apply()
 local retained = api.nvim_buf_call(buf, function()
   return vim.fn.maparg("<F8>", "n", false, true)
 end)
@@ -115,7 +116,7 @@ tools.setup({
       },
     },
   },
-  hover = { keymaps = { follow = false } },
+  hover = { keymap = { bindings = { ["<prefix>f"] = false } } },
   ui = {
     key_prefix = "<Leader>x",
     keymap = { bindings = { ["<F7>"] = "help", ["<F8>"] = "help", ["<prefix>q"] = "sort" } },
@@ -139,7 +140,7 @@ check(api.nvim_win_is_valid(v.win), "invalid configuration leaves the panel open
 tools.close_results()
 h = tools.hover()
 check(mapping(h.out, "<Leader>xq").desc == "Close tool", "an unavailable global action leaves the inherited key intact")
-check(next(mapping(h.out, "<Leader>xf")) == nil, "legacy tool overrides work alongside a global keymap")
+check(next(mapping(h.out, "<Leader>xf")) == nil, "a tool can disable an inherited shortcut alongside a global keymap")
 require("lsp-tools.hover").disable()
 
 tools.update({ results = { keymap = { strategy = "replace", bindings = { ["<F9>"] = "refresh" } } } })

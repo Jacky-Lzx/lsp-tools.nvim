@@ -81,7 +81,7 @@ check(has("error", "selection-tools.nvim: requires ^0.1.0 (found 0.2.0)"), "inco
 check_with_loaded_version("git_tools.version", "unknown")
 check(has("error", "git-tools.nvim: invalid version metadata"), "invalid git-tools version diagnosed")
 check_with_loaded_version("base_tools.version", "0.1.8")
-check(has("error", "base-tools.nvim: requires ^0.1.9 (found 0.1.8)"), "older base-tools version diagnosed")
+check(has("error", "base-tools.nvim: requires ^0.1.10 (found 0.1.8)"), "older base-tools version diagnosed")
 
 local dependency_module = "base_tools.dependency"
 local dependency = package.loaded[dependency_module]

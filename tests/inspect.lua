@@ -337,7 +337,7 @@ check(
 local unfocused = assert(require("lsp-tools").inspect({
   focus = false,
   wrap = false,
-  keymaps = { inspect_overview = "o", inspect_providers = false, help = false },
+  keymap = { strategy = "replace", bindings = { o = "inspect_overview" } },
 }))
 check(
   vim.api.nvim_get_current_win() == source and not vim.wo[unfocused.win].wrap,

@@ -418,10 +418,6 @@ handles the key unless it returns `false`. Custom callbacks receive
 handled the key. Return a truthy value to stop the chain. The help panel shows
 the effective bindings.
 
-The action-based `keymaps` option remains supported. It applies before `keymap`
-in the same configuration layer. With `keymaps`, `false` disables an action,
-and a string or list replaces all its default keys.
-
 Common actions include `close`,
 `help`, `refresh`, `return_source`, `copy`, `preview`, and `jump`. Results
 also provide `jump_keep`, `auto_preview`, `filter`, `errors`, `sort`, `group`,

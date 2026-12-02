@@ -111,7 +111,6 @@ function M.open(opts)
   end
   local s = panel.open("hover", request.context(), {
     keymap = opts.keymap or config.keymap,
-    keymaps = opts.keymaps or config.keymaps,
     key_prefix = opts.key_prefix or config.key_prefix,
     width = config.width,
     filetype = "markdown",

@@ -21,7 +21,7 @@ local opts = {
   rename = { delta = { args = { "--width=40" } } },
   lightbulb = { debounce = 12 },
   breadcrumbs = { client_name = "fixture", icons = { Method = { icon = "m" } } },
-  ui = { keymaps = { close = { "z" } } },
+  ui = { keymap = { bindings = { z = "close" } } },
 }
 plugin.setup(opts)
 opts.rename.delta.args[1] = "changed"
@@ -61,10 +61,13 @@ plugin.update({ breadcrumbs = { client_filter = false } })
 assert(plugin.configuration().options.breadcrumbs.client_filter == false)
 assert(not package.loaded["lsp-tools.breadcrumbs"], "Updating options must leave breadcrumbs cold")
 
-plugin.update({ rename = { enabled = false, backend = "ignored" }, ui = { keymaps = { help = false } } })
+plugin.update({
+  rename = { enabled = false, backend = "ignored" },
+  ui = { keymap = { bindings = { ["<prefix>?"] = false } } },
+})
 local disabled = plugin.configuration()
 assert(disabled.enabled.rename == false and vim.deep_equal(disabled.options.rename, before.options.rename))
-assert(disabled.ui.keymaps.help == false and vim.deep_equal(disabled.ui.keymaps.close, { "z" }))
+assert(vim.deep_equal(disabled.ui.keymap.bindings, { ["<prefix>?"] = false }))
 plugin.update({ rename = true })
 assert(
   plugin.configuration().enabled.rename and vim.deep_equal(plugin.configuration().options.rename, before.options.rename)
@@ -99,7 +102,7 @@ plugin.setup()
 assert(not plugin.configuration().enabled.lightbulb)
 assert(vim.deep_equal(plugin.configuration().options.breadcrumbs, breadcrumb_defaults))
 assert(next(plugin.configuration().options.rename) == nil)
-assert(next(plugin.configuration().ui.keymaps) == nil)
+assert(plugin.configuration().ui.keymap == nil)
 local custom = function() end
 vim.api.nvim_create_user_command("LspTools", custom, { force = true })
 plugin.dispose()

@@ -321,7 +321,6 @@ end
 local function open(ctx, client, kind, direction, opts)
   local s = panel.open(kind .. "-hierarchy", ctx, {
     keymap = opts.keymap or config.keymap,
-    keymaps = opts.keymaps or config.keymaps,
     key_prefix = opts.key_prefix or config.key_prefix,
     width = config.width,
     focus = opts.focus ~= false,

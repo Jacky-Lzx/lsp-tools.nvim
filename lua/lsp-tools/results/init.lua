@@ -469,7 +469,6 @@ function M.open(items, opts)
     filetype = "lsp-tools-results",
     close_keys = {},
     keymap = options.keymap,
-    keymaps = options.keymaps,
     key_prefix = options.key_prefix,
   })
   for name, value in pairs({

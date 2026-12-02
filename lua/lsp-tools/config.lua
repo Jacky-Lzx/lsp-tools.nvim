@@ -21,21 +21,9 @@ M.tools = {
 
 local string_value = validators.type("string")
 local false_value = validators.one_of({ false })
-local action_keys = validators.any_of(false_value, string_value, validators.list_of(string_value))
 
 local function validate_keymap(value)
-  if type(value) ~= "table" then
-    return false, "must be a table"
-  end
-  for key in pairs(value) do
-    if key ~= "strategy" and key ~= "bindings" then
-      return false, "unknown field " .. tostring(key)
-    end
-  end
-  if value.strategy ~= nil and value.strategy ~= "merge" and value.strategy ~= "replace" then
-    return false, "strategy must be 'merge' or 'replace'"
-  end
-  local ok, parsed = pcall(require("base_tools.keymap").resolve, value.bindings, { name = "bindings", defaults = {} })
+  local ok, parsed = pcall(require("base_tools.keymap").resolve_config, value, { name = "keymap" })
   if not ok then
     return false, tostring(parsed)
   end
@@ -44,7 +32,6 @@ end
 
 local ui_fields = {
   key_prefix = { default = "<LocalLeader>", validate = validators.nonempty_string() },
-  keymaps = { default = {}, validate = validators.map_of(action_keys, string_value) },
   keymap = { replace = true, validate = validators.optional(validate_keymap) },
 }
 
@@ -107,6 +94,7 @@ end
 
 -- Validate supplied options without importing the implementation or its defaults.
 function M.tool(name, opts)
+  assert(opts.keymaps == nil, name .. ".keymaps was removed. Use keymap.bindings keyed by shortcuts")
   for key, field in pairs(ui_fields) do
     if opts[key] ~= nil then
       local valid, message = field.validate(opts[key])
@@ -238,7 +226,12 @@ end
 M.settings = config.new({
   enabled = { default = {}, validate = validators.map_of(validators.type("boolean"), string_value) },
   options = { fields = options },
-  ui = { fields = ui_fields },
+  ui = {
+    fields = ui_fields,
+    validate = function(value)
+      return value.keymaps == nil, "keymaps was removed. Use keymap.bindings keyed by shortcuts"
+    end,
+  },
 })
 
 local applying

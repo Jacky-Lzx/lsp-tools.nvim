@@ -40,29 +40,7 @@ local function resolve_bindings(ordered, definitions, expand, ui, opts)
     effective[id] = binding
     sequence[#sequence + 1] = binding
   end
-  local function apply_legacy(overrides)
-    for _, def in ipairs(ordered) do
-      local action = def.action
-      local value = overrides and overrides[action]
-      if definitions[action] == def and value ~= nil then
-        for id, binding in pairs(effective) do
-          if vim.tbl_contains(binding.actions, action) then
-            binding.actions = vim.tbl_filter(function(entry)
-              return entry ~= action
-            end, binding.actions)
-            if #binding.actions == 0 then
-              effective[id] = nil
-            end
-          end
-        end
-        for _, lhs in ipairs(key_list(value)) do
-          put(lhs, { action })
-        end
-      end
-    end
-  end
   local function apply_layer(layer)
-    apply_legacy(layer.keymaps)
     local spec = layer.keymap
     if not spec then
       return
@@ -75,7 +53,7 @@ local function resolve_bindings(ordered, definitions, expand, ui, opts)
         effective[key_id(expand(lhs))] = nil
       end
     end
-    for _, binding in ipairs(keymap.resolve(spec.bindings, { defaults = {} })) do
+    for _, binding in ipairs(keymap.resolve_config(spec)) do
       local actions = vim.tbl_filter(function(action)
         return type(action) == "function" or definitions[action] ~= nil
       end, binding.actions)
@@ -109,46 +87,12 @@ function M.new(buf, opts)
       return prefix
     end))
   end
-  local self = { buf = buf, entries = {}, actions = {}, options = opts }
-  function self:resolve(action, default)
-    local value = (self.options.keymaps or {})[action]
-    if value == nil then
-      value = ui.keymaps[action]
-    end
-    if value == nil then
-      value = default
-    end
-    return vim.tbl_map(expand, key_list(value))
-  end
+  local self = { buf = buf, entries = {}, actions = {} }
   function self:map(action, default, callback, desc)
-    if ui.keymap or opts.keymap then
-      local definition = { action = action, keys = default, callback = callback, desc = desc or action }
-      definitions[action] = definition
-      ordered[#ordered + 1] = definition
-      self.actions[action] = {}
-      return
-    end
-    for _, lhs in ipairs(self.actions[action] or {}) do
-      local label = M.label(lhs)
-      if self.entries[label] and self.entries[label].action == action then
-        pcall(vim.keymap.del, "n", lhs, { buffer = self.buf })
-        self.entries[label] = nil
-      end
-    end
-    local keys = self:resolve(action, default)
-    self.actions[action] = keys
-    for _, lhs in ipairs(keys) do
-      local label = M.label(lhs)
-      local previous = self.entries[label]
-      if previous and previous.action ~= action then
-        self.actions[previous.action] = vim.tbl_filter(function(key)
-          return M.label(key) ~= label
-        end, self.actions[previous.action] or {})
-      end
-      vim.keymap.set("n", lhs, callback, { buffer = self.buf, silent = true, desc = desc or action })
-      self.entries[label] = { lhs = label, desc = desc or action, action = action }
-    end
-    return keys
+    local definition = { action = action, keys = default, callback = callback, desc = desc or action }
+    definitions[action] = definition
+    ordered[#ordered + 1] = definition
+    self.actions[action] = {}
   end
   function self:apply()
     if #ordered == 0 then
