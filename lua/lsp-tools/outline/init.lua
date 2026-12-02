@@ -1,4 +1,5 @@
 local M = {}
+local split = require("base_tools.split")
 local timer = require("base_tools.timer")
 local api = vim.api
 local model = require("lsp-tools.outline.model")
@@ -52,11 +53,7 @@ local function source(win)
   end
 end
 local function alive(s)
-  return not s.closed
-    and valid(s.win)
-    and api.nvim_buf_is_valid(s.out)
-    and api.nvim_win_get_buf(s.win) == s.out
-    and sessions[s.tab] == s
+  return not s.closed and s.split:valid() and sessions[s.tab] == s
 end
 local function cancel(s)
   s.debounce_timer:cancel()
@@ -317,7 +314,7 @@ local function track(s, win)
   end
 end
 
-close = function(s)
+close = function(s, native_close)
   if not s or s.closed then
     return
   end
@@ -333,18 +330,8 @@ close = function(s)
   cancel(s)
   s.debounce_timer:close()
   local focused = api.nvim_get_current_win() == s.win
-  if valid(s.win) then
-    local ok = false
-    if #api.nvim_tabpage_list_wins(s.tab) > 1 then
-      ok = pcall(api.nvim_win_close, s.win, true)
-    end
-    if not ok and valid(s.win) then
-      -- Keep the tab when its last window is the sidebar.
-      local buf = s.buf and api.nvim_buf_is_valid(s.buf) and s.buf or api.nvim_create_buf(true, false)
-      vim.wo[s.win].winfixbuf = false
-      api.nvim_win_set_buf(s.win, buf)
-      set_options(s.win, s.source_options)
-    end
+  if not native_close then
+    s.split:close()
   end
   if focused and valid(s.source) then
     api.nvim_set_current_win(s.source)
@@ -441,15 +428,8 @@ function M.open(opts)
     return
   end
   watch()
-  local out = api.nvim_create_buf(false, true)
-  vim.bo[out].buftype, vim.bo[out].bufhidden = "nofile", "wipe"
-  vim.bo[out].swapfile, vim.bo[out].filetype = false, "lsp-tools-outline"
-  -- Split directly into the scratch buffer; never transiently display the source in the sidebar.
-  local win = api.nvim_open_win(out, false, { split = "right", win = -1, width = 30 })
   s = {
     tab = tab,
-    win = win,
-    out = out,
     source = original,
     buf = buf,
     docs = {},
@@ -457,8 +437,20 @@ function M.open(opts)
     debounce_timer = timer.new(),
     source_options = source_options(original),
   }
+  s.split = split.open({
+    config = { split = "right", win = -1, width = 30 },
+    buf_options = { swapfile = false, filetype = "lsp-tools-outline" },
+    win_options = window_options,
+    fallback = function()
+      return s.buf, s.source_options
+    end,
+    on_close = function()
+      close(s, true)
+    end,
+  })
+  local win, out = s.split.win, s.split.buf
+  s.win, s.out = win, out
   sessions[tab] = s
-  set_options(win, window_options)
   width(s)
   s.bindings = require("lsp-tools.ui.keymaps").new(out, vim.tbl_extend("force", {}, config, opts))
   local function map(keys, callback, desc)

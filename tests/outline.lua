@@ -371,6 +371,11 @@ check(
     and api.nvim_buf_get_lines(api.nvim_win_get_buf(custom), 0, 1, false)[1]:find("Title"),
   "Markdown keeps headings reported as strings in the default outline"
 )
+local custom_buf = api.nvim_win_get_buf(custom)
+api.nvim_win_close(custom, true)
+check(not api.nvim_buf_is_valid(custom_buf), "native close releases the outline buffer")
+local reopened = tools.open_outline()
+check(reopened and reopened ~= custom and api.nvim_win_is_valid(reopened), "native close allows reopening the outline")
 tools.setup({
   breadcrumbs = false,
   code_actions = false,

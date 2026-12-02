@@ -1,4 +1,5 @@
 local M = {}
+local paths = require("base_tools.path")
 local api = vim.api
 local prefix = "LspToolsResults"
 local severity = { "Error", "Warn", "Info", "Hint" }
@@ -53,31 +54,12 @@ function M.key_label(lhs)
     end)
   return vim.fn.keytrans(vim.keycode(lhs))
 end
-local function canonical(path)
-  local current, tail = vim.fs.normalize(path), {}
-  while current do
-    local resolved = vim.uv.fs_realpath(current)
-    if resolved then
-      for i = #tail, 1, -1 do
-        resolved = vim.fs.joinpath(resolved, tail[i])
-      end
-      return resolved
-    end
-    local parent = vim.fs.dirname(current)
-    if not parent or parent == current then
-      break
-    end
-    tail[#tail + 1] = vim.fs.basename(current)
-    current = parent
-  end
-  return path
-end
 local function label(path, v)
-  if path:find("://", 1, true) then
+  if path == "" or path:find("://", 1, true) then
     return clean(path)
   end
   if not v.display_paths[path] then
-    local real = canonical(path)
+    local real = paths.absolute(path, { cwd = v.display_cwd, symlinks = "all" })
     v.display_paths[path] = clean(vim.fs.relpath(v.display_cwd, real) or vim.fn.fnamemodify(real, ":~"))
   end
   return v.display_paths[path]
@@ -185,11 +167,10 @@ local function metadata(line, item, v)
   end
 end
 function M.layout(v)
-  v.display_cwd = canonical(
-    api.nvim_win_is_valid(v.ctx.win)
-        and vim.fn.getcwd(v.ctx.win, api.nvim_tabpage_get_number(api.nvim_win_get_tabpage(v.ctx.win)))
-      or vim.fn.getcwd()
-  )
+  local cwd = api.nvim_win_is_valid(v.ctx.win)
+      and vim.fn.getcwd(v.ctx.win, api.nvim_tabpage_get_number(api.nvim_win_get_tabpage(v.ctx.win)))
+    or vim.fn.getcwd()
+  v.display_cwd = paths.absolute(cwd, { symlinks = "all" })
   v.display_paths = {}
   local out = {
     lines = {},
