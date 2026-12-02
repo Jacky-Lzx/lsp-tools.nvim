@@ -2,6 +2,7 @@ local M = {}
 
 local api = vim.api
 local timer = require("base_tools.timer")
+local request = require("lsp-tools.lsp.request")
 local model = require("lsp-tools.outline.model")
 local method = "textDocument/documentSymbol"
 local config
@@ -25,12 +26,7 @@ local function cancel(doc)
   doc.pending = nil
 
   if pending then
-    pending.cancelled = true
-    pending.timeout:close()
-
-    if pending.id then
-      pcall(pending.client.cancel_request, pending.client, pending.id)
-    end
+    pending.cancel()
   end
 end
 
@@ -125,16 +121,12 @@ local function refresh(buf, doc)
 
   local tick, uri = api.nvim_buf_get_changedtick(buf), vim.uri_from_bufnr(buf)
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
-  local pending = { client = client, timeout = timer.new() }
-  doc.pending = pending
-
-  local function finish(err, result)
+  local function finish(pending, response)
     if documents[buf] ~= doc or doc.pending ~= pending then
       return
     end
 
     doc.pending = nil
-    pending.timeout:close()
 
     if
       not config
@@ -147,8 +139,8 @@ local function refresh(buf, doc)
       return
     end
 
-    if not err then
-      local ok, roots = pcall(model.normalize, result or {}, lines, client.offset_encoding, uri)
+    if not response.error then
+      local ok, roots = pcall(model.normalize, response.result or {}, lines, client.offset_encoding, uri)
       if ok then
         clear(buf, doc)
         track(buf, roots)
@@ -163,31 +155,19 @@ local function refresh(buf, doc)
     redraw()
   end
 
-  local ok, id = client:request(method, { textDocument = { uri = uri } }, function(err, result)
+  request.start({
+    buf = buf,
+    method = method,
+    clients = { client },
+    params = { textDocument = { uri = uri } },
+    timeout = config.request_timeout,
+    on_start = function(pending)
+      doc.pending = pending
+    end,
+  }, function(results, pending)
     vim.schedule(function()
-      finish(err, result)
+      finish(pending, results[1])
     end)
-  end, buf)
-
-  if not ok then
-    finish(true)
-    return
-  end
-
-  -- LspRequest autocmds can cancel the work before the request ID is returned.
-  if doc.pending ~= pending then
-    if pending.cancelled and id then
-      pcall(client.cancel_request, client, id)
-    end
-    return
-  end
-
-  pending.id = id
-  pending.timeout:start(config.request_timeout, function()
-    if doc.pending == pending then
-      pcall(client.cancel_request, client, id)
-      finish(true)
-    end
   end)
 end
 

@@ -1,20 +1,10 @@
 local M = {}
 local timer = require("base_tools.timer")
+local request = require("lsp-tools.lsp.request")
 local method = "textDocument/documentHighlight"
 local namespace = vim.api.nvim_create_namespace("lsp-tools.references")
 local config
 local state, group
-
-local function cancel_requests(token)
-  for _, request in ipairs(token.requests or {}) do
-    if not request.done then
-      request.done = true
-      if request.id then
-        request.client:cancel_request(request.id)
-      end
-    end
-  end
-end
 
 local function clear()
   local old = state
@@ -23,7 +13,9 @@ local function clear()
     return
   end
   old.timer:close()
-  cancel_requests(old)
+  if old.pending then
+    old.pending.cancel()
+  end
   if vim.api.nvim_buf_is_valid(old.buf) then
     vim.api.nvim_buf_clear_namespace(old.buf, namespace, 0, -1)
   end
@@ -121,7 +113,6 @@ local function finish(token)
     end
     return
   end
-  token.timer:close()
   token.ready = true
   table.sort(token.items, function(a, b)
     if vim.deep_equal(a.from, b.from) then
@@ -153,7 +144,7 @@ local function finish(token)
   end
 end
 
-local function request(token)
+local function start_request(token)
   if token.started then
     return
   end
@@ -164,9 +155,8 @@ local function request(token)
     return
   end
   token.started = true
-  token.timer:cancel()
+  token.timer:close()
   local clients = vim.lsp.get_clients({ bufnr = token.buf, method = method })
-  token.remaining = #clients
   if #clients == 0 then
     if token.count then
       notify("No language server supports document highlights in this buffer")
@@ -174,45 +164,30 @@ local function request(token)
     clear()
     return
   end
-  for _, client in ipairs(clients) do
-    local pending = { client = client }
-    token.requests[#token.requests + 1] = pending
-    local function response(err, result)
-      if pending.done then
-        return
-      end
+  request.start({
+    buf = token.buf,
+    method = method,
+    clients = clients,
+    timeout = config.request_timeout,
+    params = function(client)
+      return vim.lsp.util.make_position_params(token.win, client.offset_encoding)
+    end,
+    on_start = function(pending)
+      token.pending = pending
+    end,
+    on_result = function(response)
       if not valid(token, true) then
         if state == token then
           clear()
         end
-        return
+      elseif not response.error then
+        add(token, response.result, response.client.offset_encoding or "utf-16")
       end
-      pending.done = true
-      if not err then
-        add(token, result, client.offset_encoding or "utf-16")
-      end
-      token.remaining = token.remaining - 1
-      if token.remaining == 0 then
-        finish(token)
-      end
-    end
-    local params = vim.lsp.util.make_position_params(token.win, client.offset_encoding)
-    local sent, id = client:request(method, params, response, token.buf)
-    pending.id = id
-    if not sent then
-      response({ message = "Could not send documentHighlight" })
-    end
-  end
-  if state == token and not token.ready then
-    token.timer:start(config.request_timeout, function()
-      if valid(token, true) then
-        cancel_requests(token)
-        finish(token)
-      elseif state == token then
-        clear()
-      end
-    end)
-  end
+    end,
+  }, function()
+    token.pending = nil
+    finish(token)
+  end)
 end
 
 local function context()
@@ -222,7 +197,6 @@ local function context()
     tick = vim.api.nvim_buf_get_changedtick(0),
     pos = vim.api.nvim_win_get_cursor(0),
     items = {},
-    requests = {},
     timer = timer.new(),
   }
 end
@@ -240,7 +214,7 @@ local function refresh()
   state = context()
   local token = state
   token.timer:start(config.debounce, function()
-    request(token)
+    start_request(token)
   end)
 end
 
@@ -265,7 +239,7 @@ function M.jump(count, opts)
       state.count = (state.count or 0) + count
       state.wrap = wrap
       if not state.started then
-        request(state)
+        start_request(state)
       end
       return true
     end
@@ -273,7 +247,7 @@ function M.jump(count, opts)
   clear()
   state = context()
   state.count, state.wrap = count, wrap
-  request(state)
+  start_request(state)
   return true
 end
 

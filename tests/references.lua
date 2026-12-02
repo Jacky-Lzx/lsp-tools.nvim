@@ -98,12 +98,16 @@ check(
   "preserve highlight kinds"
 )
 cursor(1, 7) -- Exclusive end of first range, before the next symbol.
+clients[2] = make_client(2, "utf-16")
 tools.jump_reference(1)
-check(#requests == n + 1, "exclusive range ends do not reuse the previous symbol")
-pending = requests[#requests]
+check(#requests == n + 2, "exclusive range ends do not reuse the previous symbol")
+local answered, outstanding = requests[#requests - 1], requests[#requests]
 cursor(3, 0)
-pending.callback(nil, utf16)
-check(#marks() == 0 and pending.cancelled, "cursor movement rejects and cancels stale responses")
+answered.callback(nil, utf16)
+check(#marks() == 0 and outstanding.cancelled, "a stale reply cancels the outstanding request")
+outstanding.callback(nil, utf16)
+check(#marks() == 0 and not answered.cancelled, "stale replies do not highlight or cancel the completed request")
+clients[2] = nil
 
 setup()
 tools.jump_reference(1)
@@ -142,10 +146,17 @@ setup()
 tools.jump_reference(1)
 one, two = requests[#requests - 1], requests[#requests]
 one.callback(nil, utf16)
+local cancel_request = clients[2].cancel_request
+clients[2].cancel_request = function(self, id)
+  cancel_request(self, id)
+  requests[id].callback(nil, { highlight(2, 0, 3) })
+end
 vim.wait(100, function()
   return at(1, 8)
 end, 1)
+clients[2].cancel_request = cancel_request
 check(at(1, 8) and two.cancelled, "timeout cancels slow clients and uses available results")
+check(#marks() == 3, "a response during timeout cancellation cannot change highlights")
 two.callback(nil, { highlight(2, 0, 3) })
 check(#marks() == 3, "late timed-out responses cannot change highlights")
 

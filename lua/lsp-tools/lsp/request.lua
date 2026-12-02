@@ -55,6 +55,13 @@ function M.diagnostic_namespaces(client)
   return result
 end
 
+local function cancel_call(call)
+  call.cancelled = true
+  if call.id then
+    pcall(call.client.cancel_request, call.client, call.id)
+  end
+end
+
 function M.start(opts, callback)
   local clients = opts.clients or vim.lsp.get_clients({ bufnr = opts.buf, method = opts.method })
   local token = { active = true, requests = {}, results = {} }
@@ -70,19 +77,25 @@ function M.start(opts, callback)
     token.active = false
     timeout:close()
     for _, call in ipairs(token.requests) do
-      if not call.done and call.id then
+      if not call.done then
         call.done = true
-        call.client:cancel_request(call.id)
+        cancel_call(call)
       end
     end
   end
 
-  local function finish(call, err, result, ctx)
+  local function finish(call, err, result, ctx, failure)
     if not token.active or call.done then
       return
     end
 
     call.done = true
+    if failure == "timeout" then
+      cancel_call(call)
+      if not token.active then
+        return
+      end
+    end
     if result == vim.NIL then
       result = nil
     end
@@ -102,7 +115,7 @@ function M.start(opts, callback)
       table.remove(history, 1)
     end
 
-    local response = { client = call.client, error = err, result = result, context = ctx }
+    local response = { client = call.client, error = err, result = result, context = ctx, failure = failure }
     token.results[#token.results + 1] = response
     remaining = remaining - 1
     if opts.on_result then
@@ -112,13 +125,20 @@ function M.start(opts, callback)
     if remaining == 0 and token.active then
       token.active = false
       timeout:close()
-      callback(token.results)
+      callback(token.results, token)
     end
   end
 
+  -- Let owners publish the token before request submission can trigger autocmds.
+  if opts.on_start then
+    opts.on_start(token)
+  end
+  if not token.active then
+    return token
+  end
   if remaining == 0 then
     token.active = false
-    callback({})
+    callback(token.results, token)
     return token
   end
 
@@ -129,12 +149,7 @@ function M.start(opts, callback)
 
   timeout:start(opts.timeout or 3000, function()
     for _, call in ipairs(token.requests) do
-      if not call.done then
-        if call.id then
-          call.client:cancel_request(call.id)
-        end
-        finish(call, { message = "Request timed out" })
-      end
+      finish(call, { message = "Request timed out" }, nil, nil, "timeout")
     end
   end)
 
@@ -146,6 +161,9 @@ function M.start(opts, callback)
     local ok, params = pcall(function()
       return type(opts.params) == "function" and opts.params(call.client) or opts.params
     end)
+    if not token.active then
+      break
+    end
 
     if not ok then
       finish(call, { message = tostring(params) })
@@ -156,7 +174,11 @@ function M.start(opts, callback)
       end, opts.buf)
 
       if not ok or not sent then
-        finish(call, { message = not ok and tostring(sent) or "Could not send request" })
+        finish(call, { message = not ok and tostring(sent) or "Could not send request" }, nil, nil, "send")
+      elseif call.cancelled then
+        -- Cancellation may run inside client:request() before it returns the ID.
+        call.id = id
+        cancel_call(call)
       elseif not call.done then
         call.id = id
       end

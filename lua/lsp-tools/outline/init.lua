@@ -3,6 +3,7 @@ local split = require("base_tools.split")
 local timer = require("base_tools.timer")
 local api = vim.api
 local model = require("lsp-tools.outline.model")
+local request = require("lsp-tools.lsp.request")
 local window = require("lsp-tools.ui.window")
 local method = "textDocument/documentSymbol"
 local ns = api.nvim_create_namespace("lsp-tools.outline")
@@ -59,10 +60,7 @@ local function cancel(s)
   local pending = s.pending
   s.pending = nil
   if pending then
-    pending.timer:close()
-    if pending.id then
-      pcall(pending.client.cancel_request, pending.client, pending.id)
-    end
+    pending.cancel()
   end
 end
 local function snapshot(buf)
@@ -221,16 +219,13 @@ refresh = function(s)
   local tick, uri = snapshot(s.buf)
   local buf = s.buf
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
-  local pending = { client = client, timer = timer.new() }
-  s.pending = pending
   s.status = "Loading"
   render(s)
-  local function finish(err, result)
+  local function finish(pending, response)
     if s.pending ~= pending then
       return
     end
     s.pending = nil
-    pending.timer:close()
     if not alive(s) or s.buf ~= buf or not api.nvim_buf_is_loaded(buf) then
       return
     end
@@ -243,12 +238,19 @@ refresh = function(s)
     then
       return
     end
+    local err = response.error
     if err then
       s.doc = nil
-      s.status = "Symbols: " .. clean(err.message or err)
+      local message = type(err) == "table" and err.message or err
+      if response.failure == "timeout" then
+        message = message .. " (r: retry)"
+      elseif response.failure == "send" then
+        message = "Request failed"
+      end
+      s.status = "Symbols: " .. clean(message)
     else
       local old = s.doc or s.docs[buf]
-      local ok, roots = pcall(model.normalize, result or {}, lines, client.offset_encoding, uri)
+      local ok, roots = pcall(model.normalize, response.result or {}, lines, client.offset_encoding, uri)
       s.doc = {
         roots = ok and roots or {},
         tick = tick,
@@ -265,25 +267,19 @@ refresh = function(s)
     end
     render(s)
   end
-  local ok, id = client:request(method, { textDocument = { uri = uri } }, function(err, result)
+  request.start({
+    buf = buf,
+    method = method,
+    clients = { client },
+    params = { textDocument = { uri = uri } },
+    timeout = config.request_timeout,
+    on_start = function(pending)
+      s.pending = pending
+    end,
+  }, function(results, pending)
     vim.schedule(function()
-      finish(err, result)
+      finish(pending, results[1])
     end)
-  end, buf)
-  if not ok then
-    finish({ message = "Request failed" })
-    return
-  end
-  if s.pending ~= pending then
-    pcall(client.cancel_request, client, id)
-    return
-  end
-  pending.id = id
-  pending.timer:start(config.request_timeout, function()
-    if s.pending == pending then
-      pcall(client.cancel_request, client, id)
-      finish({ message = "Request timed out (r: retry)" })
-    end
   end)
 end
 
