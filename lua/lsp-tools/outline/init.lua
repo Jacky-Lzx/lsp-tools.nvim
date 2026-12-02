@@ -570,6 +570,7 @@ function M.open(opts)
   map("<Esc>", function()
     close(s)
   end, "Close outline")
+  s.bindings:apply()
   refresh(s)
   if opts.focus == true or opts.focus == nil and config.focus_on_open then
     api.nvim_set_current_win(win)

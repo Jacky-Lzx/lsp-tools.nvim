@@ -115,6 +115,7 @@ local function help(v)
   end
   bindings:map("close", { "<Esc>", "<prefix>q" }, close, "Close help")
   bindings:map("help", "<prefix>?", close, "Close help")
+  bindings:apply()
 end
 local function remember(v)
   cache[v.cache_key] = {
@@ -458,6 +459,7 @@ function M.open(items, opts)
   end
   local saved = cache[cache_key] or {}
   local options = vim.tbl_deep_extend("force", {}, config, opts)
+  options.keymap = opts.keymap or config.keymap
   local v = panel.open("results-" .. id, ctx, {
     position = options.position,
     width = options.width,
@@ -466,6 +468,7 @@ function M.open(items, opts)
     persistent = true,
     filetype = "lsp-tools-results",
     close_keys = {},
+    keymap = options.keymap,
     keymaps = options.keymaps,
     key_prefix = options.key_prefix,
   })
@@ -691,6 +694,7 @@ function M.open(items, opts)
   end
   extra(options.actions, true)
   extra(options.keys, false)
+  v.bindings:apply()
   api.nvim_create_autocmd({ "WinEnter", "TabEnter" }, {
     group = v.group,
     callback = function()
@@ -757,10 +761,10 @@ function M.source(name, opts)
     M.close(id)
     return false
   end
-  return require("lsp-tools.results.sources." .. name).open(
-    M,
-    vim.tbl_deep_extend("force", {}, config[name] or {}, opts)
-  )
+  local defaults = config[name] or {}
+  local options = vim.tbl_deep_extend("force", {}, defaults, opts)
+  options.keymap = opts.keymap or defaults.keymap
+  return require("lsp-tools.results.sources." .. name).open(M, options)
 end
 function M.from_picker(picker, opts)
   return require("lsp-tools.results.picker").open(M, picker, opts)

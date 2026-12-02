@@ -230,6 +230,7 @@ function M.open(item, opts, owner)
     bindings:map("help", "<prefix>?", function()
       bindings:show_help(win)
     end, "Show key bindings")
+    bindings:apply()
     api.nvim_create_autocmd("BufWipeout", {
       buffer = buf,
       once = true,

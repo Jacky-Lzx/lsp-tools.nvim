@@ -72,5 +72,104 @@ check(
 )
 check(not pcall(tools.setup, { ui = false }), "non-table shared UI options are rejected")
 api.nvim_buf_delete(buf, { force = true })
+
+local function mapping(buffer, lhs)
+  return api.nvim_buf_call(buffer, function()
+    return vim.fn.maparg(lhs, "n", false, true)
+  end)
+end
+local source = api.nvim_get_current_buf()
+local events, results_buf = {}, nil
+local function open_results(opts)
+  return tools.results(
+    { { bufnr = source, text = "hello" } },
+    vim.tbl_extend("force", {
+      focus = true,
+      refresh = function()
+        events[#events + 1] = "refresh"
+      end,
+    }, opts or {})
+  )
+end
+tools.setup({
+  code_actions = false,
+  results = {
+    keymap = {
+      bindings = {
+        ["<Leader>xp"] = false,
+        ["<F6>"] = {
+          function(ctx)
+            check(ctx.buf == results_buf and ctx.run("unknown") == false, "chain receives its buffer and action runner")
+            events[#events + 1] = "guard"
+            return false
+          end,
+          "refresh",
+          function()
+            error("chain continued after a handled action")
+          end,
+          desc = "Guarded refresh",
+        },
+        ["<F7>"] = "refresh",
+        ["<Tab>"] = "preview",
+        ["<C-I>"] = "refresh",
+      },
+    },
+  },
+  hover = { keymaps = { follow = false } },
+  ui = {
+    key_prefix = "<Leader>x",
+    keymap = { bindings = { ["<F7>"] = "help", ["<F8>"] = "help", ["<prefix>q"] = "sort" } },
+  },
+})
+v = open_results()
+results_buf = v.out
+check(next(mapping(v.out, "<Leader>xp")) == nil, "false removes the inherited key after prefix expansion")
+check(
+  mapping(v.out, "<Leader>x?").callback and mapping(v.out, "<F8>").callback,
+  "merge keeps the default and global help aliases"
+)
+check(mapping(v.out, "<F7>").desc == "Refresh results", "tool binding takes precedence over a global binding")
+check(mapping(v.out, "<F6>").desc == "Guarded refresh" and v.keymaps["<F6>"], "chain description appears in key help")
+mapping(v.out, "<F6>").callback()
+check(vim.deep_equal(events, { "guard", "refresh" }), "chain runs until a named action handles the key")
+check(v.keymaps["<Tab>"] and v.keymaps["<C-I>"], "distinct native mappings both appear in key help")
+check(not pcall(tools.update, { results = { keymap = { strategy = "invalid" } } }), "invalid strategy is rejected")
+check(not pcall(tools.update, { ui = { keymap = { bindings = { ["<F10>"] = true } } } }), "invalid binding is rejected")
+check(api.nvim_win_is_valid(v.win), "invalid configuration leaves the panel open")
+tools.close_results()
+h = tools.hover()
+check(mapping(h.out, "<Leader>xq").desc == "Close tool", "an unavailable global action leaves the inherited key intact")
+check(next(mapping(h.out, "<Leader>xf")) == nil, "legacy tool overrides work alongside a global keymap")
+require("lsp-tools.hover").disable()
+
+tools.update({ results = { keymap = { strategy = "replace", bindings = { ["<F9>"] = "refresh" } } } })
+v = open_results()
+check(
+  vim.deep_equal(vim.tbl_keys(v.keymaps), { "<F9>" }),
+  "replace drops default, global and previously configured bindings"
+)
+tools.close_results()
+tools.update({ results = { keymap = { strategy = "replace", bindings = {} } } })
+v = open_results()
+check(
+  next(v.keymaps) == nil and next(api.nvim_buf_get_keymap(v.out, "n")) == nil,
+  "empty replacement clears all panel mappings"
+)
+tools.close_results()
+v = open_results({ keymap = { strategy = "replace", bindings = { ["<F10>"] = "help" } } })
+check(
+  vim.deep_equal(vim.tbl_keys(v.keymaps), { "<F10>" }),
+  "a per-call keymap replaces the tool's keymap specification"
+)
+tools.close_results()
+tools.update({
+  ui = { keymap = { strategy = "replace", bindings = { ["<F1>"] = "close" } } },
+  results = { keymap = { bindings = { ["<F2>"] = "refresh" } } },
+})
+v = open_results()
+local keys = vim.tbl_keys(v.keymaps)
+table.sort(keys)
+check(vim.deep_equal(keys, { "<F1>", "<F2>" }), "tool merge inherits only the new global replacement")
+tools.close_results()
 print(("action keymaps: %d assertions passed"):format(count))
 vim.cmd("qa!")

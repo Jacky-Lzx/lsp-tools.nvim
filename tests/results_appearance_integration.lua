@@ -35,7 +35,7 @@ local function run()
   api.nvim_win_set_buf(source, one)
   local tools = require("lsp-tools")
   tools.setup({
-    results = { auto_preview = false },
+    results = { auto_preview = false, keymap = { bindings = { ["<F6>"] = "help" } } },
     code_actions = false,
     references = false,
     breadcrumbs = false,
@@ -186,10 +186,14 @@ local function run()
   wait(function()
     return results.selected(v).text == "Unused local `options`."
   end, "next result skips multiline continuation")
-  api.nvim_input(vim.keycode("<LocalLeader>?"))
+  api.nvim_input("<F6>")
   wait(function()
     return v.help
-  end, "real help key opens popup")
+  end, "configured help key opens popup")
+  assert(
+    table.concat(api.nvim_buf_get_lines(v.help.buf, 0, -1, false), "\n"):find("<F6>", 1, true),
+    "configured help key appears in the popup"
+  )
   api.nvim_input("<Esc>")
   wait(function()
     return not v.help and api.nvim_get_current_win() == v.win

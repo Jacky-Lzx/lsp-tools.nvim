@@ -219,6 +219,7 @@ function M.open(opts)
     wrap = config.wrap
   end
   local s = panel.open("inspect", ctx, {
+    keymap = opts.keymap or config.keymap,
     keymaps = opts.keymaps or config.keymaps,
     key_prefix = opts.key_prefix or config.key_prefix,
     float = float_layout(),
@@ -262,6 +263,7 @@ function M.open(opts)
       vim.cmd.edit(vim.fn.fnameescape(vim.lsp.log.get_filename()))
     end
   end)
+  s.bindings:apply()
   vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
     group = s.group,
     buffer = s.ctx.buf,

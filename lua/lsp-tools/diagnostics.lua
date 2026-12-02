@@ -241,6 +241,7 @@ function M.open(opts)
   opts = opts or {}
   local ctx = request.context()
   local s = panel.open("diagnostics", ctx, {
+    keymap = opts.keymap or config.keymap,
     keymaps = opts.keymaps or config.keymaps,
     key_prefix = opts.key_prefix or config.key_prefix,
     width = config.width,
@@ -313,6 +314,7 @@ function M.open(opts)
       vim.lsp.util.show_document(target.location, encoding, { focus = true })
     end
   end)
+  s.bindings:apply()
   vim.api.nvim_create_autocmd("DiagnosticChanged", {
     group = s.group,
     buffer = ctx.buf,

@@ -22,10 +22,45 @@ M.tools = {
 local string_value = validators.type("string")
 local false_value = validators.one_of({ false })
 local action_keys = validators.any_of(false_value, string_value, validators.list_of(string_value))
+
+local function validate_keymap(value)
+  if type(value) ~= "table" then
+    return false, "must be a table"
+  end
+  for key in pairs(value) do
+    if key ~= "strategy" and key ~= "bindings" then
+      return false, "unknown field " .. tostring(key)
+    end
+  end
+  if value.strategy ~= nil and value.strategy ~= "merge" and value.strategy ~= "replace" then
+    return false, "strategy must be 'merge' or 'replace'"
+  end
+  local ok, parsed = pcall(require("base_tools.keymap").resolve, value.bindings, { name = "bindings", defaults = {} })
+  if not ok then
+    return false, tostring(parsed)
+  end
+  return true
+end
+
 local ui_fields = {
   key_prefix = { default = "<LocalLeader>", validate = validators.nonempty_string() },
   keymaps = { default = {}, validate = validators.map_of(action_keys, string_value) },
+  keymap = { replace = true, validate = validators.optional(validate_keymap) },
 }
+
+-- An explicitly updated keymap is a complete specification for its configuration layer.
+function M.merge_update(previous, patch)
+  local candidate = vim.tbl_deep_extend("force", {}, previous, patch)
+  if type(patch.ui) == "table" and patch.ui.keymap ~= nil then
+    candidate.ui.keymap = patch.ui.keymap
+  end
+  for name, opts in pairs(patch.options) do
+    if opts.keymap ~= nil then
+      candidate.options[name].keymap = opts.keymap
+    end
+  end
+  return candidate
+end
 
 local breadcrumb_icons = vim.deepcopy(require("lsp-tools.symbols.icons"))
 breadcrumb_icons.get = nil

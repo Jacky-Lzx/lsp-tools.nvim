@@ -214,7 +214,7 @@ local function configure(opts, incremental)
       end
     end
   end
-  local candidate = incremental and vim.tbl_deep_extend("force", {}, previous, patch) or patch
+  local candidate = incremental and config.merge_update(previous, patch) or patch
   settings:configure(candidate, function(validated)
     apply_configuration(validated, previous, changed, opts)
   end)

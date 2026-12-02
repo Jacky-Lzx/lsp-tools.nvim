@@ -1,42 +1,133 @@
 local M = {}
 local api = vim.api
 local config = require("lsp-tools.config")
+local keymap = require("base_tools.keymap")
+
+local function expand_leaders(lhs)
+  return (
+    lhs
+      :gsub("<[Ll]ocal[Ll]eader>", function()
+        return vim.g.maplocalleader or "\\"
+      end)
+      :gsub("<[Ll]eader>", function()
+        return vim.g.mapleader or "\\"
+      end)
+  )
+end
 
 function M.label(lhs)
-  lhs = lhs
-    :gsub("<[Ll]ocal[Ll]eader>", function()
-      return vim.g.maplocalleader or "\\"
-    end)
-    :gsub("<[Ll]eader>", function()
-      return vim.g.mapleader or "\\"
-    end)
-  return vim.fn.keytrans(vim.keycode(lhs))
+  return vim.fn.keytrans(vim.keycode(expand_leaders(lhs)))
 end
+
+local function key_id(lhs)
+  -- Keep distinct mappings such as <Tab> and <C-I> distinct during overlays.
+  return (expand_leaders(lhs):gsub("<[^<>]+>", string.lower):gsub("<space>", " "))
+end
+
+local function key_list(value)
+  if type(value) == "string" then
+    return { value }
+  end
+  return value or {}
+end
+
+local function resolve_bindings(ordered, definitions, expand, ui, opts)
+  local effective, sequence = {}, {}
+  local function put(lhs, actions, desc)
+    lhs = expand(lhs)
+    local id = key_id(lhs)
+    local binding = { lhs = lhs, actions = actions, desc = desc, id = id }
+    effective[id] = binding
+    sequence[#sequence + 1] = binding
+  end
+  local function apply_legacy(overrides)
+    for _, def in ipairs(ordered) do
+      local action = def.action
+      local value = overrides and overrides[action]
+      if definitions[action] == def and value ~= nil then
+        for id, binding in pairs(effective) do
+          if vim.tbl_contains(binding.actions, action) then
+            binding.actions = vim.tbl_filter(function(entry)
+              return entry ~= action
+            end, binding.actions)
+            if #binding.actions == 0 then
+              effective[id] = nil
+            end
+          end
+        end
+        for _, lhs in ipairs(key_list(value)) do
+          put(lhs, { action })
+        end
+      end
+    end
+  end
+  local function apply_layer(layer)
+    apply_legacy(layer.keymaps)
+    local spec = layer.keymap
+    if not spec then
+      return
+    end
+    if spec.strategy == "replace" then
+      effective = {}
+    end
+    for lhs, value in pairs(spec.bindings or {}) do
+      if value == false then
+        effective[key_id(expand(lhs))] = nil
+      end
+    end
+    for _, binding in ipairs(keymap.resolve(spec.bindings, { defaults = {} })) do
+      local actions = vim.tbl_filter(function(action)
+        return type(action) == "function" or definitions[action] ~= nil
+      end, binding.actions)
+      if #actions > 0 then
+        put(binding.lhs, actions, binding.desc)
+      end
+    end
+  end
+  for _, def in ipairs(ordered) do
+    if definitions[def.action] == def then
+      for _, lhs in ipairs(key_list(def.keys)) do
+        put(lhs, { def.action })
+      end
+    end
+  end
+  apply_layer(ui)
+  apply_layer(opts)
+
+  return vim.tbl_filter(function(binding)
+    return effective[binding.id] == binding
+  end, sequence)
+end
+
 function M.new(buf, opts)
   opts = opts or {}
+  local ui = config.get("ui")
+  local prefix = opts.key_prefix or ui.key_prefix
+  local definitions, ordered = {}, {}
+  local function expand(lhs)
+    return (lhs:gsub("<prefix>", function()
+      return prefix
+    end))
+  end
   local self = { buf = buf, entries = {}, actions = {}, options = opts }
   function self:resolve(action, default)
     local value = (self.options.keymaps or {})[action]
     if value == nil then
-      value = config.get("ui", "keymaps", action)
+      value = ui.keymaps[action]
     end
     if value == nil then
       value = default
     end
-    if value == false then
-      return {}
-    end
-    if type(value) == "string" then
-      value = { value }
-    end
-    local prefix = self.options.key_prefix or config.get("ui", "key_prefix")
-    return vim.tbl_map(function(key)
-      return (key:gsub("<prefix>", function()
-        return prefix
-      end))
-    end, value or {})
+    return vim.tbl_map(expand, key_list(value))
   end
   function self:map(action, default, callback, desc)
+    if ui.keymap or opts.keymap then
+      local definition = { action = action, keys = default, callback = callback, desc = desc or action }
+      definitions[action] = definition
+      ordered[#ordered + 1] = definition
+      self.actions[action] = {}
+      return
+    end
     for _, lhs in ipairs(self.actions[action] or {}) do
       local label = M.label(lhs)
       if self.entries[label] and self.entries[label].action == action then
@@ -58,6 +149,62 @@ function M.new(buf, opts)
       self.entries[label] = { lhs = label, desc = desc or action, action = action }
     end
     return keys
+  end
+  function self:apply()
+    if #ordered == 0 then
+      return
+    end
+
+    local bindings = resolve_bindings(ordered, definitions, expand, ui, opts)
+    local function run(action)
+      local def = definitions[action]
+      return def ~= nil and def.callback() ~= false
+    end
+    local installed = {}
+    for _, binding in ipairs(bindings) do
+      local descriptions = vim.tbl_map(function(action)
+        return type(action) == "string" and definitions[action].desc or "Custom action"
+      end, binding.actions)
+      binding.desc = binding.desc or table.concat(descriptions, " / ")
+      binding.callback = function()
+        for _, action in ipairs(binding.actions) do
+          if not api.nvim_buf_is_valid(buf) then
+            return
+          end
+          if type(action) == "string" then
+            if run(action) then
+              return
+            end
+          elseif action({ buf = buf, run = run }) then
+            return
+          end
+        end
+      end
+      vim.keymap.set("n", binding.lhs, binding.callback, { buffer = buf, silent = true, desc = binding.desc })
+      installed[binding.callback] = binding
+    end
+    -- Read back the surviving native mappings for help and action hints.
+    for _, mapping in ipairs(api.nvim_buf_get_keymap(buf, "n")) do
+      local binding = installed[mapping.callback]
+      if binding then
+        binding.label = vim.fn.keytrans(mapping.lhsraw)
+      end
+    end
+    for _, binding in ipairs(bindings) do
+      if binding.label then
+        local first = binding.actions[1]
+        self.entries[binding.label] = {
+          lhs = binding.label,
+          desc = binding.desc,
+          action = type(first) == "string" and first or nil,
+        }
+        for _, action in ipairs(binding.actions) do
+          if type(action) == "string" then
+            table.insert(self.actions[action], binding.lhs)
+          end
+        end
+      end
+    end
   end
   function self:legacy(lhs, callback, desc, kind)
     local action = ({

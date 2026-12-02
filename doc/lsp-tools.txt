@@ -380,19 +380,49 @@ its root policy and native LSP log.
 ==============================================================================
 PANEL ACTION MAPPINGS              *lsp-tools-reference-panel-action-mappings*
 
-All owned side panels share action-based mappings. Configure the common prefix
-under `ui`, and override individual actions globally or per tool:
+Configure the common prefix under `ui`. Each `keymap` can use the `merge` or
+`replace` strategy with bindings keyed by Neovim key notation.
 
 >lua
     require("lsp-tools").setup({
-      ui = { key_prefix = "<LocalLeader>", keymaps = { help = "<prefix>?" } },
-      results = { keymaps = { preview = "<prefix>v", sort = false } },
-      hover = { keymaps = { follow = false, copy = { "<prefix>y", "<F6>" } } },
+      ui = {
+        key_prefix = "<LocalLeader>",
+        keymap = { bindings = { ["<F1>"] = "help" } },
+      },
+      results = {
+        keymap = {
+          strategy = "merge",
+          bindings = { ["<F6>"] = "preview", ["<prefix>p"] = false },
+        },
+      },
+      outline = {
+        keymap = {
+          strategy = "replace",
+          bindings = { ["<CR>"] = "jump", q = "close", ["?"] = "help" },
+        },
+      },
     })
 <
 
-`false` disables an action; a string or list replaces all its default keys.
-Settings apply when a panel is opened again. Common actions include `close`,
+Built-in bindings are followed by `ui.keymap` and then the tool's `keymap`.
+`merge` is the default. It applies entries by key and replaces the entire
+action chain for an overridden key. An entry of `false` removes that key.
+`replace` starts the layer with an empty keymap, so `bindings = {}` clears
+inherited mappings. `update()` replaces an explicitly supplied `keymap`
+specification for that layer. Settings apply when a panel is opened again.
+
+A binding accepts an action name, a Lua callback, or an ordered list with an
+optional `desc`. Unavailable named actions are skipped. A built-in action
+handles the key unless it returns `false`. Custom callbacks receive
+`{ buf, run }`, where `run(name)` invokes a named action and reports whether it
+handled the key. Return a truthy value to stop the chain. The help panel shows
+the effective bindings.
+
+The action-based `keymaps` option remains supported. It applies before `keymap`
+in the same configuration layer. With `keymaps`, `false` disables an action,
+and a string or list replaces all its default keys.
+
+Common actions include `close`,
 `help`, `refresh`, `return_source`, `copy`, `preview`, and `jump`. Results
 also provide `jump_keep`, `auto_preview`, `filter`, `errors`, `sort`, `group`,
 `pin`, `export`, `next`, `previous`, `details`, `fix`, `fix_next`, and

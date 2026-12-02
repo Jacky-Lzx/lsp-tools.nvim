@@ -110,6 +110,7 @@ function M.open(opts)
     return false
   end
   local s = panel.open("hover", request.context(), {
+    keymap = opts.keymap or config.keymap,
     keymaps = opts.keymaps or config.keymaps,
     key_prefix = opts.key_prefix or config.key_prefix,
     width = config.width,
@@ -162,6 +163,7 @@ function M.open(opts)
     end
     vim.notify("No documentation link at the cursor", vim.log.levels.INFO)
   end, "Open documentation link")
+  s.bindings:apply()
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufEnter" }, {
     group = s.group,
     callback = function()
