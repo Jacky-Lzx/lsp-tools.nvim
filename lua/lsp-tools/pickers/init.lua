@@ -41,12 +41,9 @@ function M.disable()
 end
 
 function M.setup(opts)
+  local next_config = require("lsp-tools.config").tool("pickers", opts or {})
   M.disable()
-  config = vim.tbl_deep_extend(
-    "force",
-    { request_timeout = 3000, debounce = 100, jump_single = true, picker = {} },
-    opts or {}
-  )
+  config = next_config
 end
 
 local function origin_valid(s, check_cursor)

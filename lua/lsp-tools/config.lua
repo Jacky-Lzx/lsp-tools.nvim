@@ -130,12 +130,18 @@ local tool_fields = {
     },
   },
   pickers = {
-    jump_single = optional_boolean,
-    include_current = optional_boolean,
-    include_declaration = optional_boolean,
-    picker = { validate = validators.optional(table_value) },
+    request_timeout = { default = 3000, validate = positive_number },
+    debounce = { default = 100, validate = validators.range(0) },
+    jump_single = { default = true, validate = boolean_value },
+    include_current = { default = false, validate = boolean_value },
+    include_declaration = { default = true, validate = boolean_value },
+    picker = { default = {}, validate = table_value },
   },
-  inspect = { wrap = optional_boolean },
+  inspect = {
+    width = { default = 0.7, validate = positive_number },
+    height = { default = 0.65, validate = positive_number },
+    wrap = { default = true, validate = boolean_value },
+  },
   results = {
     history = optional_nonnegative_integer,
     presets = {

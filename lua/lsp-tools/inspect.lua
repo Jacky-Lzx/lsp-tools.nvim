@@ -8,7 +8,7 @@ local views = require("lsp-tools.inspect.views")
 local server_status = require("lsp-tools.servers.status")
 local ns = vim.api.nvim_create_namespace("LspToolsInspect")
 local enabled = false
-local config = { width = 0.7, height = 0.65, wrap = true }
+local config
 local sessions = {}
 
 local function float_layout()
@@ -300,11 +300,10 @@ function M.disable()
   end
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
+  local next_config = require("lsp-tools.config").tool("inspect", opts or {})
   M.disable()
-  config = vim.tbl_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
+  config = next_config
   enabled = true
   recorder.setup()
 end
