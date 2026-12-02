@@ -19,7 +19,10 @@ M.tools = {
   "pickers",
 }
 
+local boolean_value = validators.type("boolean")
 local string_value = validators.type("string")
+local table_value = validators.type("table")
+local function_value = validators.type("function")
 local false_value = validators.one_of({ false })
 
 local keymap_field = { replace = true, validate = validators.optional(validators.keymap()) }
@@ -41,163 +44,141 @@ end
 local breadcrumb_icons = vim.deepcopy(require("lsp-tools.symbols.icons"))
 breadcrumb_icons.get = nil
 
-local positive_delay = validators.range(0, nil, { exclusive_min = true })
+local positive_number = validators.range(0, nil, { exclusive_min = true })
+local optional_positive = { validate = validators.optional(positive_number) }
+local optional_nonnegative_integer = { validate = validators.optional(validators.integer(0)) }
+local optional_boolean = { validate = validators.optional(boolean_value) }
+local optional_function = { validate = validators.optional(function_value) }
 
-local breadcrumb_fields = {
-  winbar = { default = false, validate = validators.type("boolean") },
-  separator = { default = " › ", validate = string_value },
-  debounce = { default = 200, validate = positive_delay },
-  request_timeout = { default = 3000, validate = positive_delay },
-  mode = { default = "all", validate = validators.one_of({ "all", "auto", "sections" }) },
-  icons = { default = breadcrumb_icons, validate = validators.any_of(validators.type("table"), false_value) },
-  client_name = { validate = validators.optional(validators.any_of(string_value, false_value)) },
-  client_filter = { validate = validators.optional(validators.any_of(validators.type("function"), false_value)) },
+local common_fields = {
+  keymap = keymap_field,
+  request_timeout = optional_positive,
+  resolve_timeout = optional_positive,
+  advance_timeout = optional_positive,
+  width = optional_positive,
+  min_width = optional_positive,
+  max_width = optional_positive,
+  height = optional_positive,
+  max_nodes = optional_positive,
+  max_depth = optional_positive,
+  max_items = optional_positive,
+  debounce = { validate = validators.optional(validators.range(0)) },
+  indent = optional_nonnegative_integer,
+  open = optional_function,
+  fallback = optional_function,
+  validate = optional_function,
 }
 
-function M.diff(config)
-  assert(
-    config.backend == "native" or config.backend == "vim" or config.backend == "delta",
-    "backend must be 'native', 'vim' or 'delta'"
-  )
-  if config.native ~= nil then
-    assert(type(config.native) == "table", "native must be a table")
-    for _, key in ipairs({ "line_numbers", "file_header", "syntax", "word_diff", "decorations" }) do
-      assert(config.native[key] == nil or type(config.native[key]) == "boolean", "native." .. key .. " must be boolean")
-    end
-    assert(
-      config.native.highlights == nil or type(config.native.highlights) == "function",
-      "native.highlights must be a function"
-    )
-    assert(config.native.ft == nil or type(config.native.ft) == "string", "native.ft must be a filetype string")
-  end
-  assert(type(config.delta) == "table", "delta must be a table")
-  assert(type(config.delta.command) == "string", "delta.command must be an executable name or path")
-  assert(type(config.delta.args) == "table" and vim.islist(config.delta.args), "delta.args must be a list")
-  for _, arg in ipairs(config.delta.args) do
-    assert(type(arg) == "string", "delta.args must contain strings")
-  end
-  assert(type(config.delta.timeout) == "number" and config.delta.timeout > 0, "delta.timeout must be positive")
-end
+local diff_fields = {
+  backend = { default = "vim", validate = validators.one_of({ "native", "vim", "delta" }) },
+  native = {
+    fields = {
+      decorations = optional_boolean,
+      file_header = optional_boolean,
+      line_numbers = optional_boolean,
+      syntax = optional_boolean,
+      word_diff = optional_boolean,
+      ft = { validate = validators.optional(string_value) },
+      highlights = optional_function,
+    },
+  },
+  delta = {
+    fields = {
+      command = { default = "delta", validate = string_value },
+      args = { default = {}, validate = validators.list_of(string_value) },
+      timeout = { default = 2000, validate = positive_number },
+    },
+  },
+}
 
--- Validate supplied options without importing the implementation or its defaults.
+local preview_fraction = { validate = validators.optional(validators.range(0, 1, { exclusive_min = true })) }
+local tool_fields = {
+  breadcrumbs = {
+    keymap = keymap_field,
+    winbar = { default = false, validate = boolean_value },
+    separator = { default = " › ", validate = string_value },
+    debounce = { default = 200, validate = positive_number },
+    request_timeout = { default = 3000, validate = positive_number },
+    mode = { default = "all", validate = validators.one_of({ "all", "auto", "sections" }) },
+    icons = { default = breadcrumb_icons, validate = validators.any_of(table_value, false_value) },
+    client_name = { validate = validators.optional(validators.any_of(string_value, false_value)) },
+    client_filter = { validate = validators.optional(validators.any_of(function_value, false_value)) },
+  },
+  code_actions = vim.tbl_extend("force", diff_fields, {
+    request_timeout = { default = 3000, validate = positive_number },
+    resolve_timeout = { default = 3000, validate = positive_number },
+    picker = { default = {} },
+  }),
+  rename = vim.tbl_extend("force", diff_fields, {
+    request_timeout = { default = 3000, validate = positive_number },
+    picker = { default = {} },
+    input = { default = false, validate = validators.any_of(false_value, function_value) },
+  }),
+  hover = {
+    float = {
+      default_choice = "off",
+      choices = {
+        off = { value = false },
+        options = {
+          fields = {
+            on_render = optional_function,
+            max_width = { validate = validators.optional(validators.integer(1)) },
+            max_height = { validate = validators.optional(validators.integer(1)) },
+          },
+        },
+      },
+    },
+  },
+  pickers = {
+    jump_single = optional_boolean,
+    include_current = optional_boolean,
+    include_declaration = optional_boolean,
+    picker = { validate = validators.optional(table_value) },
+  },
+  inspect = { wrap = optional_boolean },
+  results = {
+    history = optional_nonnegative_integer,
+    presets = {
+      validate = validators.optional(validators.any_of(false_value, validators.map_of(table_value, string_value))),
+    },
+    preview = {
+      default_choice = "off",
+      choices = {
+        off = { value = false },
+        options = {
+          fields = {
+            before = optional_nonnegative_integer,
+            after = optional_nonnegative_integer,
+            layout = { validate = validators.optional(validators.one_of({ "float", "right", "bottom" })) },
+            width = preview_fraction,
+            height = preview_fraction,
+          },
+        },
+      },
+    },
+  },
+  outline = { mode = { validate = validators.optional(validators.one_of({ "auto", "all", "sections", "structure" })) } },
+  lightbulb = { text = { validate = validators.optional(validators.nonempty_string()) } },
+}
+
+local tool_configs = {}
+
+-- Resolve and validate options without importing a tool's implementation.
 function M.tool(name, opts)
-  if opts.keymap ~= nil then
-    local valid, message = keymap_field.validate(opts.keymap)
-    assert(valid, name .. ".keymap " .. (message or "is invalid"))
-  end
-  if name == "breadcrumbs" then
-    return
-  end
-  if name == "hover" and opts.float ~= nil then
-    assert(opts.float == false or type(opts.float) == "table", "hover.float must be false or a table")
-    if type(opts.float) == "table" then
-      assert(
-        opts.float.on_render == nil or type(opts.float.on_render) == "function",
-        "hover.float.on_render must be a function"
-      )
-      for _, key in ipairs({ "max_width", "max_height" }) do
-        local value = opts.float[key]
-        assert(
-          value == nil or type(value) == "number" and value >= 1 and value % 1 == 0,
-          "hover.float." .. key .. " must be a positive integer"
-        )
-      end
-    end
-  end
-  if name == "pickers" then
-    for _, key in ipairs({ "jump_single", "include_current", "include_declaration" }) do
-      assert(opts[key] == nil or type(opts[key]) == "boolean", "pickers." .. key .. " must be boolean")
-    end
-    assert(opts.picker == nil or type(opts.picker) == "table", "pickers.picker must be a table")
-  end
-  if name == "inspect" then
-    assert(opts.wrap == nil or type(opts.wrap) == "boolean", "inspect.wrap must be boolean")
-  end
-  if name == "results" and opts.history ~= nil then
-    assert(
-      type(opts.history) == "number" and opts.history >= 0 and opts.history % 1 == 0,
-      "results.history must be a nonnegative integer"
-    )
-  end
-  if name == "results" and opts.presets then
-    assert(type(opts.presets) == "table", "results.presets must be a table")
-    for key, value in pairs(opts.presets) do
-      assert(type(key) == "string" and type(value) == "table", "presets must map names to filter tables")
-    end
-  end
-  if name == "results" and opts.preview then
-    assert(type(opts.preview) == "table", "results.preview must be a table")
-    for _, key in ipairs({ "before", "after" }) do
-      local value = opts.preview[key]
-      assert(
-        value == nil or type(value) == "number" and value >= 0 and value % 1 == 0,
-        "preview context must be a nonnegative integer"
-      )
-    end
-    assert(
-      opts.preview.layout == nil or vim.tbl_contains({ "float", "right", "bottom" }, opts.preview.layout),
-      "invalid preview layout"
-    )
-    for _, key in ipairs({ "width", "height" }) do
-      assert(
-        opts.preview[key] == nil
-          or type(opts.preview[key]) == "number" and opts.preview[key] > 0 and opts.preview[key] <= 1,
-        "preview size must be a fraction between 0 and 1"
-      )
-    end
-  end
-  for _, key in ipairs({
-    "request_timeout",
-    "resolve_timeout",
-    "advance_timeout",
-    "width",
-    "min_width",
-    "max_width",
-    "max_nodes",
-    "max_depth",
-    "height",
-    "max_items",
-  }) do
-    if opts[key] ~= nil then
-      assert(type(opts[key]) == "number" and opts[key] > 0, name .. "." .. key .. " must be positive")
-    end
-  end
-  if opts.debounce ~= nil then
-    assert(type(opts.debounce) == "number" and opts.debounce >= 0, name .. ".debounce must be nonnegative")
-  end
-  if opts.indent ~= nil then
-    assert(
-      type(opts.indent) == "number" and opts.indent >= 0 and opts.indent % 1 == 0,
-      "outline.indent must be a nonnegative integer"
-    )
-  end
-  if name == "outline" then
-    if opts.mode ~= nil then
-      assert(vim.tbl_contains({ "auto", "all", "sections", "structure" }, opts.mode), "invalid " .. name .. ".mode")
-    end
-  end
-  if name == "lightbulb" and opts.text ~= nil then
-    assert(type(opts.text) == "string" and opts.text ~= "", "lightbulb text must not be empty")
-  end
-  for _, key in ipairs({ "open", "fallback", "validate" }) do
-    if opts[key] ~= nil then
-      assert(type(opts[key]) == "function", name .. "." .. key .. " must be a function")
-    end
-  end
-  if name == "rename" and opts.input ~= nil then
-    assert(opts.input == false or type(opts.input) == "function", "rename.input must be a function or false")
-  end
-  if name == "rename" or name == "code_actions" then
-    M.diff(
-      vim.tbl_deep_extend("force", { backend = "vim", delta = { command = "delta", args = {}, timeout = 2000 } }, opts)
-    )
-  end
+  return tool_configs[name]:resolve({ [name] = opts })[name]
 end
 
 local options = {}
 for _, name in ipairs(M.tools) do
+  local fields = tool_fields[name] or {}
+  if name ~= "breadcrumbs" then
+    fields = vim.tbl_extend("force", common_fields, fields)
+  end
+  local schema = config.new({ [name] = { fields = fields } })
+  tool_configs[name] = schema
   options[name] = {
-    fields = name == "breadcrumbs" and breadcrumb_fields or nil,
+    -- Breadcrumbs consumes the defaults from the plugin store. Other tools resolve their own options.
+    default = name == "breadcrumbs" and schema:get(name) or nil,
     validate = function(value, get)
       if get("enabled", name) then
         M.tool(name, value)

@@ -1,5 +1,4 @@
 local M = {}
-M.validate = require("lsp-tools.config").diff
 
 function M.start(ctx, lines, config, valid, sources)
   local opts = vim.tbl_extend("force", {}, config)

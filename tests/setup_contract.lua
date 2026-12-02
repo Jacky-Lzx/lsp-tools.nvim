@@ -41,6 +41,20 @@ local ok, wrap_error = pcall(plugin.update, { inspect = { wrap = "off" } })
 assert(not ok and tostring(wrap_error):find("inspect.wrap must be boolean", 1, true))
 assert(vim.deep_equal(before, plugin.configuration()))
 
+for _, invalid in ipairs({
+  { code_actions = { resolve_timeout = math.huge } },
+  { rename = { delta = { timeout = math.huge } } },
+  { references = { debounce = math.huge } },
+  { diagnostics = { advance_timeout = 0 / 0 } },
+  { outline = { width = math.huge } },
+  { hover = { float = { max_width = math.huge } } },
+  { results = { preview = { height = math.huge } } },
+}) do
+  assert(not pcall(plugin.setup, invalid), "Setup accepted a non-finite option")
+  assert(not pcall(plugin.update, invalid), "Update accepted a non-finite option")
+  assert(vim.deep_equal(before, plugin.configuration()), "A non-finite option changed the configuration")
+end
+
 for key, value in pairs({ client_name = true, client_filter = "bad", winbar = "on", request_timeout = math.huge }) do
   local accepted, reason = pcall(plugin.update, { breadcrumbs = { [key] = value } })
   assert(not accepted and tostring(reason):find("breadcrumbs." .. key, 1, true))

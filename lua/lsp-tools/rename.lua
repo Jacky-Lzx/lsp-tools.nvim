@@ -2,13 +2,7 @@ local M = {}
 local preview = require("lsp-tools.code_actions.preview")
 local render = require("lsp-tools.code_actions.render")
 local workspace = require("lsp-tools.workspace_edit")
-local config = {
-  request_timeout = 3000,
-  backend = "vim",
-  delta = { command = "delta", args = {}, timeout = 2000 },
-  picker = {},
-  input = false, -- Automatically use input-tools, with vim.ui.input fallback.
-}
+local config
 local enabled = false
 local active, group
 local watch
@@ -423,19 +417,8 @@ function M.disable()
   end
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  render.validate(next_config)
-  assert(
-    next_config.input == false or type(next_config.input) == "function",
-    "rename.input must be a function or false"
-  )
-  assert(
-    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
-    "request_timeout must be positive"
-  )
+  local next_config = require("lsp-tools.config").tool("rename", opts or {})
   M.disable()
   config, enabled = next_config, true
 end

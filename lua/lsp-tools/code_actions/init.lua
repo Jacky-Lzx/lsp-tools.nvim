@@ -1,13 +1,6 @@
 local M = {}
 
-local config = {
-  request_timeout = 3000,
-  resolve_timeout = 3000,
-  backend = "vim",
-  delta = { command = "delta", args = {}, timeout = 2000 },
-  picker = {},
-}
-
+local config
 local installed, previous_select
 local enabled = false
 local setup_group
@@ -38,20 +31,8 @@ function M.pick(entries, on_applied, on_cancel)
   end, on_applied)
 end
 
-local setup_defaults = vim.deepcopy(config)
-
 function M.setup(opts)
-  local next_config = vim.tbl_deep_extend("force", vim.deepcopy(setup_defaults), vim.deepcopy(opts or {}))
-  require("lsp-tools.config").diff(next_config)
-  assert(
-    type(next_config.resolve_timeout) == "number" and next_config.resolve_timeout > 0,
-    "resolve_timeout must be positive"
-  )
-  assert(
-    type(next_config.request_timeout) == "number" and next_config.request_timeout > 0,
-    "request_timeout must be positive"
-  )
-  config = next_config
+  config = require("lsp-tools.config").tool("code_actions", opts or {})
   enabled = true
   local function install()
     if vim.ui.select == installed then
