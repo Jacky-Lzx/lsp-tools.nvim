@@ -33,6 +33,14 @@ local function refresh()
   end, 1))
   return calls[#calls]
 end
+local sign_counts = {}
+vim.api.nvim_create_autocmd("User", {
+  pattern = "SignsChanged",
+  callback = function(event)
+    check(event.data.bufnr == buf, "sign events identify the affected buffer")
+    sign_counts[#sign_counts + 1] = #marks()
+  end,
+})
 bulb.setup({ debounce = 1, request_timeout = 30 })
 local call = refresh()
 check(
@@ -59,12 +67,14 @@ end, 1)
 check(call.cancelled and #marks() == 0, "timeout cancels requests")
 call.callback(nil, { { title = "late" } })
 check(#marks() == 0, "timed out responses stay discarded")
+check(#sign_counts == 0, "end-of-line decorations do not emit sign events")
 bulb.setup({ sign = true, text = "!" })
 call = refresh()
 call.callback(nil, { { title = "fix" } })
 check(marks()[1][4].sign_text:find("!", 1, true), "sign rendering")
 bulb.disable()
 check(#marks() == 0, "disable clears owned decoration")
+check(vim.deep_equal(sign_counts, { 1, 0 }), "sign events are emitted after adding and clearing the sign")
 check(#require("lsp-tools.lsp.request").history(buf) >= 3, "request outcomes are available for inspection")
 print(("lightbulb: %d assertions passed"):format(count))
 vim.cmd("qa!")

@@ -8,6 +8,10 @@ local config
 local group, pending, debounce, marked
 local method = "textDocument/codeAction"
 
+local function signs_changed(bufnr)
+  vim.api.nvim_exec_autocmds("User", { pattern = "SignsChanged", data = { bufnr = bufnr }, modeline = false })
+end
+
 local function clients()
   if not config or vim.bo.buftype ~= "" or vim.api.nvim_get_mode().mode:sub(1, 1) ~= "n" then
     return {}
@@ -24,10 +28,14 @@ local function clear()
   if debounce then
     debounce:cancel()
   end
-  if marked and vim.api.nvim_buf_is_valid(marked) then
-    vim.api.nvim_buf_clear_namespace(marked, ns, 0, -1)
-  end
+  local previous = marked
   marked = nil
+  if previous and vim.api.nvim_buf_is_valid(previous.buf) then
+    vim.api.nvim_buf_clear_namespace(previous.buf, ns, 0, -1)
+    if previous.sign then
+      signs_changed(previous.buf)
+    end
+  end
 end
 
 local function query()
@@ -74,7 +82,10 @@ local function query()
               or { virt_text = { { icon, hl } }, virt_text_pos = "eol" }
             opts.priority = indicator_priority
             vim.api.nvim_buf_set_extmark(ctx.buf, ns, ctx.pos[1] - 1, 0, opts)
-            marked = ctx.buf
+            marked = { buf = ctx.buf, sign = config.sign }
+            if marked.sign then
+              signs_changed(ctx.buf)
+            end
             return
           end
         end
