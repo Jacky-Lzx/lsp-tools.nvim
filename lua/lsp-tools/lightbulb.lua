@@ -12,6 +12,7 @@ local function clients()
   if not config or vim.bo.buftype ~= "" or vim.api.nvim_get_mode().mode:sub(1, 1) ~= "n" then
     return {}
   end
+
   return vim.lsp.get_clients({ bufnr = vim.api.nvim_get_current_buf(), method = method })
 end
 

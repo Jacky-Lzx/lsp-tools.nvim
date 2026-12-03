@@ -1,4 +1,5 @@
 local M = {}
+
 local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
 local DocumentHighlightKind = require("vim.lsp.protocol").DocumentHighlightKind
@@ -18,6 +19,7 @@ local function clear()
   if not old then
     return
   end
+
   old.timer:close()
   if old.pending then
     old.pending.cancel()
@@ -68,24 +70,31 @@ local function jump(token, count, wrap)
     notify("No reference at the cursor")
     return false
   end
+
   local target = index + count
   if wrap then
     target = (target - 1) % #token.items + 1
   end
+
   if not token.items[target] then
     notify("No more references")
     return false
   end
+
   if target == index then
     return true
   end
+
   if config.jumplist then
     vim.cmd.normal({ "m`", bang = true })
   end
+
   vim.api.nvim_win_set_cursor(token.win, token.items[target].from)
+
   if config.foldopen then
     vim.cmd.normal({ "zv", bang = true })
   end
+
   return true
 end
 
@@ -94,11 +103,14 @@ local function add(token, highlights, encoding)
     -- A broken range from one client must not hide valid results from another.
     local ok, reference = pcall(function()
       local range = item.range
+
       local function position(pos)
         local line = vim.api.nvim_buf_get_lines(token.buf, pos.line, pos.line + 1, false)[1]
         assert(line, "Invalid highlight line")
+
         return { pos.line + 1, vim.str_byteindex(line, encoding, pos.character, false) }
       end
+
       local kind = item.kind
       return {
         from = position(range.start),
@@ -106,6 +118,7 @@ local function add(token, highlights, encoding)
         kind = highlight_groups[kind] and kind or DocumentHighlightKind.Text,
       }
     end)
+
     if ok and before(reference.from, reference.to) then
       token.items[#token.items + 1] = reference
     end
@@ -153,12 +166,14 @@ local function start_request(token)
   if token.started then
     return
   end
+
   if not valid(token, true) then
     if state == token then
       clear()
     end
     return
   end
+
   token.started = true
   token.timer:close()
   local clients = vim.lsp.get_clients({ bufnr = token.buf, method = method })
@@ -166,9 +181,11 @@ local function start_request(token)
     if token.count then
       notify("No language server supports document highlights in this buffer")
     end
+
     clear()
     return
   end
+
   request.start({
     buf = token.buf,
     method = method,
@@ -177,9 +194,11 @@ local function start_request(token)
     params = function(client)
       return vim.lsp.util.make_position_params(token.win, client.offset_encoding)
     end,
+
     on_start = function(pending)
       token.pending = pending
     end,
+
     on_result = function(response)
       if not valid(token, true) then
         if state == token then
@@ -212,11 +231,15 @@ local function refresh()
       return
     end
   end
+
   clear()
+
   if not allowed() or #vim.lsp.get_clients({ bufnr = 0, method = method }) == 0 then
     return
   end
+
   state = context()
+
   local token = state
   token.timer:start(config.debounce, function()
     start_request(token)
@@ -230,13 +253,16 @@ end
 function M.jump(count, opts)
   count = count or 1
   assert(type(count) == "number" and count % 1 == 0, "reference count must be an integer")
+
   if count == 0 or not allowed() then
     return false
   end
+
   local wrap = opts and opts.wrap
   if wrap == nil then
     wrap = config.wrap
   end
+
   if state and valid(state, false) then
     if state.ready and current_index(state, vim.api.nvim_win_get_cursor(0)) then
       return jump(state, count, wrap)
@@ -246,13 +272,17 @@ function M.jump(count, opts)
       if not state.started then
         start_request(state)
       end
+
       return true
     end
   end
+
   clear()
+
   state = context()
   state.count, state.wrap = count, wrap
   start_request(state)
+
   return true
 end
 
@@ -261,13 +291,17 @@ function M.disable()
   if group then
     vim.api.nvim_clear_autocmds({ group = group })
   end
+
   clear()
 end
 
 function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("references", opts or {})
+
   M.disable()
+
   config = next_config
+
   group = vim.api.nvim_create_augroup("LspToolsReferences", { clear = true })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufEnter", "WinEnter", "ModeChanged", "LspAttach" }, {
     group = group,
@@ -286,6 +320,7 @@ function M.setup(opts)
       if state and state.buf == event.buf then
         clear()
       end
+
       if event.event == "LspDetach" then
         vim.schedule(function()
           if config == next_config then
@@ -295,6 +330,7 @@ function M.setup(opts)
       end
     end,
   })
+
   refresh()
 end
 
