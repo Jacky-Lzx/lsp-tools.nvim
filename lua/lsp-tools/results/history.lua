@@ -1,4 +1,5 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local api = vim.api
 local entries, sequence = {}, 0
 local function stat(path)
@@ -187,7 +188,7 @@ end
 function M.open(results, opts)
   local choices = M.list()
   if #choices == 0 then
-    vim.notify("lsp-tools: no result history in this session", vim.log.levels.INFO)
+    plugin_context:notify("No result history in this session", vim.log.levels.INFO, { title = "LSP Results" })
     return false
   end
   vim.ui.select(choices, {

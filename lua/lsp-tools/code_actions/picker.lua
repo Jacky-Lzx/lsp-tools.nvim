@@ -1,8 +1,9 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local timer = require("base_tools.timer")
 local active = {}
 local function notify(message)
-  vim.notify(message, vim.log.levels.ERROR, { title = "Code Actions" })
+  plugin_context:notify(message, vim.log.levels.ERROR, { title = "Code Actions" })
 end
 
 function M.open(actions, opts, on_choice, config, on_applied)

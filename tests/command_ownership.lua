@@ -50,9 +50,10 @@ end
 
 local menu, choose
 local notice
-vim.notify = function(message, level, opts)
+vim.notify = function(_, level, opts)
   assert(level == vim.log.levels.INFO and opts.title == "LspTools info" and opts.filetype == "lua")
-  notice = message
+  assert(opts.source == "lsp-tools.nvim")
+  notice = opts.body
 end
 local adapter = "selection_tools.command_menu"
 package.preload[adapter] = function()

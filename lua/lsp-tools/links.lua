@@ -1,6 +1,6 @@
 local M = {}
 
-local context = require("base_tools.context").new("lsp-tools.nvim")
+local plugin_context = require("lsp-tools.context")
 local request = require("lsp-tools.lsp.request")
 local group, active
 local config
@@ -89,7 +89,7 @@ local function open_target(token, link)
   local ok, result, err = pcall(token.open or vim.ui.open, link.target)
   if not ok or err then
     local reason = ok and err or result
-    context:notify("Cannot open link: " .. tostring(reason), vim.log.levels.WARN, { title = "LSP Links" })
+    plugin_context:notify("Cannot open link: " .. tostring(reason), vim.log.levels.WARN, { title = "LSP Links" })
   end
 end
 

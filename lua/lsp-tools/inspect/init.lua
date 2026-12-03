@@ -1,4 +1,5 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local clip = require("base_tools.text").clip
 local panel = require("lsp-tools.ui.panel")
 local request = require("lsp-tools.lsp.request")
@@ -211,7 +212,11 @@ function M.open(opts)
     end
   end
   if not ctx then
-    vim.notify("Open a source buffer to inspect LSP providers", vim.log.levels.INFO, { title = "LspTools inspect" })
+    plugin_context:notify(
+      "Open a source buffer to inspect LSP providers",
+      vim.log.levels.INFO,
+      { title = "LspTools inspect" }
+    )
     return false
   end
   if wrap == nil then

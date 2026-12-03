@@ -1,9 +1,11 @@
 -- LSP semantics live here; selection-tools owns matching, windows and preview frames.
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local timer = require("base_tools.timer")
 local api = vim.api
 local request = require("lsp-tools.lsp.request")
 local model = require("lsp-tools.pickers.model")
+local notification = { title = "LSP Picker" }
 local config
 local active
 function M.current()
@@ -90,7 +92,7 @@ local function jump(s, item)
   -- closing the picker can move the source cursor before this deferred jump.
   local ok, err = valid(s, item, false)
   if not ok then
-    vim.notify(err, vim.log.levels.WARN)
+    plugin_context:notify(err, vim.log.levels.WARN, notification)
     return
   end
   api.nvim_set_current_win(s.origin.win)
@@ -120,7 +122,7 @@ local function jump(s, item)
     if destination and api.nvim_win_is_valid(destination) then
       api.nvim_win_close(destination, true)
     end
-    vim.notify("Unable to jump to result: " .. tostring(result), vim.log.levels.WARN)
+    plugin_context:notify("Unable to jump to result: " .. tostring(result), vim.log.levels.WARN, notification)
   end
 end
 
@@ -266,7 +268,7 @@ local function find(s, ctx)
         return
       end
       if #errors > 0 then
-        vim.notify(table.concat(errors, " · "), vim.log.levels.WARN)
+        plugin_context:notify(table.concat(errors, " · "), vim.log.levels.WARN, notification)
       end
       ctx.set_items(items)
       ctx.done()
@@ -292,7 +294,11 @@ local function export(s, picker, loclist, all)
   for _, item in ipairs(items) do
     local ok, err = valid(s, item)
     if not ok or item.data.unresolved or item.column_unknown then
-      vim.notify(err or "Confirm this symbol to resolve its location before exporting", vim.log.levels.WARN)
+      plugin_context:notify(
+        err or "Confirm this symbol to resolve its location before exporting",
+        vim.log.levels.WARN,
+        notification
+      )
       return
     end
   end
@@ -316,7 +322,7 @@ function M.open(kind, opts)
     locations = definition and kind ~= "symbols" and kind ~= "workspace_symbols",
   }
   if s.method and #vim.lsp.get_clients({ bufnr = s.origin.buf, method = s.method }) == 0 then
-    vim.notify("No LSP provider supports " .. s.method, vim.log.levels.WARN)
+    plugin_context:notify("No LSP provider supports " .. s.method, vim.log.levels.WARN, notification)
     return false
   end
   close_picker()
@@ -492,7 +498,7 @@ function M.open(kind, opts)
       end,
       fail = function(err)
         s.handle:close()
-        vim.notify(err, vim.log.levels.WARN)
+        plugin_context:notify(err, vim.log.levels.WARN, notification)
       end,
       done = function()
         if #items == 1 then
@@ -500,7 +506,7 @@ function M.open(kind, opts)
           jump(s, items[1])
         elseif #items == 0 then
           s.handle:close()
-          vim.notify("No " .. definition[1]:lower() .. " found", vim.log.levels.INFO)
+          plugin_context:notify("No " .. definition[1]:lower() .. " found", vim.log.levels.INFO, notification)
         else
           mount(items)
         end

@@ -1,4 +1,5 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 
 local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
@@ -60,7 +61,7 @@ end
 
 local function notify(message)
   if config.notify_end then
-    vim.notify(message, vim.log.levels.INFO, { title = "LSP References" })
+    plugin_context:notify(message, vim.log.levels.INFO, { title = "LSP References" })
   end
 end
 

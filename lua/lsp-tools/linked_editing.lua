@@ -2,6 +2,7 @@ local M = {}
 
 local sessions = {}
 local method = "textDocument/linkedEditingRange"
+local plugin_context = require("lsp-tools.context")
 local request = require("lsp-tools.lsp.request")
 local setup_group
 local config
@@ -110,7 +111,11 @@ function M.attach(client, bufnr)
       if not state.validate then
         if not state.warned then
           state.warned = true
-          vim.notify("Unsupported linked-editing wordPattern; configure linked_editing.validate", vim.log.levels.WARN)
+          plugin_context:notify(
+            "Unsupported linked-editing wordPattern; configure linked_editing.validate",
+            vim.log.levels.WARN,
+            { title = "LSP Linked Editing" }
+          )
         end
         return
       end

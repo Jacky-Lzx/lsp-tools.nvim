@@ -1,4 +1,5 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
 local panel = require("lsp-tools.ui.panel")
@@ -139,7 +140,7 @@ function M.open(opts)
   end, "Return to documentation source")
   map("y", function()
     vim.fn.setreg('"', table.concat(s.content or {}, "\n"))
-    vim.notify("Documentation copied to unnamed register")
+    plugin_context:notify("Documentation copied to unnamed register", nil, { title = "LSP Hover" })
   end, "Copy pinned documentation")
   map("gx", function()
     local line = vim.api.nvim_get_current_line()
@@ -157,7 +158,7 @@ function M.open(opts)
         return
       end
     end
-    vim.notify("No documentation link at the cursor", vim.log.levels.INFO)
+    plugin_context:notify("No documentation link at the cursor", vim.log.levels.INFO, { title = "LSP Hover" })
   end, "Open documentation link")
   s.bindings:apply()
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufEnter" }, {

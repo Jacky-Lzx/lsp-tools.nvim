@@ -1,4 +1,5 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local timer = require("base_tools.timer")
 local preview = require("lsp-tools.code_actions.preview")
 local render = require("lsp-tools.code_actions.render")
@@ -8,7 +9,7 @@ local active, group
 local watch
 
 local function notify(message)
-  vim.notify(message, vim.log.levels.WARN, { title = "LSP Rename" })
+  plugin_context:notify(message, vim.log.levels.WARN, { title = "LSP Rename" })
 end
 
 local function close(token, from_picker)

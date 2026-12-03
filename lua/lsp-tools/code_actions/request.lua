@@ -1,5 +1,6 @@
 -- Keep Neovim's parameter/filter/apply semantics, publish client replies incrementally.
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local active
 
 function M.cancel()
@@ -164,7 +165,7 @@ function M.start(opts, config, present)
             local ok, accepted = pcall(accepts, action, response.client.id, opts)
             if not ok then
               session.cancel()
-              vim.notify(tostring(accepted), vim.log.levels.ERROR, { title = "Code Actions" })
+              plugin_context:notify(accepted, vim.log.levels.ERROR, { title = "Code Actions" })
               return
             end
 

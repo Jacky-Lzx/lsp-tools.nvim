@@ -98,8 +98,8 @@ client(12)
 vim.lsp.get_client_by_id = function(id)
   return clients[id]
 end
-vim.notify = function(message)
-  notices[#notices + 1] = message
+vim.notify = function(message, _, opts)
+  notices[#notices + 1] = opts and opts.body or message
 end
 -- The renderer owns window options and mappings even for a plain-text preview.
 local preview_buf = vim.api.nvim_create_buf(false, true)

@@ -44,8 +44,8 @@ vim.lsp.get_clients = function(opts)
   check(opts.method == "textDocument/documentHighlight", "query method-capable clients")
   return clients
 end
-vim.notify = function(message)
-  notices[#notices + 1] = message
+vim.notify = function(message, _, opts)
+  notices[#notices + 1] = opts and opts.body or message
 end
 local function highlight(row, col, length, kind)
   return {

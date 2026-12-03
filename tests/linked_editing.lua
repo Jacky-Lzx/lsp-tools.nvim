@@ -61,6 +61,21 @@ end, 1)
 check(call.cancelled, "linked requests time out")
 call.callback(nil, result)
 check(#marks() == 0, "timeout rejects late results")
+local warnings = 0
+vim.notify = function(_, level, opts)
+  check(level == vim.log.levels.WARN, "unsupported linked-editing patterns warn")
+  check(
+    opts.title == "LSP Linked Editing" and opts.source == "lsp-tools.nvim",
+    "warning identifies the feature and plugin"
+  )
+  check(opts.body:find("linked_editing.validate", 1, true), "warning explains how to configure a validator")
+  warnings = warnings + 1
+end
+for _ = 1, 2 do
+  vim.api.nvim_exec_autocmds("CursorMoved", {})
+  calls[#calls].callback(nil, { ranges = result.ranges, wordPattern = "(tag|name)+" })
+end
+check(warnings == 1 and #marks() == 0, "unsupported patterns warn once and leave no active ranges")
 linked.disable()
 check(#marks() == 0, "disable clears sessions")
 print(("linked editing: %d assertions passed"):format(count))

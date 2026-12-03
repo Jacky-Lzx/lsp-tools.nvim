@@ -1,4 +1,5 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local request = require("lsp-tools.lsp.request")
 local panel = require("lsp-tools.ui.panel")
 local config
@@ -442,7 +443,11 @@ function M.open(kind, opts)
     return a.id < b.id
   end)
   if #clients == 0 then
-    vim.notify("No server supports " .. kind .. " hierarchy", vim.log.levels.INFO)
+    plugin_context:notify(
+      "No server supports " .. kind .. " hierarchy",
+      vim.log.levels.INFO,
+      { title = "LSP Hierarchy" }
+    )
     return false
   end
   local token = {}

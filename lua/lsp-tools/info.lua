@@ -1,4 +1,5 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 
 local function source_buffer()
   local panel = package.loaded["lsp-tools.ui.panel"]
@@ -35,7 +36,7 @@ function M.show()
       }
     end, clients),
   }
-  vim.notify(vim.inspect(info), vim.log.levels.INFO, { title = "LspTools info", filetype = "lua" })
+  plugin_context:notify(vim.inspect(info), vim.log.levels.INFO, { title = "LspTools info", filetype = "lua" })
 
   return info
 end

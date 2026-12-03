@@ -1,5 +1,6 @@
 -- Style native LSP documentation floats while retaining their request and focus lifecycle.
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local markdown = require("base_tools.markdown")
 local api = vim.api
 local ns = api.nvim_create_namespace("lsp-tools.hover.float")
@@ -231,12 +232,12 @@ local function open_link()
   end
   url = url or vim.fn.expand("<cfile>"):match("^https?://.+")
   if not url then
-    vim.notify("No documentation link at the cursor", vim.log.levels.INFO)
+    plugin_context:notify("No documentation link at the cursor", vim.log.levels.INFO, { title = "LSP Hover" })
     return
   end
   local _, err = vim.ui.open(url)
   if err then
-    vim.notify(err, vim.log.levels.ERROR)
+    plugin_context:notify(err, vim.log.levels.ERROR, { title = "LSP Hover" })
   end
 end
 
@@ -379,7 +380,11 @@ function M.setup(opts)
       if opts.on_render then
         local ok, err = pcall(opts.on_render, { buf = buf, win = win, contents = contents, syntax = syntax })
         if not ok then
-          vim.notify("lsp-tools hover.float.on_render: " .. tostring(err), vim.log.levels.ERROR)
+          plugin_context:notify(
+            "hover.float.on_render: " .. tostring(err),
+            vim.log.levels.ERROR,
+            { title = "LSP Hover" }
+          )
         end
       end
     end

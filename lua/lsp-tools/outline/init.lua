@@ -1,4 +1,5 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 local split = require("base_tools.split")
 local timer = require("base_tools.timer")
 local api = vim.api
@@ -420,7 +421,7 @@ function M.open(opts)
     end
   end
   if not buf then
-    vim.notify("Outline: open a source file first", vim.log.levels.INFO)
+    plugin_context:notify("Open a source file first", vim.log.levels.INFO, { title = "LSP Outline" })
     return
   end
   watch()

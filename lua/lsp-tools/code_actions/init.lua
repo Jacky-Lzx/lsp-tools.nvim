@@ -1,11 +1,12 @@
 local M = {}
+local plugin_context = require("lsp-tools.context")
 
 local config
 local installed, previous_select
 local setup_group
 
 local function notify(message)
-  vim.notify(message, vim.log.levels.ERROR, { title = "Code Actions" })
+  plugin_context:notify(message, vim.log.levels.ERROR, { title = "Code Actions" })
 end
 
 local function select(actions, opts, on_choice, on_applied)
