@@ -51,6 +51,29 @@ calls[#calls].callback(nil, { unresolved })
 check(calls[#calls].method == "documentLink/resolve", "resolve missing target")
 calls[#calls].callback(nil, link)
 check(#opened == 2, "resolved target opens")
+local warnings = {}
+vim.notify = function(_, level, opts)
+  check(level == vim.log.levels.WARN, "failed links warn")
+  check(opts.title == "LSP Links" and opts.source == "lsp-tools.nvim", "link warnings identify the feature and plugin")
+  warnings[#warnings + 1] = opts.body
+end
+links.open({
+  open = function()
+    return nil, "opener reported an error"
+  end,
+})
+calls[#calls].callback(nil, { link })
+links.open({
+  open = function()
+    error("opener raised an error", 0)
+  end,
+})
+calls[#calls].callback(nil, { link })
+check(
+  vim.deep_equal(warnings, { "Cannot open link: opener reported an error", "Cannot open link: opener raised an error" })
+    and fallback == 0,
+  "opener failures show their reason without trying the fallback"
+)
 links.open()
 calls[#calls].callback(nil, {})
 check(fallback == 1, "empty results fall back once")
