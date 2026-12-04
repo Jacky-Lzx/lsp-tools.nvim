@@ -439,6 +439,7 @@ function M.open(opts)
     source_options = source_options(original),
   }
   s.split = split.open({
+    context = plugin_context,
     config = { split = "right", win = -1, width = 30 },
     buf_options = { swapfile = false, filetype = "lsp-tools-outline" },
     win_options = window_options,
