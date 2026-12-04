@@ -1,5 +1,8 @@
 local M = {}
 local api = vim.api
+local float = require("base_tools.float")
+local label = require("base_tools.label")
+local plugin_context = require("lsp-tools.context")
 local location = require("lsp-tools.results.location")
 local model = require("lsp-tools.results.model")
 local ns = api.nvim_create_namespace("lsp-tools.results.preview")
@@ -216,14 +219,15 @@ function M.open(item, opts, owner)
     width = width,
     height = height,
     border = "rounded",
-    title_pos = "left",
     style = "minimal",
     focusable = true,
   }
+  local border_labels
   if source_only then
-    local filename = model.clean(vim.fs.basename(item.filename or ""))
-    window.title = { { " " .. (filename ~= "" and filename or "[No Name]") .. " ", "LspToolsResultsPreviewFile" } }
+    local filename = item.filename and item.filename ~= "" and item.filename or "[No Name]"
+    border_labels = { top = { left = label.filename(filename, { highlight = "LspToolsResultsPreviewFile" }) } }
   else
+    window.title_pos = "left"
     window.title = { { " " .. (level or "Source preview") .. " ", severity } }
     window.footer = code
         and #code > 0
@@ -231,11 +235,14 @@ function M.open(item, opts, owner)
       or " Source unavailable "
     window.footer_pos = "right"
   end
+  local win
   if opts.layout == "right" or opts.layout == "bottom" then
     window = { split = opts.layout == "right" and "right" or "below", win = -1 }
     window[opts.layout == "right" and "width" or "height"] = opts.layout == "right" and width or height
+    win = api.nvim_open_win(buf, false, window)
+  else
+    win = float.open({ context = plugin_context, buf = buf, config = window, border_labels = border_labels }).win
   end
-  local win = api.nvim_open_win(buf, false, window)
   local last_line = (first or 1) + (code and #code or 0) - 1
   local number_digits = #tostring(last_line)
   require("lsp-tools.ui.window").apply(win, {

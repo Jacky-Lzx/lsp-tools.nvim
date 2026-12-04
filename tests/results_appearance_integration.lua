@@ -166,15 +166,18 @@ local function run()
   assert(preview_config.title_pos == "left" and not preview_config.footer, "the filename is the only border label")
   local preview_info = vim.fn.getwininfo(p.win)[1]
   local title = ""
-  for col = preview_info.wincol + 1, preview_info.wincol + #" init.lua " do
+  for col = preview_info.wincol + 1, preview_info.wincol + #"init.lua" do
     title = title .. vim.fn.screenstring(preview_info.winrow, col)
   end
-  assert(title == " init.lua ", "the preview renders the basename at the left edge of the top border")
+  assert(title == "init.lua", "the preview renders the basename at the left edge of the top border")
   api.nvim_win_set_cursor(v.win, { first + 1, 0 })
   local gutter = preview_cell(p.code_start, 1)
   local gutter_width = vim.fn.getwininfo(p.win)[1].textoff
-  assert(gutter_width == 1, "single-digit source numbers use just one cell: " .. gutter_width)
-  assert(vim.fn.screenstring(gutter.row, gutter.col - 1) == "1", "the line number is next to the code")
+  assert(gutter_width == 2, "single-digit source numbers use one cell and one separating space")
+  assert(
+    vim.fn.screenstring(gutter.row, gutter.col - 2) == "1" and vim.fn.screenstring(gutter.row, gutter.col - 1) == " ",
+    "the line number starts at the left edge and has one separating space"
+  )
   api.nvim_input(vim.keycode("<LocalLeader>w"))
   wait(function()
     return api.nvim_get_current_win() == p.win
