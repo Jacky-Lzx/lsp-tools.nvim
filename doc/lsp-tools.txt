@@ -1276,9 +1276,10 @@ registrations take precedence and are picked up on the next render.
 Pass `nil` as the specification to remove an explicit registration. For
 LaTeX filters supplied by tex-tools.nvim, see its `tex-tools-outline` help.
 
+Hierarchy is shown through indentation, with one space per level by default.
 All standard LSP symbol kinds have built-in icons. Icons and symbol names use
-the kind's semantic highlight group from the active colorscheme; fold markers
-and details use `Comment`. A configured `hl` override applies to both icon and
+the kind's semantic highlight group from the active colorscheme. Details use
+`Comment`. A configured `hl` override applies to both icon and
 name. Use a Nerd Font in your terminal to display the icons. For example,
 LaTeX headings reported as Namespace use `󰅪`. `icons` merges with the
 defaults: override individual kinds with `{ icon = "…", hl = "Type" }` or a

@@ -123,15 +123,6 @@ render = function(s)
     local kind = vim.lsp.protocol.SymbolKind[node.kind] or "Unknown"
     local glyph, hl = require("lsp-tools.symbols.icons").get(kind, config.icons)
     local prefix = string.rep(" ", config.indent * entry.depth)
-      .. (
-        entry.children
-          and require("lsp-tools.ui.icons").prefix(
-            "ui",
-            s.doc.folds[node.key] and "collapsed" or "expanded",
-            s.doc.folds[node.key] and "▸" or "▾"
-          )
-        or "  "
-      )
     local text = prefix .. (glyph ~= "" and (glyph .. " ") or "") .. clean(node.name)
     local detail = mode ~= "compact" and node.detail ~= "" and "  " .. clean(node.detail) or ""
     lines[#lines + 1] = text .. detail
@@ -150,7 +141,6 @@ render = function(s)
   vim.bo[s.out].modifiable = false
   api.nvim_buf_clear_namespace(s.out, ns, 0, -1)
   for row, mark in ipairs(marks) do
-    api.nvim_buf_set_extmark(s.out, ns, row - 1, 0, { end_col = mark[1], hl_group = "Comment" })
     api.nvim_buf_set_extmark(s.out, ns, row - 1, mark[1], { end_col = mark[2], hl_group = mark[3] })
     if #lines[row] > mark[2] then
       api.nvim_buf_set_extmark(s.out, ns, row - 1, mark[2], { end_col = #lines[row], hl_group = "Comment" })

@@ -102,13 +102,15 @@ local function run()
     return vim.wo[win].winbar:find("All") and text():find("Our method", 1, true)
   end, "Space m opens all symbols and restores lists")
   local leaf = "uses an easy-to-implement function as the bias"
-  local row, indent
+  local row, indent, frame_indent
   for index, line in ipairs(lines()) do
-    if line:find(leaf, 1, true) then
+    if line:find("Comparison with the Existing Methods", 1, true) then
+      frame_indent = #line:match("^%s*")
+    elseif line:find(leaf, 1, true) then
       row, indent = index, #line:match("^%s*")
     end
   end
-  assert(row and indent >= 5, "compact nested item preview retains its parent list and item")
+  assert(row and frame_indent and indent == frame_indent + 4, "nested item uses one space per level below its frame")
   local source_row
   for index, line in ipairs(original) do
     if line:find(leaf, 1, true) then

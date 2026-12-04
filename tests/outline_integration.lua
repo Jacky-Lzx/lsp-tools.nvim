@@ -125,7 +125,7 @@ local function run()
   for row, line in ipairs(api.nvim_buf_get_lines(out, 0, -1, false)) do
     if line:find(child) then
       child_row = row
-      assert(line:find("^  "), "child is indented")
+      assert(line:find("^ %S"), "the child has exactly one leading space")
     end
   end
   assert(child_row, "real LSP returns nested symbols")

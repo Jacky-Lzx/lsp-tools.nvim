@@ -171,10 +171,10 @@ check(
 )
 check(seen_context.bufnr == buf and seen_context.filetype == fixture_filetype, "filter gets source context")
 check(not vim.wo[outwin].winbar:find("Invalid"), "successful result has no error status")
-check(api.nvim_buf_get_lines(out, 0, 1, false)[1]:find("Chapter"), "renders names")
+local compact_lines = api.nvim_buf_get_lines(out, 0, -1, false)
 check(
-  api.nvim_buf_get_lines(out, 0, 1, false)[1]:find("󰅪 Chapter", 1, true),
-  "LaTeX namespaces use default icons even with partial icon overrides"
+  compact_lines[1] == "󰅪 Chapter" and compact_lines[2] == " 󰅪 Child",
+  "root and child rows use symbol icons with exactly one space per level"
 )
 local function name_highlight(row, name, group)
   local line = api.nvim_buf_get_lines(out, row, row + 1, false)[1]
@@ -206,8 +206,10 @@ feed("<LocalLeader>m")
 check(api.nvim_buf_line_count(out) == 3, "toggle all symbols")
 check(api.nvim_buf_get_lines(out, 0, 1, false)[1]:find("section"), "all-symbol rows show details")
 check(name_highlight(1, "macro", "Function"), "function names receive their own semantic color")
+local expanded_root = api.nvim_buf_get_lines(out, 0, 1, false)[1]
 feed("za")
 check(api.nvim_buf_line_count(out) == 1, "fold parent")
+check(api.nvim_buf_get_lines(out, 0, 1, false)[1] == expanded_root, "folding does not change the parent row text")
 feed("zR")
 check(api.nvim_buf_line_count(out) == 3, "expand all")
 api.nvim_win_set_cursor(outwin, { 3, 0 })
