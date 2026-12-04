@@ -7,6 +7,7 @@ local api = vim.api
 local filters = require("lsp-tools.outline.filters")
 local model = require("lsp-tools.outline.model")
 local request = require("lsp-tools.lsp.request")
+local panel = require("lsp-tools.ui.panel")
 local window = require("lsp-tools.ui.window")
 local method = "textDocument/documentSymbol"
 local ns = api.nvim_create_namespace("lsp-tools.outline")
@@ -150,9 +151,7 @@ render = function(s)
     end
     lines = { s.status or message }
   end
-  vim.bo[s.out].modifiable = true
-  api.nvim_buf_set_lines(s.out, 0, -1, false, lines)
-  vim.bo[s.out].modifiable = false
+  panel.write(s, lines)
   api.nvim_buf_clear_namespace(s.out, ns, 0, -1)
   for row, mark in ipairs(marks) do
     api.nvim_buf_set_extmark(s.out, ns, row - 1, mark[1], { end_col = mark[2], hl_group = mark[3] })
