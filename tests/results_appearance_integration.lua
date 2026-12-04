@@ -163,14 +163,18 @@ local function run()
     "diagnostic previews contain only source lines"
   )
   local preview_config = api.nvim_win_get_config(p.win)
-  assert(not preview_config.title and not preview_config.footer, "diagnostic floats have an unlabeled border")
+  assert(preview_config.title_pos == "left" and not preview_config.footer, "the filename is the only border label")
+  local preview_info = vim.fn.getwininfo(p.win)[1]
+  local title = ""
+  for col = preview_info.wincol + 1, preview_info.wincol + #" init.lua " do
+    title = title .. vim.fn.screenstring(preview_info.winrow, col)
+  end
+  assert(title == " init.lua ", "the preview renders the basename at the left edge of the top border")
   api.nvim_win_set_cursor(v.win, { first + 1, 0 })
   local gutter = preview_cell(p.code_start, 1)
-  local numbers = ""
-  for col = gutter.col - 5, gutter.col - 1 do
-    numbers = numbers .. vim.fn.screenstring(gutter.row, col)
-  end
-  assert(numbers:find("1", 1, true), "source line numbers appear in the actual terminal")
+  local gutter_width = vim.fn.getwininfo(p.win)[1].textoff
+  assert(gutter_width == 1, "single-digit source numbers use just one cell: " .. gutter_width)
+  assert(vim.fn.screenstring(gutter.row, gutter.col - 1) == "1", "the line number is next to the code")
   api.nvim_input(vim.keycode("<LocalLeader>w"))
   wait(function()
     return api.nvim_get_current_win() == p.win

@@ -216,12 +216,15 @@ function M.open(item, opts, owner)
     width = width,
     height = height,
     border = "rounded",
+    title_pos = "left",
     style = "minimal",
     focusable = true,
   }
-  if not source_only then
+  if source_only then
+    local filename = model.clean(vim.fs.basename(item.filename or ""))
+    window.title = { { " " .. (filename ~= "" and filename or "[No Name]") .. " ", "LspToolsResultsPreviewFile" } }
+  else
     window.title = { { " " .. (level or "Source preview") .. " ", severity } }
-    window.title_pos = "left"
     window.footer = code
         and #code > 0
         and (" " .. (ft ~= "" and ft or "source") .. " · " .. first .. "–" .. (first + #code - 1) .. " ")
@@ -233,9 +236,12 @@ function M.open(item, opts, owner)
     window[opts.layout == "right" and "width" or "height"] = opts.layout == "right" and width or height
   end
   local win = api.nvim_open_win(buf, false, window)
+  local last_line = (first or 1) + (code and #code or 0) - 1
+  local number_digits = #tostring(last_line)
   require("lsp-tools.ui.window").apply(win, {
     number = true,
-    statuscolumn = "  %#LineNr#%4{v:lua.require'lsp-tools.results.preview'.line_number()}  ",
+    numberwidth = 1,
+    statuscolumn = "%#LineNr#%" .. number_digits .. "{v:lua.require'lsp-tools.results.preview'.line_number()} ",
     winhighlight = "Normal:LspToolsResultsPreviewNormal,NormalFloat:LspToolsResultsPreviewNormal,FloatBorder:LspToolsResultsPreviewBorder,FloatFooter:LspToolsResultsPreviewMeta",
   })
   vim.b[buf].lsp_tools_preview = { start = offset + 1, finish = offset + (code and #code or 0), first = first or 1 }

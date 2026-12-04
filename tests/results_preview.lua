@@ -159,7 +159,7 @@ check(
 )
 local number =
   api.nvim_eval_statusline(vim.wo[p.win].statuscolumn, { winid = p.win, use_statuscol_lnum = p.code_start }).str
-check(number:find("40", 1, true), "preview numbers use source-file lines")
+check(number == "40", "two-digit source line numbers have no padding")
 api.nvim_set_current_win(v.win)
 vim.fn.maparg("<LocalLeader>w", "n", false, true).callback()
 check(api.nvim_get_current_win() == p.win, "focus action enters the preview")
