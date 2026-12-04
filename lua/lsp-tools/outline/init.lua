@@ -385,6 +385,22 @@ local function fold(s, action)
   render(s)
 end
 
+local function fold_all(s, folded)
+  if not s.doc then
+    return
+  end
+
+  local function walk(nodes)
+    for _, node in ipairs(nodes) do
+      s.doc.folds[node.key] = folded
+      walk(node.children)
+    end
+  end
+
+  walk(s.doc.roots)
+  render(s)
+end
+
 function M.open(opts)
   if not config then
     return
@@ -438,26 +454,10 @@ function M.open(opts)
   sessions[tab] = s
   width(s)
   s.bindings = require("lsp-tools.ui.keymaps").new(out, vim.tbl_extend("force", {}, config, opts))
-  local function map(keys, callback, desc)
-    local action = ({
-      ["<CR>"] = "jump",
-      zM = "collapse_all",
-      zR = "expand_all",
-      r = "refresh",
-      m = "mode",
-      q = "close",
-      ["<Esc>"] = "close",
-    })[keys] or keys
-    local key = keys:match("^%a$") and "<LocalLeader>" .. keys or keys
-    if action == "close" then
-      key = { "<Esc>", "<LocalLeader>q" }
-    end
-    s.bindings:map(action, key, callback, desc)
-  end
   s.bindings:map("help", "<LocalLeader>?", function()
     s.bindings:show_help(s.win)
   end, "Show key bindings")
-  map("<CR>", function()
+  s.bindings:map("jump", "<CR>", function()
     navigate(s)
   end, "Jump to symbol")
   s.bindings:map("toggle_fold", { "l", "<Tab>", "za" }, function()
@@ -469,34 +469,22 @@ function M.open(opts)
   s.bindings:map("expand", { "zo", "<LocalLeader>l" }, function()
     fold(s, "open")
   end, "Expand symbol or select first child")
-  for _, key in ipairs({ "zM", "zR" }) do
-    map(key, function()
-      if not s.doc then
-        return
-      end
-      local function walk(nodes)
-        for _, node in ipairs(nodes) do
-          s.doc.folds[node.key] = key == "zM" or nil
-          walk(node.children)
-        end
-      end
-      walk(s.doc.roots)
-      render(s)
-    end, key == "zM" and "Collapse all symbols" or "Expand all symbols")
-  end
-  map("r", function()
+  s.bindings:map("collapse_all", "zM", function()
+    fold_all(s, true)
+  end, "Collapse all symbols")
+  s.bindings:map("expand_all", "zR", function()
+    fold_all(s, nil)
+  end, "Expand all symbols")
+  s.bindings:map("refresh", "<LocalLeader>r", function()
     refresh(s)
   end, "Refresh symbols")
-  map("m", function()
+  s.bindings:map("mode", "<LocalLeader>m", function()
     if s.doc then
       s.doc.show_all = s.mode ~= "all"
       render(s)
     end
   end, "Toggle filtered view / all symbols")
-  map("q", function()
-    close(s)
-  end, "Close outline")
-  map("<Esc>", function()
+  s.bindings:map("close", { "<Esc>", "<LocalLeader>q" }, function()
     close(s)
   end, "Close outline")
   s.bindings:apply()
