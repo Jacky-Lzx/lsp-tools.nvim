@@ -124,17 +124,12 @@ function M.line_number()
   return ""
 end
 
-function M.open(item, opts, owner)
-  opts = opts or {}
+local function write_header(buf, item, width, severity)
   local path = model.clean(item.filename or item.uri or "[no source]")
   if not path:find("://", 1, true) then
     path = vim.fn.fnamemodify(path, ":~:.")
   end
 
-  local width = math.max(1, math.min(vim.o.columns - 4, math.floor(vim.o.columns * (opts.width or 0.6))))
-  local level = ({ "Error", "Warning", "Information", "Hint" })[item.severity]
-  local severity = ({ "DiagnosticError", "DiagnosticWarn", "DiagnosticInfo", "DiagnosticHint" })[item.severity]
-    or "LspToolsResultsText"
   local lines = { path .. ":" .. item.pos[1] .. ":" .. (item.column_unknown and "?" or item.pos[2] + 1), "" }
   local metadata = {}
   for _, value in ipairs({ item.source or "", item.code or "" }) do
@@ -154,23 +149,12 @@ function M.open(item, opts, owner)
     lines[#lines + 1] = ""
   end
 
-  local code, first, ft = source(item, opts)
   local message_last = #lines - 1
   local divider = #lines
   local label = "── Source "
   lines[#lines + 1] = label .. string.rep("─", math.max(0, width - 8 - vim.fn.strdisplaywidth(label)))
   lines[#lines + 1] = ""
-
-  local offset = #lines
-  vim.list_extend(
-    lines,
-    code and #code > 0 and code or { "Source unavailable or larger than preview limit; Enter opens the location." }
-  )
-
-  local buf = api.nvim_create_buf(false, true)
   api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].bufhidden, vim.bo[buf].modifiable = "wipe", false
-  vim.bo[buf].filetype = "lsp-tools-results"
   api.nvim_buf_set_extmark(buf, ns, 0, 0, { end_col = #path, hl_group = "LspToolsResultsPreviewPath" })
   local filename = path:match("[^/]+$") or path
   api.nvim_buf_set_extmark(buf, ns, 0, #path - #filename, {
@@ -189,6 +173,24 @@ function M.open(item, opts, owner)
   for row = message_first, message_last - 1 do
     api.nvim_buf_set_extmark(buf, ns, row, 0, { end_col = #lines[row + 1], hl_group = severity })
   end
+  return #lines
+end
+
+function M.open(item, opts, owner)
+  opts = opts or {}
+  local width = math.max(1, math.min(vim.o.columns - 4, math.floor(vim.o.columns * (opts.width or 0.6))))
+  local level = ({ "Error", "Warning", "Information", "Hint" })[item.severity]
+  local severity = ({ "DiagnosticError", "DiagnosticWarn", "DiagnosticInfo", "DiagnosticHint" })[item.severity]
+    or "LspToolsResultsText"
+  local source_only = owner and owner.options.source_only_preview
+  local code, first, ft = source(item, opts)
+  local lines = code and #code > 0 and code
+    or { "Source unavailable or larger than preview limit; Enter opens the location." }
+  local buf = api.nvim_create_buf(false, true)
+  local offset = source_only and 0 or write_header(buf, item, width, severity)
+  api.nvim_buf_set_lines(buf, offset, -1, false, lines)
+  vim.bo[buf].bufhidden, vim.bo[buf].modifiable = "wipe", false
+  vim.bo[buf].filetype = "lsp-tools-results"
   local backend, target_row, target_col
   if code and #code > 0 then
     ft = ft ~= "" and ft or nil
@@ -204,9 +206,9 @@ function M.open(item, opts, owner)
     end
     target_row, target_col = target(buf, item, code, first, offset)
   else
-    api.nvim_buf_set_extmark(buf, ns, offset, 0, { end_col = #lines[offset + 1], hl_group = "LspToolsResultsMeta" })
+    api.nvim_buf_set_extmark(buf, ns, offset, 0, { end_col = #lines[1], hl_group = "LspToolsResultsMeta" })
   end
-  local height = math.max(1, math.min(#lines, math.floor((vim.o.lines - 4) * (opts.height or 0.5))))
+  local height = math.max(1, math.min(offset + #lines, math.floor((vim.o.lines - 4) * (opts.height or 0.5))))
   local window = {
     relative = "editor",
     row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
@@ -214,16 +216,18 @@ function M.open(item, opts, owner)
     width = width,
     height = height,
     border = "rounded",
-    title = { { " " .. (level or "Source preview") .. " ", severity } },
-    title_pos = "left",
-    footer = code
-        and #code > 0
-        and (" " .. (ft ~= "" and ft or "source") .. " · " .. first .. "–" .. (first + #code - 1) .. " ")
-      or " Source unavailable ",
-    footer_pos = "right",
     style = "minimal",
     focusable = true,
   }
+  if not source_only then
+    window.title = { { " " .. (level or "Source preview") .. " ", severity } }
+    window.title_pos = "left"
+    window.footer = code
+        and #code > 0
+        and (" " .. (ft ~= "" and ft or "source") .. " · " .. first .. "–" .. (first + #code - 1) .. " ")
+      or " Source unavailable "
+    window.footer_pos = "right"
+  end
   if opts.layout == "right" or opts.layout == "bottom" then
     window = { split = opts.layout == "right" and "right" or "below", win = -1 }
     window[opts.layout == "right" and "width" or "height"] = opts.layout == "right" and width or height

@@ -230,6 +230,7 @@ function M.open(results, opts, load_actions)
     sort = "severity",
   }, opts)
   options.context, options.refresh = ctx, refresh
+  options.source_only_preview = true
   options.validate = valid
   options.watch = function(v)
     v.advance_timer = timer.new()

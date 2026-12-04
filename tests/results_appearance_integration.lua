@@ -158,9 +158,12 @@ local function run()
     "the target line has a visible background"
   )
   assert(
-    preview_attr(1, "init.lua") ~= preview_attr(4, "类型错误"),
-    "path and diagnostic message have distinct preview colors"
+    p.code_start == 1
+      and vim.deep_equal(api.nvim_buf_get_lines(p.buf, 0, -1, false), api.nvim_buf_get_lines(one, 0, -1, false)),
+    "diagnostic previews contain only source lines"
   )
+  local preview_config = api.nvim_win_get_config(p.win)
+  assert(not preview_config.title and not preview_config.footer, "diagnostic floats have an unlabeled border")
   api.nvim_win_set_cursor(v.win, { first + 1, 0 })
   local gutter = preview_cell(p.code_start, 1)
   local numbers = ""
@@ -252,7 +255,7 @@ local function step()
     vim.fn.writefile({
       "result appearance: "
         .. value
-        .. ", bottom/right layouts, preview syntax colors, multiline navigation and help keys passed",
+        .. ", bottom/right layouts, source-only preview, multiline navigation and help keys passed",
     }, vim.env.LSP_TOOLS_TEST_TMP .. "/result")
     vim.cmd("qa!")
   else
