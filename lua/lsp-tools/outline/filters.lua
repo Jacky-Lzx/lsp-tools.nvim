@@ -1,4 +1,5 @@
 local M = {}
+
 local registered = {}
 local discovered = {}
 local missing = {}
@@ -25,13 +26,16 @@ local function compact(node)
   if not (callables[node.kind] or containers[node.kind]) then
     return false
   end
+
   local parent = node.parent
   while parent do
     if callables[parent.kind] then
       return false
     end
+
     parent = parent.parent
   end
+
   return true
 end
 
@@ -41,6 +45,7 @@ end
 
 local function validate(spec)
   assert(type(spec) == "table", "outline filters must be a table")
+
   for name, value in pairs(spec) do
     if name == "default_mode" then
       assert(type(value) == "string" and supports(value, spec), "invalid outline filter default_mode")
@@ -48,6 +53,7 @@ local function validate(spec)
       assert(filter_modes[name] and type(value) == "function", "invalid outline filter: " .. tostring(name))
     end
   end
+
   return vim.tbl_extend("force", {}, spec)
 end
 
@@ -61,6 +67,7 @@ local function for_filetype(filetype)
   if filters then
     return filters
   end
+
   if filetype:match("^[%w_%-]+$") then
     local runtimepath = vim.o.runtimepath
     if missing[filetype] ~= runtimepath then
@@ -68,11 +75,14 @@ local function for_filetype(filetype)
       if #vim.api.nvim_get_runtime_file(path, false) > 0 then
         filters = validate(require("lsp-tools.outline.filters." .. filetype))
         discovered[filetype] = filters
+
         return filters
       end
+
       missing[filetype] = runtimepath
     end
   end
+
   return empty
 end
 
@@ -83,17 +93,20 @@ function M.view(context, configured_mode, show_all)
   if not supports(mode, filters) then
     mode = "all"
   end
+
   if show_all == true then
     mode = "all"
   elseif show_all == false and mode == "all" then
     mode = default_mode ~= "all" and default_mode or "compact"
   end
+
   local filter = filters[mode] or mode == "compact" and compact
   if filter then
     return mode, function(node)
       return filter(node, context)
     end
   end
+
   return mode
 end
 

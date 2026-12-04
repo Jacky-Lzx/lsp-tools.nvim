@@ -1,4 +1,5 @@
 local M = {}
+
 local plugin_context = require("lsp-tools.context")
 local split = require("base_tools.split")
 local timer = require("base_tools.timer")
@@ -20,30 +21,38 @@ local window_options = window.options({
   cursorline = true,
   winfixwidth = true,
 })
+
 local function source_options(win)
   local options = { winbar = vim.wo[win].winbar }
   for key in pairs(window_options) do
     options[key] = vim.wo[win][key]
   end
+
   return options
 end
+
 local set_options = window.set
 local render, refresh, update_current, close
+
 local function valid(win)
   return win and api.nvim_win_is_valid(win)
 end
+
 local function source(win)
   if not valid(win) or api.nvim_win_get_config(win).relative ~= "" then
     return
   end
+
   local buf = api.nvim_win_get_buf(win)
   if vim.bo[buf].buftype == "" then
     return buf
   end
 end
+
 local function alive(s)
   return not s.closed and s.split:valid() and sessions[s.tab] == s
 end
+
 local function cancel(s)
   s.debounce_timer:cancel()
   local pending = s.pending
@@ -52,9 +61,11 @@ local function cancel(s)
     pending.cancel()
   end
 end
+
 local function snapshot(buf)
   return api.nvim_buf_get_changedtick(buf), vim.uri_from_bufnr(buf)
 end
+
 local function fresh(s)
   if not s.doc or not api.nvim_buf_is_valid(s.buf) then
     return false
@@ -62,12 +73,15 @@ local function fresh(s)
   local tick, uri = snapshot(s.buf)
   return s.doc.tick == tick and s.doc.uri == uri
 end
+
 local function clean(value)
   return tostring(value):gsub("[%c]", " ")
 end
+
 local function highlights()
   api.nvim_set_hl(0, "LspToolsOutlineCurrent", { default = true, link = "Visual" })
 end
+
 local function width(s)
   local total = vim.o.columns
   local requested = config.width < 1 and math.floor(total * config.width) or config.width

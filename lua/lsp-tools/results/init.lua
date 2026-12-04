@@ -739,12 +739,15 @@ end
 function M.selected(v)
   return selected(v)
 end
+
 function M.render(v)
   render(v)
 end
+
 function M.preview(v)
   preview(v)
 end
+
 function M.disable()
   config = nil
   pcall(api.nvim_del_augroup_by_name, "LspToolsResultsIcons")

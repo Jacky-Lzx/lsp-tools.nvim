@@ -43,34 +43,43 @@ function M.normalize(symbols, lines, encoding, uri)
     then
       return
     end
+
     if eof and pos.line == #lines and pos.character == 0 then
       return { #lines + 1, 0 }
     end
+
     local line = lines[pos.line + 1]
     if not line then
       return
     end
+
     local ok, byte = pcall(vim.str_byteindex, line, encoding, pos.character, true)
     if ok and byte <= #line then
       return { pos.line + 1, byte }
     end
   end
+
   local function range(value)
     if type(value) ~= "table" then
       return
     end
+
     local a, b = position(value.start), position(value["end"], true)
     if a and b and not before(b, a) then
       return { a, b }
     end
   end
+
   local function walk(items, parent)
     local nodes, duplicates = {}, {}
+
     for _, symbol in ipairs(items or {}) do
       local location = symbol.location
+
       if type(symbol.name) == "string" and (not location or location.uri == uri) then
         local extent = range(symbol.range or location and location.range)
         local selection = range(symbol.selectionRange or symbol.range or location and location.range)
+
         if extent and selection then
           local id = tostring(symbol.kind) .. ":" .. symbol.name
           duplicates[id] = (duplicates[id] or 0) + 1
@@ -84,12 +93,15 @@ function M.normalize(symbols, lines, encoding, uri)
             key = (parent and parent.key or "") .. "/" .. #id .. ":" .. id .. ":" .. duplicates[id],
           }
           node.children = walk(not location and symbol.children or nil, node)
+
           nodes[#nodes + 1] = node
         end
       end
     end
+
     return nodes
   end
+
   return walk(symbols)
 end
 
@@ -101,12 +113,14 @@ end
 ---@return lsp_tools.OutlineRow[] rows The visible rows after filtering and folding.
 function M.rows(roots, folds, include)
   local rows = {}
+
   local function has_child(nodes)
     for _, node in ipairs(nodes) do
       if not include or include(node) or has_child(node.children) then
         return true
       end
     end
+
     return false
   end
 
@@ -122,7 +136,9 @@ function M.rows(roots, folds, include)
       end
     end
   end
+
   walk(roots, 0)
+
   return rows
 end
 
@@ -140,11 +156,14 @@ function M.current(roots, cursor, include)
         if not include or include(node) then
           found = node
         end
+
         walk(node.children)
       end
     end
   end
+
   walk(roots)
+
   return found
 end
 
