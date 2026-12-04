@@ -22,6 +22,11 @@ help use shared scrolling through base-tools.nvim.
 
 ## Installation
 
+With a version of plugin-tools.nvim that supports repository manifests, declare
+`Jacky-Lzx/lsp-tools.nvim` with `main = "lsp-tools"`. The root
+[`plugin-tools.json`](plugin-tools.json) pulls in base-tools.nvim automatically.
+Add specs for the feature dependencies and server definitions you use.
+
 With lazy.nvim:
 
 ```lua
