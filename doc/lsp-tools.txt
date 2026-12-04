@@ -1178,8 +1178,9 @@ statusline's `g:statusline_winid` is honored when no window is given.
 
 Breadcrumbs share the outline's built-in icons, semantic highlights, position
 conversion, and hierarchy rules. Each module's icon overrides are independent.
-The default `all` mode includes every enclosing symbol; `auto` shows only
-heading scopes in TeX buffers, and `sections` applies that filter explicitly.
+The default `all` mode includes every enclosing symbol. The `auto` and
+`sections` modes use the filetype's `sections` predicate when available.
+See |lsp-tools.register_outline_filters()|.
 Flat `SymbolInformation` results do not gain invented parents from
 `containerName`.
 
@@ -1223,8 +1224,8 @@ status; there is no Tree-sitter fallback in this version.
         follow_cursor = true,
         debounce = 200,       -- milliseconds after source edits
         request_timeout = 3000,
-        mode = "auto",       -- "auto", "structure", "all", or "sections"
-        -- client_name = "texquill", -- optional provider preference/filter
+        mode = "auto",        -- "auto", "all", "compact", "sections", "structure"
+        -- client_name = "my-server", -- optional provider preference/filter
         -- client_filter = function(client, bufnr) return true end,
         icons = {            -- optional overrides of the built-in symbol icons
           Key = { icon = "󰌆", hl = "Type" },
@@ -1234,33 +1235,46 @@ status; there is no Tree-sitter fallback in this version.
     })
 <
 
-`auto` opens a compact outline with symbol icons and names. In `tex` buffers,
-it shows headings through `\subsubsection` and Beamer frames. In code it shows
-modules, types, functions, and methods. Symbols nested inside a function,
-method, or constructor are omitted when the server supplies their hierarchy.
-Press `<LocalLeader>m` to see all symbols and their details, and press it again
-to return to the compact outline. Markdown, Typst, JSON, YAML, TOML, and
-similar document and data file types open in `all` mode.
+`auto` uses the filetype's registered default mode or falls back to `all`,
+which shows all server symbols and their details. The built-in `compact`
+mode shows modules, types, functions, and methods with icons and names.
+Symbols nested inside a function, method, or constructor are omitted when
+the server supplies their hierarchy. Set `mode = "compact"` to use this view
+by default with unregistered filetypes.
 
-`structure` opens a LaTeX outline with headings, Beamer frames and blocks,
-lists, individual list items, columns, figures, tables, and theorem/proof
-environments when supplied by the server. TeXquill reports frame titles from
-either `\begin{frame}{Title}` or `\frametitle{Title}` and nests list-item
-previews under their environments. With an item selected, `<CR>` jumps to its
-`\item` command.
+`sections` and `structure` use filetype filters and fall back to `all` when
+unavailable. Press `<LocalLeader>m` to switch between `all` and the configured
+filtered view. If the configured view opens in `all`, the alternate view is
+the filetype's filtered default or `compact`. When a filter hides a parent,
+matching descendants appear under the nearest visible ancestor.
 
-Set `mode = "sections"` to keep a headings-only view. This recognizes LaTeX
-heading commands in the server's `detail` field, with Namespace symbols as a
-fallback when detail is absent. Structural scopes use Object symbols whose
-detail names the environment, Array symbols for
-`itemize`/`enumerate`/`description`, and EnumMember symbols with detail
-`item`. These symbols require a TeXquill build with document-structure
-support; changing outline modes cannot add symbols absent from an older
-server's response.
+Filetype filters                       *lsp-tools.register_outline_filters()*
 
-`all` opens with all server symbols and their details. Its alternate view is
-`structure` for `tex` and `sections` for other file types. When a filter hides
-a parent, matching descendants appear under the nearest visible ancestor.
+Register filters for a Neovim filetype with:
+>lua
+    local kind = vim.lsp.protocol.SymbolKind
+    require("lsp-tools").register_outline_filters("example", {
+      default_mode = "sections",
+      sections = function(node, ctx)
+        return node.kind == kind.Namespace
+      end,
+    })
+<
+A specification may define `compact`, `sections`, and `structure`. Each is
+a predicate `function(node, ctx): boolean`. It receives a read-only symbol
+node with `name`, `kind`, `detail`, `parent`, `children`, `range`,
+`position`, and `key`. Locations use one-based lines and zero-based byte
+columns. The context contains the source `bufnr` and `filetype`. The same
+predicate is used for row visibility and current-symbol highlighting.
+`default_mode` can be `all`, `compact`, or a mode defined in the spec.
+
+A filetype plugin can also return the same specification from
+`lua/lsp-tools/outline/filters/<filetype>.lua` on the runtime path. This works
+for filetypes made up of letters, digits, underscores, and hyphens. The
+module is loaded when the outline renders for that filetype. Explicit
+registrations take precedence and are picked up on the next render.
+Pass `nil` as the specification to remove an explicit registration. For
+LaTeX filters supplied by tex-tools.nvim, see its `tex-tools-outline` help.
 
 All standard LSP symbol kinds have built-in icons. Icons and symbol names use
 the kind's semantic highlight group from the active colorscheme; fold markers

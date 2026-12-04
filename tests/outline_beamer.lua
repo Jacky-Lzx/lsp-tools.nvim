@@ -1,5 +1,6 @@
 local function run()
   vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
+  vim.opt.rtp:append(vim.env.TEX_TOOLS_PATH or vim.env.LSP_TOOLS_ROOT .. "/../tex-tools.nvim")
   vim.g.maplocalleader = " "
   local api = vim.api
   local tui = vim.env.LSP_TOOLS_TUI == "1"

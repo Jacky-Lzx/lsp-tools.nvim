@@ -2,6 +2,9 @@ local function run()
   vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
   local tui = vim.env.LSP_TOOLS_TUI == "1"
   local tex = vim.env.LSP_TOOLS_OUTLINE_SERVER == "texquill"
+  if tex then
+    vim.opt.rtp:append(vim.env.TEX_TOOLS_PATH or vim.env.LSP_TOOLS_ROOT .. "/../tex-tools.nvim")
+  end
   local api = vim.api
   local function wait(test, message)
     if not tui then
@@ -69,7 +72,7 @@ local function run()
     code_actions = false,
     references = false,
     rename = false,
-    outline = { debounce = 30, request_timeout = 10000 },
+    outline = { debounce = 30, request_timeout = 10000, mode = tex and "auto" or "compact" },
   })
   local win = tools.open_outline()
   local out = api.nvim_win_get_buf(win)
@@ -81,7 +84,7 @@ local function run()
     return text():find(title)
   end, "real LSP returns the main symbol")
   assert(api.nvim_get_current_win() == source, "initial focus preserved")
-  assert(vim.wo[win].winbar:find("Compact"), "auto opens the compact view")
+  assert(vim.wo[win].winbar:find("Compact"), "opens the configured compact view")
   local function check_gutter()
     assert(vim.wo[win].statuscolumn == "", "outline clears inherited statuscolumn")
     assert(vim.wo[source].statuscolumn == source_statuscolumn, "source retains statuscolumn")

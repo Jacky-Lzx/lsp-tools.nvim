@@ -205,7 +205,8 @@ reply({
 })
 check(text() == "flat", "flat SymbolInformation does not invent parent path")
 setup({ mode = "auto", icons = { Namespace = "§" } })
-vim.bo[buf].filetype = "tex"
+local filetype = "breadcrumb-fixture"
+vim.bo[buf].filetype = filetype
 reply({
   {
     name = "Alpha",
@@ -217,8 +218,15 @@ reply({
     },
   },
 })
-check(text() == "Alpha", "auto mode follows enclosing LaTeX sections")
+check(text() == "Alpha › macro", "auto includes all scopes without a registered sections filter")
+tools.register_outline_filters(filetype, {
+  sections = function(node)
+    return node.kind == vim.lsp.protocol.SymbolKind.Namespace
+  end,
+})
+check(text() == "Alpha", "auto uses the filetype's registered sections filter")
 check(tools.breadcrumbs({ winid = win }):find("§ Alpha", 1, true), "icons accept partial string overrides")
+tools.register_outline_filters(filetype, nil)
 local float = api.nvim_open_win(buf, false, { relative = "editor", row = 2, col = 2, width = 20, height = 3 })
 check(text(float) == "", "floating windows have no breadcrumbs")
 api.nvim_win_close(float, true)

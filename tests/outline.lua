@@ -1,5 +1,6 @@
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local api = vim.api
+local filters = require("lsp-tools.outline.filters")
 local model = require("lsp-tools.outline.model")
 local tools = require("lsp-tools")
 local kind = vim.lsp.protocol.SymbolKind
@@ -31,12 +32,16 @@ local symbols = {
   },
 }
 local lines = { "😀abc", "foo", "child", "tail" }
+local function namespaces(node)
+  return node.kind == kind.Namespace
+end
+
 local roots = model.normalize(symbols, lines, "utf-16", uri)
 check(roots[1].position[2] == 4, "selectionRange converts UTF-16 emoji to byte column")
-check(#model.rows(roots, {}, false) == 3, "nested all-symbol tree")
-check(#model.rows(roots, {}, true) == 2, "section filter excludes macros")
-check(model.current(roots, { 3, 0 }, true).name == "Child", "deepest enclosing section")
-check(model.current(roots, { 5, 0 }, true) == nil, "end-exclusive range")
+check(#model.rows(roots, {}) == 3, "nested all-symbol tree")
+check(#model.rows(roots, {}, namespaces) == 2, "section filter excludes macros")
+check(model.current(roots, { 3, 0 }, namespaces).name == "Child", "deepest enclosing section")
+check(model.current(roots, { 5, 0 }, namespaces) == nil, "end-exclusive range")
 local utf32 = vim.deepcopy(symbols)
 utf32[1].selectionRange = range(0, 1, 0, 3)
 check(model.normalize(utf32, lines, "utf-32", uri)[1].position[2] == 4, "UTF-32 positions use code points")
@@ -61,68 +66,26 @@ check(
   #model.normalize({ { name = "invalid", range = range(99, 0, 100, 0) } }, lines, "utf-16", uri) == 0,
   "invalid positions are skipped"
 )
-local structural = model.normalize({
-  {
-    name = "Progress",
-    detail = "section",
-    kind = 3,
-    range = range(0, 0, 10, 0),
-    children = {
-      {
-        name = "Slide",
-        detail = "frame",
-        kind = 19,
-        range = range(1, 0, 9, 0),
-        children = {
-          {
-            name = "itemize",
-            detail = "itemize",
-            kind = 18,
-            range = range(2, 0, 8, 0),
-            children = {
-              {
-                name = "Point",
-                detail = "item",
-                kind = 22,
-                range = range(3, 0, 7, 0),
-                children = {
-                  { name = "ref:key", kind = 7, range = range(4, 0, 4, 1) },
-                },
-              },
-            },
-          },
-          { name = "helper", kind = 12, range = range(8, 0, 8, 1) },
-        },
-      },
-    },
-  },
-}, vim.fn["repeat"]({ "content" }, 10), "utf-16", uri)
-check(#model.rows(structural, {}, "structure") == 4, "structure includes headings, frames, lists and items")
-check(#model.rows(structural, {}, "all") == 6, "all mode also shows references and definitions")
-check(#model.rows(structural, {}, "sections") == 1, "explicit sections mode remains available")
-check(
-  model.current(structural, { 5, 0 }, "structure").name == "Point",
-  "structure follows enclosing item instead of citation"
-)
-check(model.current(structural, { 9, 0 }, "structure").name == "Slide", "structure ignores macro definitions")
-local structural_rows = model.rows(structural, {}, "structure")
-check(structural_rows[4].depth == 3, "presentation hierarchy is preserved")
-check(
-  #model.rows(structural, { [structural_rows[2].node.key] = true }, "structure") == 2,
-  "frame folding hides its list subtree"
-)
-local compact = model.rows(structural, {}, "compact", "tex")
-check(#compact == 2 and compact[2].node.name == "Slide", "compact TeX keeps headings and frames")
-check(not compact[2].children, "hidden list items do not give a frame a fold marker")
-check(
-  model.current(structural, { 5, 0 }, "compact", "tex").name == "Slide",
-  "compact TeX highlights the frame while the cursor is in a list"
-)
-check(
-  model.section({ detail = [[\subsubsection*]], kind = kind.Namespace }, true)
-    and not model.section({ detail = "paragraph", kind = kind.Namespace }, true),
-  "compact TeX stops at subsubsection"
-)
+local filter_children = function(node)
+  return node.parent ~= nil
+end
+local promoted = model.rows(roots, {}, filter_children)
+check(#promoted == 2 and promoted[2].depth == 0 and promoted[2].parent == nil, "filter promotes matching descendants")
+check(model.current(roots, { 2, 0 }, namespaces) == roots[1], "a hidden symbol selects its visible ancestor")
+check(#model.rows(roots, { [roots[1].key] = true }, namespaces) == 1, "folding hides matching descendants")
+
+local fixture_filetype = "outline-fixture"
+local context = { bufnr = 1, filetype = fixture_filetype }
+local mode, include = filters.view(context, "auto")
+check(mode == "all" and not include, "auto shows all symbols for an unregistered filetype")
+check(filters.view(context, "sections") == "all", "unsupported modes fall back to all")
+local ok_registration = pcall(tools.register_outline_filters, fixture_filetype, { default_mode = "structure" })
+check(not ok_registration, "a default mode must have a filter or be built in")
+tools.register_outline_filters(fixture_filetype, { default_mode = "sections", sections = namespaces })
+mode, include = filters.view(context, "auto")
+check(mode == "sections" and #model.rows(roots, {}, include) == 2, "registered default supplies a filter")
+tools.register_outline_filters(fixture_filetype, nil)
+check(filters.view(context, "auto") == "all", "clearing a registration restores the default")
 local code = model.normalize({
   {
     name = "Reader",
@@ -134,7 +97,9 @@ local code = model.normalize({
     },
   },
 }, lines, "utf-16", uri)
-local code_rows = model.rows(code, {}, "compact", "python")
+local compact_mode, compact_filter = filters.view({ filetype = "python" }, "compact")
+check(compact_mode == "compact", "compact is available without filetype registration")
+local code_rows = model.rows(code, {}, compact_filter)
 check(
   #code_rows == 2 and code_rows[2].node.name == "read" and code_rows[2].depth == 1,
   "compact code keeps classes and methods without fields"
@@ -166,7 +131,16 @@ vim.wo[win][0].colorcolumn = "40,80"
 vim.wo[win][0].cursorcolumn = true
 api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".tex")
 api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-vim.bo[buf].filetype = "tex"
+vim.bo[buf].filetype = fixture_filetype
+local seen_context
+tools.register_outline_filters(fixture_filetype, {
+  default_mode = "compact",
+  compact = function(node, ctx)
+    seen_context = ctx
+    return namespaces(node)
+  end,
+})
+check(not package.loaded["lsp-tools.outline"], "registering a filter leaves the sidebar unloaded")
 tools.setup({
   breadcrumbs = false,
   code_actions = false,
@@ -191,7 +165,11 @@ check(vim.wo[win].statuscolumn == source_statuscolumn, "source keeps its custom 
 check(calls[1].method == "textDocument/documentSymbol", "requests document symbols")
 calls[1].callback(nil, symbols)
 flush()
-check(api.nvim_buf_line_count(out) == 2 and vim.wo[outwin].winbar:find("Compact"), "LaTeX defaults to compact mode")
+check(
+  api.nvim_buf_line_count(out) == 2 and vim.wo[outwin].winbar:find("Compact"),
+  "the filetype filter defaults to compact mode"
+)
+check(seen_context.bufnr == buf and seen_context.filetype == fixture_filetype, "filter gets source context")
 check(not vim.wo[outwin].winbar:find("Invalid"), "successful result has no error status")
 check(api.nvim_buf_get_lines(out, 0, 1, false)[1]:find("Chapter"), "renders names")
 check(

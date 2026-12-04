@@ -3,6 +3,7 @@ local plugin_context = require("lsp-tools.context")
 local split = require("base_tools.split")
 local timer = require("base_tools.timer")
 local api = vim.api
+local filters = require("lsp-tools.outline.filters")
 local model = require("lsp-tools.outline.model")
 local request = require("lsp-tools.lsp.request")
 local window = require("lsp-tools.ui.window")
@@ -12,20 +13,6 @@ local current_ns = api.nvim_create_namespace("lsp-tools.outline.current")
 local current_line_priority = 90
 local config
 local mode_labels = { compact = "Compact", sections = "Sections", structure = "Structure", all = "All" }
-local unfiltered_filetypes = {
-  asciidoc = true,
-  bib = true,
-  json = true,
-  jsonc = true,
-  markdown = true,
-  org = true,
-  pagebraid = true,
-  rst = true,
-  toml = true,
-  typst = true,
-  xml = true,
-  yaml = true,
-}
 local sessions = {}
 local group, watch
 local window_options = window.options({
@@ -75,13 +62,6 @@ local function fresh(s)
   local tick, uri = snapshot(s.buf)
   return s.doc.tick == tick and s.doc.uri == uri
 end
-local function initial_mode(buf)
-  if config.mode ~= "auto" then
-    return config.mode
-  end
-  local filetype = buf and vim.bo[buf].filetype:match("^[^.]+")
-  return unfiltered_filetypes[filetype] and "all" or "compact"
-end
 local function clean(value)
   return tostring(value):gsub("[%c]", " ")
 end
@@ -106,7 +86,7 @@ update_current = function(s)
   if not fresh(s) or not valid(s.source) or api.nvim_win_get_buf(s.source) ~= s.buf then
     return
   end
-  local node = model.current(s.doc.roots, api.nvim_win_get_cursor(s.source), s.doc.mode, vim.bo[s.buf].filetype)
+  local node = model.current(s.doc.roots, api.nvim_win_get_cursor(s.source), s.include)
   while node do
     for row, entry in ipairs(s.rows or {}) do
       if entry.node.key == node.key then
@@ -133,8 +113,10 @@ render = function(s)
     local entry = s.rows[api.nvim_win_get_cursor(s.win)[1]]
     selected = entry and entry.node.key
   end
-  local mode = s.doc and s.doc.mode or initial_mode(s.buf)
-  s.rows = s.doc and model.rows(s.doc.roots, s.doc.folds, mode, vim.bo[s.buf].filetype) or {}
+  local filetype = s.buf and api.nvim_buf_is_valid(s.buf) and vim.bo[s.buf].filetype or ""
+  local mode, include = filters.view({ bufnr = s.buf, filetype = filetype }, config.mode, s.doc and s.doc.show_all)
+  s.rows = s.doc and model.rows(s.doc.roots, s.doc.folds, include) or {}
+  s.mode, s.include = mode, include
   local lines, marks = {}, {}
   for _, entry in ipairs(s.rows) do
     local node = entry.node
@@ -259,7 +241,7 @@ refresh = function(s)
         uri = uri,
         client_id = client.id,
         folds = old and old.folds or {},
-        mode = old and old.mode or initial_mode(buf),
+        show_all = old and old.show_all,
       }
       s.docs[buf] = s.doc
       s.status = nil
@@ -522,11 +504,7 @@ function M.open(opts)
   end, "Refresh symbols")
   map("m", function()
     if s.doc then
-      local filtered = initial_mode(s.buf)
-      if filtered == "all" then
-        filtered = vim.bo[s.buf].filetype == "tex" and "structure" or "sections"
-      end
-      s.doc.mode = s.doc.mode == "all" and filtered or "all"
+      s.doc.show_all = s.mode ~= "all"
       render(s)
     end
   end, "Toggle filtered view / all symbols")

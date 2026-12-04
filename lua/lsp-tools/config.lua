@@ -215,7 +215,7 @@ local tool_fields = {
     follow_cursor = { default = true, validate = boolean_value },
     debounce = { default = 200, validate = positive_number },
     request_timeout = { default = 3000, validate = positive_number },
-    mode = { default = "auto", validate = validators.one_of({ "auto", "all", "sections", "structure" }) },
+    mode = { default = "auto", validate = validators.one_of({ "auto", "all", "compact", "sections", "structure" }) },
     icons = { default = symbol_icons, validate = validators.any_of(table_value, false_value) },
   },
   lightbulb = {

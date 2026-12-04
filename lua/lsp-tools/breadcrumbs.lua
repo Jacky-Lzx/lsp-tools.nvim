@@ -3,6 +3,7 @@ local M = {}
 local api = vim.api
 local timer = require("base_tools.timer")
 local request = require("lsp-tools.lsp.request")
+local filters = require("lsp-tools.outline.filters")
 local model = require("lsp-tools.outline.model")
 local method = "textDocument/documentSymbol"
 local config
@@ -265,11 +266,15 @@ function M.get(win)
     ranges(buf, doc.roots)
     doc.range_tick = tick
   end
-  local sections = config.mode == "sections" or config.mode == "auto" and vim.bo[buf].filetype == "tex"
-  local node = model.current(doc.roots, api.nvim_win_get_cursor(win), sections)
+  local include
+  if config.mode ~= "all" then
+    local _, sections = filters.view({ bufnr = buf, filetype = vim.bo[buf].filetype }, "sections")
+    include = sections
+  end
+  local node = model.current(doc.roots, api.nvim_win_get_cursor(win), include)
   local path = {}
   while node do
-    if not sections or model.section(node) then
+    if not include or include(node) then
       table.insert(path, 1, { name = node.name, kind = node.kind })
     end
     node = node.parent

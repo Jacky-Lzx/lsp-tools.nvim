@@ -290,6 +290,10 @@ function M.breadcrumbs(opts)
   return loaded and loaded.statusline(opts) or ""
 end
 
+function M.register_outline_filters(filetype, spec)
+  return require("lsp-tools.outline.filters").register(filetype, spec)
+end
+
 function M.open_outline(opts)
   return call("outline", "open", opts)
 end

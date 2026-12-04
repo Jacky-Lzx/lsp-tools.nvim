@@ -10,6 +10,7 @@
     "LSP_TOOLS_ROOT": "{root}",
     "SELECTION_TOOLS_DIR": "{root}/../selection-tools.nvim",
     "THEME_TOOLS_DIR": "{root}/../theme-tools.nvim",
+    "TEX_TOOLS_PATH": "{root}/../tex-tools.nvim",
     "LSP_TOOLS_PAIRS_DIR": "{root}/../pairs.nvim"
   },
   "cases": [
@@ -1520,7 +1521,8 @@
         "LSP_TOOLS_TEST_TMP": "{tmp}"
       },
       "requires": [
-        "exe:texquill"
+        "exe:texquill",
+        "path:$TEX_TOOLS_PATH/lua/lsp-tools/outline/filters/tex.lua"
       ],
       "timeout": 180
     },
