@@ -67,9 +67,6 @@ separately; choose server names and options for your own languages.
 :LspTools outline
 :LspTools outline open
 :LspTools outline close
-:LspTools diagnostic toggle
-:LspTools diagnostic open
-:LspTools diagnostic close
 :LspTools diagnostics
 :LspTools pick_diagnostics
 :LspTools code_action
@@ -81,9 +78,9 @@ reports the current buffer's client status as a short Lua table.
 With `inspect = true`, `:LspTools inspect` opens a floating window.
 Press `1`–`4` to switch between Overview, Servers, Providers and Requests.
 `:LspTools outline` toggles the Outline sidebar.
-Use `diagnostic` for the current buffer's diagnostic details (`diagnostics = true`),
-or `diagnostics` for the persistent diagnostic list (`results = true`).
-Both accept `toggle`, `open` and `close`. The default is `toggle`.
+`:LspTools diagnostics` toggles the diagnostic overview (`results = true`) and
+also accepts `open` and `close`. In the overview, `<LocalLeader>d` shows the
+selected diagnostic in a float. Enable `diagnostics = true` for fix previews.
 The `quickfix`, `loclist` and `locations` result panels accept the same actions.
 With selection-tools.nvim 0.1.1+, the picker displays command names and
 descriptions in separate columns.

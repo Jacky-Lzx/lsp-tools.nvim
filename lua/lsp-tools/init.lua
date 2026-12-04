@@ -372,24 +372,6 @@ function M.confirm_message_request(err, params, ctx)
   return coroutine.yield()
 end
 
----Open persistent diagnostic details and contextual fixes for this buffer.
-function M.diagnostic(opts)
-  return call("diagnostics", "open", opts)
-end
-
----Toggle the current tab's diagnostic details panel.
-function M.toggle_diagnostic()
-  return call("diagnostics", "toggle")
-end
-
----Close the current tab's diagnostic details panel without loading it.
-function M.close_diagnostic()
-  local loaded = package.loaded["lsp-tools.diagnostics"]
-  if loaded then
-    loaded.close()
-  end
-end
-
 ---Pin hover documentation in a searchable Markdown side window.
 function M.hover(opts)
   return call("hover", "open", opts)
@@ -421,7 +403,9 @@ function M.results_history(opts)
   return call("results", "history", opts)
 end
 function M.diagnostics(opts)
-  return call("results", "source", "diagnostics", opts)
+  return call("results", "source", "diagnostics", opts, function()
+    return load("diagnostics")
+  end)
 end
 function M.close_results(id)
   local module = package.loaded["lsp-tools.results"]

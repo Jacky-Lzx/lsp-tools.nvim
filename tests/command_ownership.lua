@@ -20,9 +20,6 @@ local tools = {
   toggle_outline = handler("toggle"),
   open_outline = handler("open"),
   close_outline = handler("close"),
-  toggle_diagnostic = handler("diagnostic toggle"),
-  diagnostic = handler("diagnostic open"),
-  close_diagnostic = handler("diagnostic close"),
   diagnostics = results_handler("diagnostics"),
   quickfix = results_handler("qflist"),
   loclist = results_handler("loclist"),
@@ -125,7 +122,6 @@ picker:close()
 
 calls = {}
 for _, panel in ipairs({
-  { "diagnostic", "diagnostic" },
   { "diagnostics", "diagnostics" },
   { "quickfix", "qflist" },
   { "loclist", "loclist" },
@@ -142,7 +138,7 @@ for _, panel in ipairs({
   assert(not pcall(vim.cmd, command .. " open extra"))
   calls = {}
 end
-assert(vim.deep_equal(vim.fn.getcompletion("LspTools diagnos", "cmdline", true), { "diagnostic", "diagnostics" }))
+assert(vim.deep_equal(vim.fn.getcompletion("LspTools diagnos", "cmdline", true), { "diagnostics" }))
 assert(vim.deep_equal(vim.fn.getcompletion("LspTools call_hierarchy o", "cmdline", true), { "outgoing" }))
 assert(vim.deep_equal(vim.fn.getcompletion("LspTools type_hierarchy ", "cmdline", true), { "supertypes", "subtypes" }))
 local actions = {
@@ -173,10 +169,10 @@ local entries = menu_ids()
 assert(not vim.tbl_contains(entries, "outline open") and not vim.tbl_contains(entries, "hover"))
 assert(vim.tbl_contains(entries, "diagnostics toggle") and vim.tbl_contains(entries, "pick_diagnostics"))
 local close = vim.iter(menu):find(function(item)
-  return item.id == "diagnostic close"
+  return item.id == "diagnostics close"
 end)
 choose(assert(close))
-assert(calls[#calls] == "diagnostic close")
+assert(calls[#calls] == "diagnostics close")
 
 vim.api.nvim_create_user_command("LspTools", function()
   calls[#calls + 1] = "user"

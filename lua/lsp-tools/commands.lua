@@ -97,11 +97,6 @@ function M.setup(tools, enabled)
     open = tools.open_outline,
     close = tools.close_outline,
   })
-  add_panel("diagnostic", "diagnostic details", enabled.diagnostics, {
-    toggle = tools.toggle_diagnostic,
-    open = tools.diagnostic,
-    close = tools.close_diagnostic,
-  })
   add_results_panel("diagnostics", "diagnostic results", "diagnostics", tools.diagnostics)
   add_results_panel("quickfix", "Quickfix results", "qflist", tools.quickfix)
   add_results_panel("loclist", "location-list results", "loclist", tools.loclist)

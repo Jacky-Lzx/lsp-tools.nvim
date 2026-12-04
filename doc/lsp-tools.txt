@@ -44,8 +44,6 @@ COMMANDS                                                  *lsp-tools-commands*
                                    Open a floating inspector. Defaults to overview.
 :LspTools outline [toggle/open/close]
                                    Control Outline. Defaults to toggle.
-:LspTools diagnostic [toggle/open/close]
-                                   Control diagnostic details for the current buffer.
 :LspTools diagnostics [toggle/open/close]
                                    Control the persistent diagnostic results list.
 :LspTools quickfix [toggle/open/close]
@@ -65,7 +63,7 @@ COMMANDS                                                  *lsp-tools-commands*
                                    Open type hierarchy. Defaults to supertypes.
 
 Panel commands with an action argument default to toggle. The command picker
-lists actions for enabled features. Enable `diagnostics` for diagnostic details,
+lists actions for enabled features. Enable `diagnostics` for diagnostic fixes,
 `results` for the persistent lists and `pickers` for diagnostic search.
 See the detailed reference below for arguments and feature-specific commands.
 
@@ -103,9 +101,6 @@ code_action() preserves native LSP options while collecting replies incrementall
   cancel_rename()           Cancel the active rename or preview.
   jump_reference(count?, opts?)  Navigate references; negative count goes back.
   code_action(opts?)        Collect actions incrementally; preserve native options.
-  diagnostic(opts?)         Open diagnostic details and fixes.
-  toggle_diagnostic()       Toggle diagnostic details in the current tab.
-  close_diagnostic()        Close diagnostic details in the current tab.
   hover(opts?)              Pin hover documentation.
   open_link(opts?)          Open the current semantic link.
   inspect(opts?)            Open client/provider/request inspection.
@@ -223,7 +218,7 @@ enabled servers and native configuration definitions are preserved. Calling it
 repeatedly is safe; a later explicit setup recreates feature configuration
 from defaults.
 
-Interactive tools (rename, outline, diagnostic details, pinned documentation,
+Interactive tools (rename, outline, pinned documentation,
 links, inspection and hierarchies) retain their settings at setup and
 initialize on first use. Their public entries and outline commands respect
 explicit disable. The native code-action selection adapter and inspection
@@ -638,9 +633,8 @@ it.
 SEARCHABLE LSP AND DIAGNOSTIC PICKERS *lsp-tools-reference-searchable-lsp-and-diagnostic-pickers*
 
 Enable `pickers = true` to use selection-tools for navigation and search. This
-is independent of `results` and `diagnostics`: their existing persistent
-panels stay available through `locations()`, `diagnostics()` and
-`diagnostic()`.
+is independent of `results`: persistent lists are available through
+`locations()` and `diagnostics()`.
 
 >lua
     local tools = require("lsp-tools")
@@ -709,32 +703,19 @@ is needed for this workflow. lsp-tools installs no global mappings.
 ==============================================================================
 OPTIONAL DIAGNOSTIC WORKFLOW *lsp-tools-reference-optional-diagnostic-workflow*
 
-Enable `diagnostics = true`, then call `require("lsp-tools").diagnostic()` to
-open persistent details for the current buffer. Use
-`:LspTools diagnostic [toggle/open/close]` to control the panel in the current
-tab. `diagnostic({ filter = {
-severity = vim.diagnostic.severity.ERROR }, focus = false })` limits the
-native diagnostic query and optionally leaves focus in the source. Existing
-diagnostic signs, virtual text, native floats, Trouble and Snacks lists remain
-independently usable.
+Enable `results = true` for `:LspTools diagnostics`. In that overview,
+`<LocalLeader>d` opens a transient float with the selected diagnostic's full
+message, source, code, documentation URL and related locations. Press the
+same key again to focus the float, then Enter to open a related location.
 
-The side window shows complete messages, sources, codes, documentation URLs
-and related locations. Its buffer-local keys are `]d` / `[d` (counts
-supported), `<LocalLeader>a` (preview a fix), `<LocalLeader>A` (preview a fix
-then continue), Enter (open a related location), `<LocalLeader>b` (return to
-the diagnostic), `<LocalLeader>r` (refresh) and `<LocalLeader>q` / Escape
-(close).
-
-Fixes request the selected diagnostic's range and client-specific diagnostic
-context, then reuse the code-action resolve/diff/confirmation UI. Enable
-`code_actions` for this workflow. Edits stay in unsaved buffers.
-`<LocalLeader>A` advances only after a diagnostic update confirms fewer
-matching messages; moved diagnostics alone do not count as fixed. It preserves
-the query filter and does not move the cursor if the source window, cursor or
-text changed while waiting. A bounded wait (`advance_timeout`, default 5000
-ms) leaves manual navigation available when the server has not confirmed a
-fix. `request_timeout` defaults to 3000 ms; `width` defaults to 0.35. Closing
-or disabling cancels outstanding requests.
+Enable `diagnostics = true` and `code_actions` to preview fixes directly from
+the overview. `<LocalLeader>a` previews a fix and `<LocalLeader>A` previews a
+fix then continues after the diagnostic refresh. Fixes use the selected
+range and client-specific diagnostic context. Edits stay in unsaved buffers.
+Configure `diagnostics.request_timeout` (default 3000 ms) for code-action
+requests and `diagnostics.advance_timeout` (default 5000 ms) for the wait
+for refreshed diagnostics. Closing the overview cancels its outstanding
+fix requests and previews.
 
 ==============================================================================
 OPTIONAL LINKED EDITING          *lsp-tools-reference-optional-linked-editing*
@@ -878,7 +859,7 @@ session. Namespace IDs and buffer IDs are session-local; prefer source/code
 filters in configuration presets. Cancelled or closed dialogs do not change a
 view.
 
-With `results = true` and `diagnostics = true`,
+With `results = true`,
 `require("lsp-tools").diagnostics()` opens a live overview grouped by
 directory/file. `scope = "all"` (default) shows all diagnostics received by
 Neovim, including non-LSP producers. `scope = "buffer"` binds to the original
@@ -888,8 +869,8 @@ the server has never reported. `<LocalLeader>S` cycles the three scopes,
 including when the current scope is empty. The standard result filters and
 sorting remain usable.
 
-`<LocalLeader>d` opens the exact selected diagnostic's existing detail view,
-even when several diagnostics overlap. `<LocalLeader>a` previews a fix;
+`<LocalLeader>d` shows the exact selected diagnostic in a float, even when
+several diagnostics overlap. `<LocalLeader>a` previews a fix;
 `<LocalLeader>A` previews a fix and continues across files after a diagnostic
 refresh confirms fewer matching messages. User cursor, window and text changes
 prevent automatic navigation. `<LocalLeader>F` pins the snapshot;

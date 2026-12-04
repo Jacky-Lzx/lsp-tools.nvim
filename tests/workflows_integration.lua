@@ -19,6 +19,7 @@ local function run()
   tools.setup({
     lightbulb = { debounce = 10, text = "!" },
     diagnostics = true,
+    results = { auto_preview = false, debounce = 1 },
     inspect = { wrap = false },
     references = false,
     breadcrumbs = false,
@@ -52,11 +53,11 @@ local function run()
   end
   local ns = vim.lsp.diagnostic.get_namespace(id, false)
   vim.diagnostic.set(ns, buf, { { lnum = 0, col = 0, end_col = 5, message = "Fix greeting", severity = 1 } })
-  local s = assert(tools.diagnostic())
+  local s = assert(tools.diagnostics({ focus = true, group_by = {} }))
   if tui then
     vim.api.nvim_input(vim.keycode("<LocalLeader>A"))
   else
-    require("lsp-tools.diagnostics").fix(s, true)
+    vim.fn.maparg("<LocalLeader>A", "n", false, true).callback()
   end
   local function picker()
     return require("lsp-tools.ui.selection").current()
@@ -82,7 +83,9 @@ local function run()
   end, "confirmed fix applies")
   assert(s.advance)
   vim.diagnostic.set(ns, buf, {})
-  assert(not s.advance and #s.items == 0)
+  wait(function()
+    return not s.advance and #s.items == 0
+  end, "overview refresh confirms the fix")
   vim.api.nvim_set_current_win(win)
   vim.cmd("LspTools inspect")
   local info = assert(require("lsp-tools.ui.panel").get("inspect"))
@@ -167,7 +170,7 @@ local function run()
     end, "diagnostic window closes")
   else
     require("lsp-tools.inspect").disable()
-    require("lsp-tools.diagnostics").disable()
+    require("lsp-tools.results").close("diagnostics")
   end
   assert(
     vim.api.nvim_get_current_win() == win and #vim.api.nvim_list_wins() == 1,

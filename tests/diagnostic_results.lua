@@ -24,10 +24,31 @@ vim.diagnostic.set(
   one,
   { { lnum = 0, col = 0, message = "server error", severity = 1, code = "E1", source = "server" } }
 )
-vim.diagnostic.set(lint, one, { { lnum = 0, col = 0, message = "lint warning", severity = 2, source = "lint" } })
+vim.diagnostic.set(lint, one, {
+  {
+    lnum = 0,
+    col = 0,
+    message = "lint warning\nfull message",
+    severity = 2,
+    source = "lint",
+    user_data = {
+      lsp = {
+        codeDescription = { href = "https://example.test/diagnostic" },
+        relatedInformation = {
+          {
+            message = "A related location",
+            location = {
+              uri = vim.uri_from_bufnr(two),
+              range = { start = { line = 1, character = 0 }, ["end"] = { line = 1, character = 0 } },
+            },
+          },
+        },
+      },
+    },
+  },
+})
 vim.diagnostic.set(ns, two, { { lnum = 1, col = 0, message = "other error", severity = 1 } })
 vim.diagnostic.set(ns, other, { { lnum = 2, col = 0, message = "outside", severity = 1 } })
-vim.cmd("LspTools diagnostic close")
 vim.cmd("LspTools diagnostics close")
 assert(not package.loaded["lsp-tools.diagnostics"] and not package.loaded["lsp-tools.results"])
 local v = tools.diagnostics({ root = root, focus = false })
@@ -54,12 +75,26 @@ for _, item in ipairs(v.items) do
 end
 results.select(v, warning.id)
 key("<LocalLeader>d")
-local detail = require("lsp-tools.ui.panel").get("diagnostics")
+local detail = vim.b[v.out].lsp_floating_preview
+check(detail and vim.api.nvim_win_get_config(detail).relative ~= "", "details open as a floating preview")
+local detail_buf = vim.api.nvim_win_get_buf(detail)
+local detail_text = table.concat(vim.api.nvim_buf_get_lines(detail_buf, 0, -1, false), "\n")
 check(
-  detail.items[detail.index].message == "lint warning",
-  "details select the exact diagnostic among overlapping ranges"
+  detail_text:find("lint warning", 1, true) and not detail_text:find("server error", 1, true),
+  "details show the exact diagnostic among overlapping ranges"
 )
-require("lsp-tools.ui.panel").close(detail)
+check(
+  detail_text:find("full message", 1, true) and detail_text:find("https://example.test/diagnostic", 1, true),
+  "the float shows the full message and documentation link"
+)
+check(vim.api.nvim_get_current_win() == v.win, "opening details retains overview focus")
+key("<LocalLeader>d")
+check(vim.api.nvim_get_current_win() == detail, "the same key focuses the open detail float")
+vim.fn.maparg("<CR>", "n", false, true).callback()
+check(
+  vim.api.nvim_get_current_buf() == two and vim.api.nvim_win_get_cursor(0)[1] == 2,
+  "the float jumps to related locations from the source window"
+)
 key("<LocalLeader>F")
 vim.diagnostic.set(ns, one, {})
 vim.wait(10, function()
@@ -124,20 +159,8 @@ results.close("diagnostics")
 check(not results.current("diagnostics") and not vim.api.nvim_buf_is_valid(v.out), "closing releases overview")
 
 vim.api.nvim_set_current_buf(two)
-local source_win = vim.api.nvim_get_current_win()
-local panel = require("lsp-tools.ui.panel")
-vim.cmd("LspTools diagnostic")
-detail = panel.get("diagnostics")
-check(detail and detail.ctx.buf == two, "diagnostic command toggles open the current buffer details")
-vim.cmd("LspTools diagnostic toggle")
-check(not panel.alive(detail), "toggle closes details from the focused panel")
 vim.cmd("LspTools diagnostics open")
-v = assert(results.current("diagnostics"))
-vim.api.nvim_set_current_win(source_win)
-vim.cmd("LspTools diagnostic open")
-detail = assert(panel.get("diagnostics"))
-vim.cmd("LspTools diagnostic close")
-check(not panel.alive(detail) and results.current("diagnostics") == v, "closing details leaves the overview open")
+check(results.current("diagnostics"), "command opens the diagnostics overview")
 vim.cmd("LspTools diagnostics toggle")
 check(not results.current("diagnostics"), "toggling closes the diagnostics overview")
 vim.cmd("LspTools diagnostics open")

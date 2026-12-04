@@ -34,6 +34,7 @@ local ns = vim.lsp.diagnostic.get_namespace(id, false)
 vim.diagnostic.set(ns, a, { { lnum = 0, col = 0, end_col = 5, message = "first error", severity = 1 } })
 vim.diagnostic.set(ns, b, { { lnum = 0, col = 0, message = "second error", severity = 1 } })
 local v = tools.diagnostics({ focus = true, group_by = {} })
+local windows = #vim.api.nvim_list_wins()
 vim.fn.maparg("<LocalLeader>A", "n", false, true).callback()
 local function picker()
   return require("lsp-tools.ui.selection").current()
@@ -42,6 +43,12 @@ wait(function()
   return picker() and picker():current()
 end, "overview opens actual code-action picker")
 local p = picker()
+for _, window in ipairs(vim.api.nvim_list_wins()) do
+  assert(
+    vim.api.nvim_win_get_config(window).relative ~= "" or window == win or window == v.win,
+    "requesting a fix never opens a details split"
+  )
+end
 wait(function()
   return vim.api.nvim_win_get_buf(p.preview_win)
     and table
@@ -52,6 +59,8 @@ p:confirm()
 wait(function()
   return v.advance ~= nil
 end, "advance waits for confirmed diagnostic refresh")
+assert(vim.api.nvim_buf_get_lines(a, 0, 1, false)[1] == "你好😀 world")
+assert(#vim.api.nvim_list_wins() == windows, "applying leaves only the editor and overview")
 vim.diagnostic.set(ns, a, {})
 wait(function()
   return #v.items == 1 and not v.advance
@@ -59,7 +68,6 @@ end, "overview confirms fixed diagnostic")
 assert(vim.api.nvim_win_get_buf(win) == b, "continuation crosses to the next matching file")
 assert(require("lsp-tools.results").selected(v).bufnr == b)
 require("lsp-tools.results").close("diagnostics")
-require("lsp-tools.diagnostics").disable()
 client:stop(true)
 wait(function()
   return vim.lsp.get_client_by_id(id) == nil

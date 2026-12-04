@@ -1323,32 +1323,6 @@
       }
     },
     {
-      "name": "diagnostics_integration",
-      "suite": "integration",
-      "command": [
-        "{nvim}",
-        "--headless",
-        "-u",
-        "NONE",
-        "-i",
-        "NONE",
-        "--noplugin",
-        "-n",
-        "-l",
-        "tests/diagnostics_integration.lua"
-      ],
-      "files": [
-        "tests/diagnostics_integration.lua"
-      ],
-      "env": {
-        "LSP_TOOLS_TEST_TMP": "{tmp}"
-      },
-      "requires": [
-        "exe:python3"
-      ],
-      "timeout": 90
-    },
-    {
       "name": "links_integration",
       "suite": "acceptance",
       "command": [

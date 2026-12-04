@@ -709,7 +709,7 @@ function M.open(items, opts)
   M.set_items(v, items or saved.raw or {})
   return v
 end
-function M.source(name, opts)
+function M.source(name, opts, handler)
   if not config then
     return false
   end
@@ -722,7 +722,7 @@ function M.source(name, opts)
   local defaults = config[name] or {}
   local options = vim.tbl_deep_extend("force", {}, defaults, opts)
   options.keymap = opts.keymap or defaults.keymap
-  return require("lsp-tools.results.sources." .. name).open(M, options)
+  return require("lsp-tools.results.sources." .. name).open(M, options, handler)
 end
 function M.from_picker(picker, opts)
   if not config then

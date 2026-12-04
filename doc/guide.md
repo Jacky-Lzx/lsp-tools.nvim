@@ -211,9 +211,10 @@ require("lsp-tools").setup({
 
 Code actions, reference highlights/navigation, rename, outline, and breadcrumbs
 are enabled by default. The quick-start configuration also enables result lists
-and diagnostic details. Other tools are opt-in, including styled native hover
-and signature help, pinned hover documentation, call/type hierarchies, linked
-editing, semantic links, a code-action indicator, and LSP inspection.
+and diagnostic fixes in the overview. Other tools are opt-in, including styled
+native hover and signature help, pinned hover documentation, call/type
+hierarchies, linked editing, semantic links, a code-action indicator, and LSP
+inspection.
 
 Search pickers, code actions and rename require selection-tools.nvim 0.1.x.
 Code-action and rename diff previews also require git-tools.nvim 0.1.x.
