@@ -347,6 +347,9 @@ local function fold(s, action)
   end
   local key = entry.node.key
   if action == "toggle" then
+    if not entry.children then
+      return
+    end
     s.doc.folds[key] = not s.doc.folds[key]
   elseif action == "close" then
     if entry.children and not s.doc.folds[key] then
@@ -425,12 +428,6 @@ function M.open(opts)
   local function map(keys, callback, desc)
     local action = ({
       ["<CR>"] = "jump",
-      ["<Tab>"] = "toggle_fold",
-      za = "toggle_fold",
-      h = "collapse",
-      zc = "collapse",
-      l = "expand",
-      zo = "expand",
       zM = "collapse_all",
       zR = "expand_all",
       r = "refresh",
@@ -442,15 +439,6 @@ function M.open(opts)
     if action == "close" then
       key = { "<Esc>", "<LocalLeader>q" }
     end
-    if action == "toggle_fold" then
-      key = { "<Tab>", "za" }
-    end
-    if action == "collapse" then
-      key = { "zc", "<LocalLeader>h" }
-    end
-    if action == "expand" then
-      key = { "zo", "<LocalLeader>l" }
-    end
     s.bindings:map(action, key, callback, desc)
   end
   s.bindings:map("help", "<LocalLeader>?", function()
@@ -459,21 +447,15 @@ function M.open(opts)
   map("<CR>", function()
     navigate(s)
   end, "Jump to symbol")
-  for _, key in ipairs({ "<Tab>", "za" }) do
-    map(key, function()
-      fold(s, "toggle")
-    end, "Toggle symbol fold")
-  end
-  for _, key in ipairs({ "h", "zc" }) do
-    map(key, function()
-      fold(s, "close")
-    end, "Collapse symbol")
-  end
-  for _, key in ipairs({ "l", "zo" }) do
-    map(key, function()
-      fold(s, "open")
-    end, "Expand symbol")
-  end
+  s.bindings:map("toggle_fold", { "l", "<Tab>", "za" }, function()
+    fold(s, "toggle")
+  end, "Toggle symbol fold")
+  s.bindings:map("collapse", { "h", "zc", "<LocalLeader>h" }, function()
+    fold(s, "close")
+  end, "Collapse symbol or select parent")
+  s.bindings:map("expand", { "zo", "<LocalLeader>l" }, function()
+    fold(s, "open")
+  end, "Expand symbol or select first child")
   for _, key in ipairs({ "zM", "zR" }) do
     map(key, function()
       if not s.doc then

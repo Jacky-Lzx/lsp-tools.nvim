@@ -99,9 +99,6 @@ local function run()
   check_gutter()
   assert(not vim.wo[win].winbar:find("Invalid"), "successful response has no error status")
   local function key(value)
-    if value:match("^%a$") then
-      value = "<LocalLeader>" .. value
-    end
     if tui then
       api.nvim_input(vim.keycode(value))
     else
@@ -116,7 +113,7 @@ local function run()
   else
     assert(not text():find(child) and not text():find("implementation_value"), "compact hides local symbols")
     api.nvim_set_current_win(win)
-    key("m")
+    key("<LocalLeader>m")
     wait(function()
       return text():find(child) and text():find("implementation_value")
     end, "all mode restores nested functions and variables")
@@ -142,21 +139,21 @@ local function run()
   api.nvim_set_current_win(win)
   api.nvim_win_set_cursor(win, { 1, 0 })
   local before = api.nvim_buf_line_count(out)
-  key("za")
+  key("h")
   wait(function()
     return api.nvim_buf_line_count(out) < before
   end, "real key collapses subtree")
-  key("zR")
+  key("l")
   wait(function()
     return api.nvim_buf_line_count(out) == before
   end, "real key expands subtree")
   check_gutter()
   if tex then
-    key("m")
+    key("<LocalLeader>m")
     wait(function()
       return text():find("mycmd") ~= nil
     end, "all mode includes macro definition")
-    key("m")
+    key("<LocalLeader>m")
     wait(function()
       return not text():find("mycmd")
     end, "switch back to compact headings")
@@ -174,12 +171,12 @@ local function run()
   local cursor = api.nvim_win_get_cursor(source)
   api.nvim_set_current_win(win)
   if not tex then
-    key("m")
+    key("<LocalLeader>m")
     wait(function()
       return vim.wo[win].winbar:find("Compact") and not text():find("updated")
     end, "switch back to compact code symbols")
   end
-  key("q")
+  key("<LocalLeader>q")
   wait(function()
     return not api.nvim_win_is_valid(win)
   end, "q closes sidebar")

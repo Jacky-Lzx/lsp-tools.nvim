@@ -1298,9 +1298,9 @@ Inside the sidebar:
 
   Key — Action
   `Enter` — Jump to the symbol's selection range in the source window
-  `Tab`, `za` — Toggle the selected subtree
-  `<LocalLeader>h`, `zc` — Collapse, or move to the visible parent
-  `<LocalLeader>l`, `zo` — Expand, or move to the first child
+  `l`, `Tab`, `za` — Toggle the selected subtree
+  `h`, `zc`, `<LocalLeader>h` — Collapse, or move to the visible parent
+  `zo`, `<LocalLeader>l` — Expand, or move to the first child
   `zM`, `zR` — Collapse / expand all
   `<LocalLeader>m` — Toggle the filtered view and all symbols
   `<LocalLeader>r` — Refresh from the language server
