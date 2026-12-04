@@ -1,11 +1,35 @@
 local M = {}
 
+---A one-based line number and a zero-based byte column.
+---@alias lsp_tools.OutlinePosition { [1]: integer, [2]: integer }
+
+---@class lsp_tools.OutlineNode
+---@field name string Symbol name.
+---@field detail string Symbol detail, or an empty string.
+---@field kind? lsp.SymbolKind Symbol kind, when supplied by the server.
+---@field range { [1]: lsp_tools.OutlinePosition, [2]: lsp_tools.OutlinePosition } Start and exclusive end of the symbol.
+---@field position lsp_tools.OutlinePosition Jump target from selectionRange or the full range.
+---@field parent? lsp_tools.OutlineNode Enclosing symbol, if any.
+---@field children lsp_tools.OutlineNode[] Nested symbols in server order.
+---@field key string Hierarchical identity used for folding and row selection.
+
+---@class lsp_tools.OutlineRow
+---@field node lsp_tools.OutlineNode Symbol displayed on this row.
+---@field depth integer Zero-based depth after filtering.
+---@field parent? lsp_tools.OutlineNode Nearest included ancestor, if any.
+---@field children boolean Whether any descendant passes the filter, including when folded.
+
 local function before(a, b)
   return a[1] < b[1] or a[1] == b[1] and a[2] < b[2]
 end
 
----Normalize positions once, using the selected provider's encoding and source snapshot.
----SymbolInformation remains flat: containerName does not establish a hierarchy.
+---Normalize document symbols against a source snapshot.
+---Invalid ranges and symbols from other URIs are skipped. SymbolInformation stays flat even when containerName is present.
+---@param symbols lsp.DocumentSymbol[]|lsp.SymbolInformation[]|nil The provider's document symbol result.
+---@param lines string[] Source lines from the request snapshot.
+---@param encoding lsp.PositionEncodingKind The provider's character offset encoding.
+---@param uri string URI of the source document.
+---@return lsp_tools.OutlineNode[] roots Top-level nodes in server order.
 function M.normalize(symbols, lines, encoding, uri)
   local function position(pos, eof)
     if
@@ -69,7 +93,12 @@ function M.normalize(symbols, lines, encoding, uri)
   return walk(symbols)
 end
 
----Filtering promotes matching descendants rather than discarding whole subtrees.
+---Flatten the symbol tree into sidebar rows in display order.
+---Matching descendants of a filtered node are promoted to the nearest included ancestor or the top level.
+---@param roots lsp_tools.OutlineNode[] Root symbols from normalize().
+---@param folds table<string, boolean> True entries mark folded nodes by key.
+---@param include? fun(node: lsp_tools.OutlineNode): boolean Visibility predicate. Omit to include all symbols.
+---@return lsp_tools.OutlineRow[] rows The visible rows after filtering and folding.
 function M.rows(roots, folds, include)
   local rows = {}
   local function has_child(nodes)
@@ -97,6 +126,12 @@ function M.rows(roots, folds, include)
   return rows
 end
 
+---Find the last included symbol in a depth-first walk of the ranges enclosing the cursor.
+---Ranges include their start and exclude their end. Folding is resolved by the sidebar.
+---@param roots lsp_tools.OutlineNode[] Root symbols from normalize().
+---@param cursor lsp_tools.OutlinePosition Cursor position in the source buffer.
+---@param include? fun(node: lsp_tools.OutlineNode): boolean Visibility predicate. Omit to include all symbols.
+---@return lsp_tools.OutlineNode|nil node The matching symbol, if any.
 function M.current(roots, cursor, include)
   local found
   local function walk(nodes)
