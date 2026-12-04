@@ -93,11 +93,13 @@ check(
   "invalid update preserves the owned winbar and cached path"
 )
 local requested = #calls
+vim.v.errmsg = ""
 for row = 1, 6 do
   api.nvim_win_set_cursor(win, { row, 0 })
   api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
   text()
 end
+check(vim.v.errmsg == "", "cursor movement reports no autocmd errors")
 check(#calls == requested, "cursor movement and rendering never request symbols")
 check(text() == "", "outside scopes clears the breadcrumb")
 api.nvim_win_set_cursor(win, { 4, 0 })
@@ -174,9 +176,12 @@ check(text() == "", "detach hides old provider immediately")
 flush(30)
 check(calls[#calls].client == second, "detach selects remaining provider")
 reply()
+clients = { second, first }
 api.nvim_exec_autocmds("TextChanged", { buffer = buf })
 flush(30)
 local timed = calls[#calls]
+check(timed.client == second, "refresh keeps the active provider when the previous client returns")
+clients = { second }
 flush(110)
 check(timed.cancelled and text() == "", "timeout cancels request and clears path")
 timed.callback(nil, symbols)

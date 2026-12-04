@@ -4,12 +4,11 @@ local plugin_context = require("lsp-tools.context")
 local split = require("base_tools.split")
 local timer = require("base_tools.timer")
 local api = vim.api
+local document_symbols = require("lsp-tools.lsp.document_symbols")
 local filters = require("lsp-tools.outline.filters")
 local model = require("lsp-tools.outline.model")
-local request = require("lsp-tools.lsp.request")
 local panel = require("lsp-tools.ui.panel")
 local window = require("lsp-tools.ui.window")
-local method = "textDocument/documentSymbol"
 local ns = api.nvim_create_namespace("lsp-tools.outline")
 local current_ns = api.nvim_create_namespace("lsp-tools.outline.current")
 local current_line_priority = 90
@@ -63,16 +62,11 @@ local function cancel(s)
   end
 end
 
-local function snapshot(buf)
-  return api.nvim_buf_get_changedtick(buf), vim.uri_from_bufnr(buf)
-end
-
 local function fresh(s)
   if not s.doc or not api.nvim_buf_is_valid(s.buf) then
     return false
   end
-  local tick, uri = snapshot(s.buf)
-  return s.doc.tick == tick and s.doc.uri == uri
+  return s.doc.tick == api.nvim_buf_get_changedtick(s.buf) and s.doc.uri == vim.uri_from_bufnr(s.buf)
 end
 
 local function clean(value)
@@ -171,41 +165,20 @@ render = function(s)
   update_current(s)
 end
 
-local function select_client(s)
-  local clients = vim.lsp.get_clients({ bufnr = s.buf, method = method })
-  table.sort(clients, function(a, b)
-    return a.id < b.id
-  end)
-  local preferred
-  for _, client in ipairs(clients) do
-    if
-      (not config.client_name or client.name == config.client_name)
-      and (not config.client_filter or config.client_filter(client, s.buf))
-    then
-      if s.doc and client.id == s.doc.client_id then
-        return client
-      end
-      preferred = preferred or client
-    end
-  end
-  return preferred
-end
-
 refresh = function(s)
   if not alive(s) or not s.buf or not api.nvim_buf_is_loaded(s.buf) then
     return
   end
   cancel(s)
-  local client = select_client(s)
+  local client = document_symbols.select_client(s.buf, config, s.doc and s.doc.client_id)
   if not client then
     s.doc = nil
     s.status = "No documentSymbol provider"
     render(s)
     return
   end
-  local tick, uri = snapshot(s.buf)
   local buf = s.buf
-  local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+  local snapshot = document_symbols.snapshot(buf)
   s.status = "Loading"
   render(s)
   local function finish(pending, response)
@@ -213,16 +186,7 @@ refresh = function(s)
       return
     end
     s.pending = nil
-    if not alive(s) or s.buf ~= buf or not api.nvim_buf_is_loaded(buf) then
-      return
-    end
-    local now, name = snapshot(buf)
-    if
-      tick ~= now
-      or uri ~= name
-      or vim.lsp.get_client_by_id(client.id) ~= client
-      or not vim.lsp.buf_is_attached(buf, client.id)
-    then
+    if not alive(s) or s.buf ~= buf or not document_symbols.is_current(snapshot, client) then
       return
     end
     local err = response.error
@@ -237,11 +201,12 @@ refresh = function(s)
       s.status = "Symbols: " .. clean(message)
     else
       local old = s.doc or s.docs[buf]
-      local ok, roots = pcall(model.normalize, response.result or {}, lines, client.offset_encoding, uri)
+      local ok, roots =
+        pcall(model.normalize, response.result or {}, snapshot.lines, client.offset_encoding, snapshot.uri)
       s.doc = {
         roots = ok and roots or {},
-        tick = tick,
-        uri = uri,
+        tick = snapshot.tick,
+        uri = snapshot.uri,
         client_id = client.id,
         folds = old and old.folds or {},
         show_all = old and old.show_all,
@@ -254,20 +219,12 @@ refresh = function(s)
     end
     render(s)
   end
-  request.start({
-    buf = buf,
-    method = method,
-    clients = { client },
-    params = { textDocument = { uri = uri } },
+  document_symbols.start(snapshot, client, {
     timeout = config.request_timeout,
     on_start = function(pending)
       s.pending = pending
     end,
-  }, function(results, pending)
-    vim.schedule(function()
-      finish(pending, results[1])
-    end)
-  end)
+  }, finish)
 end
 
 local function queue(s)

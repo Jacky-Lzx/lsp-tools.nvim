@@ -2,10 +2,9 @@ local M = {}
 
 local api = vim.api
 local timer = require("base_tools.timer")
-local request = require("lsp-tools.lsp.request")
+local document_symbols = require("lsp-tools.lsp.document_symbols")
 local filters = require("lsp-tools.outline.filters")
 local model = require("lsp-tools.outline.model")
-local method = "textDocument/documentSymbol"
 local config
 local documents, windows = {}, {}
 local expression = "%{%v:lua.require'lsp-tools'.breadcrumbs()%}"
@@ -77,28 +76,7 @@ local function readable(buf, doc)
     and doc.roots
     and api.nvim_buf_is_loaded(buf)
     and doc.uri == vim.uri_from_bufnr(buf)
-    and vim.lsp.get_client_by_id(doc.client.id) == doc.client
-    and vim.lsp.buf_is_attached(buf, doc.client.id)
-end
-
-local function select_client(buf, doc)
-  local clients = vim.lsp.get_clients({ bufnr = buf, method = method })
-  table.sort(clients, function(a, b)
-    return a.id < b.id
-  end)
-  local selected
-  for _, client in ipairs(clients) do
-    if
-      (not config.client_name or client.name == config.client_name)
-      and (not config.client_filter or config.client_filter(client, buf))
-    then
-      if doc.client == client then
-        return client
-      end
-      selected = selected or client
-    end
-  end
-  return selected
+    and document_symbols.is_attached(buf, doc.client)
 end
 
 local function refresh(buf, doc)
@@ -108,7 +86,7 @@ local function refresh(buf, doc)
 
   cancel(doc)
 
-  local client = select_client(buf, doc)
+  local client = document_symbols.select_client(buf, config, doc.client)
   if client ~= doc.client then
     clear(buf, doc)
   end
@@ -120,8 +98,7 @@ local function refresh(buf, doc)
     return
   end
 
-  local tick, uri = api.nvim_buf_get_changedtick(buf), vim.uri_from_bufnr(buf)
-  local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+  local snapshot = document_symbols.snapshot(buf)
   local function finish(pending, response)
     if documents[buf] ~= doc or doc.pending ~= pending then
       return
@@ -129,23 +106,17 @@ local function refresh(buf, doc)
 
     doc.pending = nil
 
-    if
-      not config
-      or not api.nvim_buf_is_loaded(buf)
-      or tick ~= api.nvim_buf_get_changedtick(buf)
-      or uri ~= vim.uri_from_bufnr(buf)
-      or vim.lsp.get_client_by_id(client.id) ~= client
-      or not vim.lsp.buf_is_attached(buf, client.id)
-    then
+    if not config or not document_symbols.is_current(snapshot, client) then
       return
     end
 
     if not response.error then
-      local ok, roots = pcall(model.normalize, response.result or {}, lines, client.offset_encoding, uri)
+      local ok, roots =
+        pcall(model.normalize, response.result or {}, snapshot.lines, client.offset_encoding, snapshot.uri)
       if ok then
         clear(buf, doc)
         track(buf, roots)
-        doc.roots, doc.uri, doc.range_tick = roots, uri, tick
+        doc.roots, doc.uri, doc.range_tick = roots, snapshot.uri, snapshot.tick
       else
         clear(buf, doc)
       end
@@ -156,20 +127,12 @@ local function refresh(buf, doc)
     redraw()
   end
 
-  request.start({
-    buf = buf,
-    method = method,
-    clients = { client },
-    params = { textDocument = { uri = uri } },
+  document_symbols.start(snapshot, client, {
     timeout = config.request_timeout,
     on_start = function(pending)
       doc.pending = pending
     end,
-  }, function(results, pending)
-    vim.schedule(function()
-      finish(pending, results[1])
-    end)
-  end)
+  }, finish)
 end
 
 local function queue(buf, doc, invalidate)
@@ -178,7 +141,7 @@ local function queue(buf, doc, invalidate)
     clear(buf, doc)
   end
 
-  if not select_client(buf, doc) then
+  if not document_symbols.select_client(buf, config, doc.client) then
     doc.debounce:cancel()
     clear(buf, doc)
     doc.client = nil
@@ -353,7 +316,7 @@ function M.setup(opts)
     callback = function()
       local buf = api.nvim_get_current_buf()
       local doc = documents[buf]
-      if doc and select_client(buf, doc) ~= doc.client then
+      if doc and document_symbols.select_client(buf, config, doc.client) ~= doc.client then
         refresh(buf, doc)
       end
 

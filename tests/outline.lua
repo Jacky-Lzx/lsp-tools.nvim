@@ -105,9 +105,9 @@ check(
   "compact code keeps classes and methods without fields"
 )
 local calls, clients = {}, {}
-local c = { id = 1, name = "fixture", offset_encoding = "utf-16" }
+local c = { id = 2, name = "fixture", offset_encoding = "utf-16" }
 function c:request(method, params, callback)
-  calls[#calls + 1] = { callback = callback, params = params, method = method }
+  calls[#calls + 1] = { client = self, callback = callback, params = params, method = method }
   return true, #calls
 end
 function c:cancel_request(id)
@@ -115,14 +115,18 @@ function c:cancel_request(id)
 end
 clients = { c }
 vim.lsp.get_clients = function()
-  return clients
+  return vim.list_slice(clients)
 end
 vim.lsp.get_client_by_id = function(id)
-  return id == 1 and clients[1]
+  for _, client in ipairs(clients) do
+    if id == client.id then
+      return client
+    end
+  end
 end
 function c:stop() end
-vim.lsp.buf_is_attached = function()
-  return #clients > 0
+vim.lsp.buf_is_attached = function(_, id)
+  return vim.lsp.get_client_by_id(id) ~= nil
 end
 local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
 local source_statuscolumn = "%#LineNr#      "
@@ -235,7 +239,11 @@ check(#marks == 1 and marks[1][2] == 2, "highlights enclosing symbol")
 api.nvim_set_current_win(outwin)
 api.nvim_win_set_cursor(outwin, { 1, 0 })
 feed("za")
+local earlier = vim.tbl_extend("force", {}, c, { id = 1, name = "earlier" })
+clients = { c, earlier }
 feed("<LocalLeader>r")
+check(calls[#calls].client == c, "refresh keeps the cached provider when a lower-ID client becomes available")
+clients = { c }
 calls[#calls].callback(nil, symbols)
 flush()
 check(api.nvim_buf_line_count(out) == 1, "manual folds survive refresh")
