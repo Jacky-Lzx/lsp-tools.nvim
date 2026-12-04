@@ -11,29 +11,36 @@ local config
 -- ECMAScript expressions need an explicit validator, not a lossy regex guess.
 local function validator(pattern)
   local validate = config.validate
+
   if validate then
     return function(text)
       return validate(text, pattern)
     end
   end
+
   if not pattern then
     return function(text)
       return not text:find("[^%w_%-]")
     end
   end
+
   local body = pattern:gsub("^%^", ""):gsub("%$$", "")
   if not body:match("^%[.*%][*+]$") then
     return nil
   end
+
   local class = body:sub(2, -3)
   if class:find("%]") or class:find("\\[pPuUxXbB]") then
     return nil
   end
+
   class = class:gsub("\\s", "[:space:]"):gsub("\\w", "[:alnum:]_"):gsub("\\d", "[:digit:]")
+
   local ok, regex = pcall(vim.regex, "\\m^[" .. class .. "]*$")
   if not ok then
     return nil
   end
+
   return function(text)
     return regex:match_str(text) ~= nil
   end
@@ -43,12 +50,15 @@ function M.attach(client, bufnr)
   if not config or not client:supports_method(method, bufnr) then
     return
   end
+
   if sessions[bufnr] then
     if sessions[bufnr].client == client then
       return
     end
+
     sessions[bufnr].detach()
   end
+
   if vim.lsp.linked_editing_range then
     vim.lsp.linked_editing_range.enable(false, { client_id = client.id, bufnr = bufnr })
   end
@@ -56,6 +66,7 @@ function M.attach(client, bufnr)
   local ns = vim.api.nvim_create_namespace("lsp-tools.linked_editing:" .. client.id .. ":" .. bufnr)
   local group = vim.api.nvim_create_augroup("LspToolsLinkedEditing" .. bufnr, { clear = true })
   local state = { client = client, ids = {}, generation = 0 }
+
   sessions[bufnr] = state
 
   local function clear()
@@ -77,16 +88,20 @@ function M.attach(client, bufnr)
     if not config or sessions[bufnr] ~= state then
       return
     end
+
     state.generation = state.generation + 1
     local generation = state.generation
+
     if state.pending then
       state.pending.cancel()
       state.pending = nil
     end
+
     if vim.api.nvim_get_current_buf() ~= bufnr then
       clear()
       return
     end
+
     local ctx = request.context()
     state.pending = request.start({
       buf = bufnr,
@@ -100,13 +115,17 @@ function M.attach(client, bufnr)
       if sessions[bufnr] ~= state or generation ~= state.generation or not request.valid(ctx, true) then
         return
       end
+
       state.pending = nil
       local response = results[1]
       local result = response and not response.error and response.result
+
       clear()
+
       if not result or result == vim.NIL or not result.ranges then
         return
       end
+
       state.validate = validator(result.wordPattern)
       if not state.validate then
         if not state.warned then
@@ -119,6 +138,7 @@ function M.attach(client, bufnr)
         end
         return
       end
+
       local ok, ranges = pcall(function()
         local sorted = {}
         for _, item in ipairs(result.ranges) do
@@ -127,24 +147,30 @@ function M.attach(client, bufnr)
           assert(first[1] == last[1] and first[2] <= last[2], "Linked ranges must be single-line")
           sorted[#sorted + 1] = { first[1], first[2], last[1], last[2] }
         end
+
         table.sort(sorted, function(a, b)
           return a[1] < b[1] or a[1] == b[1] and a[2] < b[2]
         end)
+
         local previous, text
         for _, r in ipairs(sorted) do
           assert(
             not previous or previous[3] < r[1] or previous[3] == r[1] and previous[4] < r[2],
             "Overlapping linked ranges"
           )
+
           local current = table.concat(vim.api.nvim_buf_get_text(bufnr, r[1], r[2], r[3], r[4], {}), "\n")
           assert(not text or text == current, "Linked ranges must have identical text")
           previous, text = r, current
         end
+
         return sorted
       end)
+
       if not ok or #ranges < 2 then
         return
       end
+
       for i, r in ipairs(ranges) do
         state.ids[i] = vim.api.nvim_buf_set_extmark(bufnr, ns, r[1], r[2], {
           end_row = r[3],
@@ -161,6 +187,7 @@ function M.attach(client, bufnr)
     if #state.ids < 2 or vim.api.nvim_get_current_buf() ~= bufnr then
       return
     end
+
     local cursor = vim.api.nvim_win_get_cursor(0)
     local row, col = cursor[1] - 1, cursor[2]
     local active
@@ -175,19 +202,23 @@ function M.attach(client, bufnr)
         break
       end
     end
+
     if not active then
       return
     end
+
     local edited = range(state.ids[active])
     if not edited then
       clear()
       return
     end
+
     local replacement = vim.api.nvim_buf_get_text(bufnr, edited[1], edited[2], edited[3], edited[4], {})
     if #replacement ~= 1 or not state.validate(replacement[1]) then
       clear()
       return
     end
+
     for i, id in ipairs(state.ids) do
       if i ~= active then
         local target = range(id)
@@ -198,6 +229,7 @@ function M.attach(client, bufnr)
             if not pcall(vim.cmd.undojoin) then
               return
             end
+
             vim.api.nvim_buf_set_text(bufnr, target[1], target[2], target[3], target[4], replacement)
           end
         end
@@ -210,10 +242,12 @@ function M.attach(client, bufnr)
     if state.pending then
       state.pending.cancel()
     end
+
     clear()
     vim.api.nvim_del_augroup_by_id(group)
     sessions[bufnr] = nil
   end
+
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP" }, {
     group = group,
     buffer = bufnr,
@@ -245,6 +279,7 @@ function M.attach(client, bufnr)
     end,
   })
   vim.api.nvim_create_autocmd("BufWipeout", { group = group, buffer = bufnr, callback = state.detach })
+
   refresh()
 end
 
@@ -253,6 +288,7 @@ function M.disable()
   for _, state in pairs(vim.tbl_extend("force", {}, sessions)) do
     state.detach()
   end
+
   if setup_group then
     vim.api.nvim_del_augroup_by_id(setup_group)
     setup_group = nil
@@ -263,20 +299,25 @@ function M.setup(opts)
   local next_config = require("lsp-tools.config").tool("linked_editing", opts or {})
   M.disable()
   config = next_config
+
   local function attach(buf)
     if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" or #vim.fn.win_findbuf(buf) == 0 then
       return
     end
+
     local clients = vim.lsp.get_clients({ bufnr = buf, method = method })
+
     table.sort(clients, function(a, b)
       return a.id < b.id
     end)
+
     if clients[1] then
       M.attach(clients[1], buf)
     elseif sessions[buf] then
       sessions[buf].detach()
     end
   end
+
   setup_group = vim.api.nvim_create_augroup("LspToolsLinkedEditingAttach", { clear = true })
   vim.api.nvim_create_autocmd({ "LspAttach", "BufEnter", "CursorMoved", "CursorMovedI" }, {
     group = setup_group,
@@ -294,6 +335,7 @@ function M.setup(opts)
       end)
     end,
   })
+
   local seen = {}
   for _, win in ipairs(vim.api.nvim_list_wins()) do
     local buf = vim.api.nvim_win_get_buf(win)

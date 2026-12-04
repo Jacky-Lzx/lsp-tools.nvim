@@ -113,20 +113,24 @@ local function target(buf, item, lines, first, offset)
   end
   return offset + row + 1, col
 end
+
 function M.line_number()
   local info = vim.b.lsp_tools_preview
   local row = vim.v.lnum
   if info and vim.v.virtnum == 0 and row >= info.start and row <= info.finish then
     return tostring(info.first + row - info.start)
   end
+
   return ""
 end
+
 function M.open(item, opts, owner)
   opts = opts or {}
   local path = model.clean(item.filename or item.uri or "[no source]")
   if not path:find("://", 1, true) then
     path = vim.fn.fnamemodify(path, ":~:.")
   end
+
   local width = math.max(1, math.min(vim.o.columns - 4, math.floor(vim.o.columns * (opts.width or 0.6))))
   local level = ({ "Error", "Warning", "Information", "Hint" })[item.severity]
   local severity = ({ "DiagnosticError", "DiagnosticWarn", "DiagnosticInfo", "DiagnosticHint" })[item.severity]
@@ -138,26 +142,31 @@ function M.open(item, opts, owner)
       metadata[#metadata + 1] = model.clean(value)
     end
   end
+
   if #metadata > 0 then
     lines[2] = table.concat(metadata, "  ·  ")
     lines[#lines + 1] = ""
   end
+
   local message_first = #lines
   if item.text ~= "" then
     vim.list_extend(lines, vim.split(item.text, "\n", { plain = true }))
     lines[#lines + 1] = ""
   end
+
   local code, first, ft = source(item, opts)
   local message_last = #lines - 1
   local divider = #lines
   local label = "── Source "
   lines[#lines + 1] = label .. string.rep("─", math.max(0, width - 8 - vim.fn.strdisplaywidth(label)))
   lines[#lines + 1] = ""
+
   local offset = #lines
   vim.list_extend(
     lines,
     code and #code > 0 and code or { "Source unavailable or larger than preview limit; Enter opens the location." }
   )
+
   local buf = api.nvim_create_buf(false, true)
   api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].bufhidden, vim.bo[buf].modifiable = "wipe", false
