@@ -71,6 +71,11 @@ check(api.nvim_win_get_cursor(v.win)[1] == file_b, "native zj moves to the next 
 native(file_a, "zk")
 check(v.line_rows[api.nvim_win_get_cursor(v.win)[1]].item.id == "beta", "native zk moves to the preceding fold end")
 local before = api.nvim_buf_get_lines(v.out, 0, -1, false)
+check(vim.startswith(before[directory], " "), "directory starts with an open folder and no padding")
+check(vim.startswith(before[file_a], "   "), "file group is indented and uses one folder icon")
+local item_line = before[file_a + 1]
+local icon_offset = assert(item_line:find("", 1, true)) - 1
+check(vim.fn.strdisplaywidth(item_line:sub(1, icon_offset)) == 4, "entries are indented beneath their file group")
 native(file_a, "zc")
 check(closed(file_a) == file_a and closed(file_b) == -1, "zc closes only the selected file")
 check(
@@ -87,10 +92,7 @@ check(
 local caption = api.nvim_win_call(v.win, function()
   return vim.fn.foldtextresult(file_a)
 end)
-check(
-  caption:find("中文.lua", 1, true) and caption:find("", 1, true),
-  "native folded caption retains the Unicode file name and closed marker"
-)
+check(vim.startswith(caption, "   中文.lua"), "native folded caption keeps the indentation and Unicode file name")
 vim.fn.maparg("<CR>", "n", false, true).callback()
 check(closed(file_a) == -1, "Enter on a group delegates to the native fold")
 vim.fn.maparg("<CR>", "n", false, true).callback()

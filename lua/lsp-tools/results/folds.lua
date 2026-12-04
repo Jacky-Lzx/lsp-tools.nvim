@@ -83,13 +83,15 @@ function M.text()
   if not layout or not layout.lines[first] then
     return vim.fn.getline(first)
   end
-  local text = layout.lines[first]:gsub("", "", 1):gsub("▾", "▸", 1)
+  local text = layout.lines[first]
+  local closed_icon = layout.closed_icons[first]
   local chunks, col = {}, 0
   for _, span in ipairs(layout.highlights[first]) do
     if span[1] > col then
       chunks[#chunks + 1] = { text:sub(col + 1, span[1]), "LspToolsResultsText" }
     end
-    chunks[#chunks + 1] = { text:sub(span[1] + 1, span[2]), span[3] }
+    local content = closed_icon and closed_icon.span == span and closed_icon.text or text:sub(span[1] + 1, span[2])
+    chunks[#chunks + 1] = { content, span[3] }
     col = span[2]
   end
   if col < #text then

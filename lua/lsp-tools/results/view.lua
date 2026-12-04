@@ -113,7 +113,6 @@ local function builder()
   return result
 end
 local function indent(line, row, guides, enabled, continuation)
-  line:add("  ")
   for depth = 1, row.depth - 1 do
     line:add(enabled and guides[depth] and "│ " or "  ", prefix .. "Guide")
   end
@@ -126,13 +125,17 @@ local function indent(line, row, guides, enabled, continuation)
   end
 end
 local function group(line, row, v)
-  line:add(
-    v.options.icons and require("lsp-tools.ui.icons").prefix("ui", "expanded", "") or "▾ ",
-    prefix .. "Guide"
-  )
+  local closed_icon
+  if v.options.icons then
+    local closed, hl = require("lsp-tools.ui.icons").prefix("directory", row.value or "", "", prefix .. "Directory")
+    if closed ~= "" then
+      local shared = package.loaded["theme_tools.icons"]
+      local open = shared and shared.current() == "ascii" and "D" or ""
+      line:add(open .. " ", hl)
+      closed_icon = { span = line.spans[#line.spans], text = closed }
+    end
+  end
   if row.field == "file" then
-    local icon, hl = file_icon(row.value, v.options.icons)
-    line:add(icon, hl)
     line:add(row.label, prefix .. "File")
     if v.group_by[row.depth] ~= "directory" then
       local parent = vim.fs.dirname(row.value)
@@ -141,15 +144,12 @@ local function group(line, row, v)
       end
     end
   elseif row.field == "directory" then
-    line:add(
-      v.options.icons and require("lsp-tools.ui.icons").prefix("directory", row.value or "", "") or "",
-      prefix .. "Directory"
-    )
     line:add(label(row.value, v), prefix .. "Directory")
   else
     line:add(row.label, prefix .. "Title")
   end
-  line:add("  " .. row.count, prefix .. "Count")
+  line:add(" " .. row.count, prefix .. "Count")
+  return closed_icon
 end
 local function metadata(line, item, v)
   if
@@ -179,6 +179,7 @@ function M.layout(v)
     row_lines = {},
     fold_levels = {},
     fold_ranges = {},
+    closed_icons = {},
   }
   local guides = {}
   local groups = {}
@@ -223,7 +224,7 @@ function M.layout(v)
       local range = { key = row.key, first = #out.lines + 1, depth = row.depth + 1 }
       groups[#groups + 1] = range
       out.fold_ranges[#out.fold_ranges + 1] = range
-      group(line, row, v)
+      out.closed_icons[range.first] = group(line, row, v)
       push(line, row)
     end
     guides[row.depth] = not row.last
@@ -233,14 +234,14 @@ function M.layout(v)
   end
   if #out.lines == 0 then
     local line = builder()
-    line:add("  No matching results", prefix .. "Meta")
+    line:add("No matching results", prefix .. "Meta")
     push(line)
   end
   if v.status and v.status ~= "" then
     push(builder())
     for _, message in ipairs(vim.split(v.status, " · ", { plain = true })) do
       local line = builder()
-      line:add("  " .. message, prefix .. "Meta")
+      line:add(message, prefix .. "Meta")
       push(line)
     end
   end

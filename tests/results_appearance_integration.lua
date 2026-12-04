@@ -62,9 +62,10 @@ local function run()
   vim.cmd("redraw!")
   local lines = api.nvim_buf_get_lines(v.out, 0, -1, false)
   assert(
-    lines[1]:find(" lua/results", 1, true),
-    "directory path is relative to source cwd, including symlink aliases"
+    vim.startswith(lines[1], " lua/results"),
+    "directory path follows source cwd and starts at the left margin with an open folder"
   )
+  assert(vim.startswith(lines[2], "   init.lua"), "file group is indented and uses an open folder")
   assert(not vim.wo[v.win].wrap and vim.wo[v.win].cursorline, "compact list window options")
   local function attr(needle)
     local byte = assert(lines[first]:find(needle, 1, true))
@@ -101,10 +102,7 @@ local function run()
   for col = at.col, at.col + api.nvim_win_get_width(v.win) - 1 do
     caption = caption .. vim.fn.screenstring(at.row, col)
   end
-  assert(
-    caption:find("", 1, true) and caption:find("init.lua", 1, true),
-    "native closed fold retains the styled file caption"
-  )
+  assert(vim.startswith(caption, "   init.lua"), "native closed fold retains the styled file caption")
   local header = lines[folded]
   local name_col = at.col + vim.fn.strdisplaywidth(header:sub(1, assert(header:find("init.lua", 1, true)) - 1))
   local count_col = at.col + vim.fn.strdisplaywidth(header:sub(1, assert(header:find("2$")) - 1))

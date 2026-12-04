@@ -786,11 +786,11 @@ LSP sections. `za`, `zc`/`zo`, `zC`/`zO`, `zM`/`zR`, `zm`/`zr`, `zj`/`zk`, and
 stay in the buffer. Native searches can open matching folds, and result
 navigation opens only the target's ancestors. Live refreshes, filtering and
 reopening preserve foldlevel and nested closed/open states by group identity,
-including children of a closed parent. Fold captions retain the group's icons,
-colors and result count.
+including children of a closed parent. A folder icon shows whether each group
+is open or closed. Fold captions retain the group's colors and result count.
 
 The Trouble-inspired layout puts the title, count and active filters in the
-winbar. The body uses file icons, tree guides and multiline messages, with
+winbar. The body uses indented groups, tree guides and multiline messages, with
 muted source/code/position metadata and severity-colored icons. Paths are
 relative to the source window's cwd; file groups retain directory context for
 duplicate names. `icons = false`, `indent_guides = false`, or `multiline =
