@@ -85,7 +85,7 @@ local function run()
   wait(function()
     return text():find("Comparison with the Existing Methods", 1, true) ~= nil
   end, "real TeXquill provides Beamer structure")
-  assert(vim.wo[win].winbar:find("Compact"), "TeX defaults to compact mode")
+  assert(vim.wo[win].statusline:find("Compact"), "TeX defaults to compact mode")
   for _, name in ipairs({
     "Progress",
     "Test",
@@ -99,7 +99,7 @@ local function run()
   api.nvim_set_current_win(win)
   key("<Space>m")
   wait(function()
-    return vim.wo[win].winbar:find("All") and text():find("Our method", 1, true)
+    return vim.wo[win].statusline:find("All") and text():find("Our method", 1, true)
   end, "Space m opens all symbols and restores lists")
   local leaf = "uses an easy-to-implement function as the bias"
   local row, indent, frame_indent
@@ -134,7 +134,7 @@ local function run()
   api.nvim_set_current_win(win)
   key("<Space>m")
   wait(function()
-    return vim.wo[win].winbar:find("Compact") and not text():find(leaf, 1, true)
+    return vim.wo[win].statusline:find("Compact") and not text():find(leaf, 1, true)
   end, "Space m restores the compact view")
   marks = api.nvim_buf_get_extmarks(out, ns, 0, -1, {})
   assert(

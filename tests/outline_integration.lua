@@ -84,8 +84,8 @@ local function run()
     return text():find(title)
   end, "real LSP returns the main symbol")
   assert(api.nvim_get_current_win() == source, "initial focus preserved")
-  assert(vim.wo[win].winbar:find("Compact"), "opens the configured compact view")
-  local function check_gutter()
+  assert(vim.wo[win].statusline:find("Compact"), "the footer shows the configured compact view")
+  local function check_gutter(expected_mode)
     assert(vim.wo[win].statuscolumn == "", "outline clears inherited statuscolumn")
     assert(vim.wo[source].statuscolumn == source_statuscolumn, "source retains statuscolumn")
     if tui then
@@ -94,10 +94,21 @@ local function run()
       local cell = vim.fn.screenpos(win, 1, 1)
       assert(cell.col == left, "outline starts at the left edge without empty gutter columns")
       assert(vim.fn.getwininfo(win)[1].textoff == 0, "outline gutter occupies no screen columns")
+      local width = api.nvim_win_get_width(win)
+      local function screen_line(row)
+        local cells = {}
+        for col = left, left + width - 1 do
+          cells[#cells + 1] = vim.fn.screenstring(row, col)
+        end
+        return table.concat(cells)
+      end
+      local before, after = screen_line(cell.row - 1):match("^( *)Outline( *)$")
+      assert(before and math.abs(#before - #after) <= 1, "the winbar shows only the centered Outline title")
+      local bottom = cell.row + vim.fn.winheight(win)
+      assert(screen_line(bottom):find("^" .. expected_mode), "the mode is in the bottom row")
     end
   end
-  check_gutter()
-  assert(not vim.wo[win].winbar:find("Invalid"), "successful response has no error status")
+  check_gutter("Compact")
   local function key(value)
     if tui then
       api.nvim_input(vim.keycode(value))
@@ -147,7 +158,7 @@ local function run()
   wait(function()
     return api.nvim_buf_line_count(out) == before
   end, "real key expands subtree")
-  check_gutter()
+  check_gutter(tex and "Compact" or "All")
   if tex then
     key("<LocalLeader>m")
     wait(function()
@@ -167,13 +178,13 @@ local function run()
   wait(function()
     return text():find(tex and "Updated" or "updated") ~= nil
   end, "editing refreshes actual LSP symbols")
-  check_gutter()
+  check_gutter(tex and "Compact" or "All")
   local cursor = api.nvim_win_get_cursor(source)
   api.nvim_set_current_win(win)
   if not tex then
     key("<LocalLeader>m")
     wait(function()
-      return vim.wo[win].winbar:find("Compact") and not text():find("updated")
+      return vim.wo[win].statusline:find("Compact") and not text():find("updated")
     end, "switch back to compact code symbols")
   end
   key("<LocalLeader>q")

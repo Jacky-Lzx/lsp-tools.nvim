@@ -130,10 +130,12 @@ vim.lsp.buf_is_attached = function(_, id)
 end
 local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
 local source_statuscolumn = "%#LineNr#      "
+local source_statusline = "Source %= %l"
 vim.o.statuscolumn = source_statuscolumn
+vim.wo[win][0].statusline = source_statusline
 vim.wo[win][0].colorcolumn = "40,80"
 vim.wo[win][0].cursorcolumn = true
-api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".tex")
+api.nvim_buf_set_name(buf, vim.fn.tempname() .. "-100%.tex")
 api.nvim_buf_set_lines(buf, 0, -1, false, lines)
 vim.bo[buf].filetype = fixture_filetype
 local seen_context
@@ -158,6 +160,13 @@ tools.setup({
 })
 local outwin = tools.open_outline()
 local out = api.nvim_win_get_buf(outwin)
+local function footer(winid)
+  return api.nvim_eval_statusline(vim.wo[winid].statusline, {
+    winid = winid,
+    maxwidth = api.nvim_win_get_width(winid),
+  }).str
+end
+
 local ok, err = pcall(require("lsp-tools.outline").setup, { debounce = 0 })
 check(not ok and tostring(err):find("outline.debounce", 1, true), "outline rejects zero debounce")
 check(api.nvim_win_is_valid(outwin) and api.nvim_win_get_buf(outwin) == out, "invalid setup preserves the sidebar")
@@ -166,15 +175,24 @@ check(vim.bo[out].filetype == "lsp-tools-outline" and not vim.bo[out].modifiable
 check(vim.wo[outwin].statuscolumn == "", "sidebar clears inherited custom statuscolumn")
 check(vim.wo[outwin].colorcolumn == "" and not vim.wo[outwin].cursorcolumn, "sidebar clears source guides")
 check(vim.wo[win].statuscolumn == source_statuscolumn, "source keeps its custom statuscolumn")
+check(vim.wo[win].statusline == source_statusline, "source keeps its custom statusline")
 check(calls[1].method == "textDocument/documentSymbol", "requests document symbols")
+local title = api.nvim_eval_statusline(vim.wo[outwin].winbar, {
+  winid = outwin,
+  use_winbar = true,
+  maxwidth = api.nvim_win_get_width(outwin),
+}).str
+local left, right = title:match("^( *)Outline( *)$")
+check(left and math.abs(#left - #right) <= 1, "winbar contains only the centered title")
+check(footer(outwin):find("^Loading"), "loading is shown in the footer")
 calls[1].callback(nil, symbols)
 flush()
 check(
-  api.nvim_buf_line_count(out) == 2 and vim.wo[outwin].winbar:find("Compact"),
+  api.nvim_buf_line_count(out) == 2 and footer(outwin):find("^Compact"),
   "the filetype filter defaults to compact mode"
 )
 check(seen_context.bufnr == buf and seen_context.filetype == fixture_filetype, "filter gets source context")
-check(not vim.wo[outwin].winbar:find("Invalid"), "successful result has no error status")
+check(footer(outwin):find("100%.tex", 1, true), "footer shows the source filename with a literal percent sign")
 local compact_lines = api.nvim_buf_get_lines(out, 0, -1, false)
 check(
   compact_lines[1] == "󰅪 Chapter" and compact_lines[2] == " 󰅪 Child",
@@ -283,7 +301,7 @@ api.nvim_set_current_win(outwin)
 feed("<LocalLeader>r")
 check(
   vim.wait(200, function()
-    return vim.wo[outwin].winbar:find("timed out") ~= nil
+    return footer(outwin):find("timed out") ~= nil
   end, 5),
   "request timeout is visible"
 )
@@ -296,7 +314,7 @@ flush()
 check(not api.nvim_win_is_valid(outwin), "late reply after close does not reopen sidebar")
 clients = {}
 local unsupported = tools.open_outline()
-check(vim.wo[unsupported].winbar:find("No documentSymbol provider"), "unsupported server explains missing capability")
+check(footer(unsupported):find("No symbol provider"), "unsupported server explains missing capability")
 api.nvim_win_close(unsupported, true)
 flush()
 check(tools.open_outline(), "external close allows reopening")
@@ -304,6 +322,7 @@ tools.close_outline()
 clients = { c }
 local first_tab = api.nvim_get_current_tabpage()
 local first_source = api.nvim_get_current_win()
+vim.wo[first_source][0].statusline = source_statusline
 vim.wo[first_source][0].colorcolumn = "40,80"
 vim.wo[first_source][0].cursorcolumn = true
 local first = tools.open_outline()
@@ -328,12 +347,14 @@ feed("<CR>")
 check(api.nvim_get_current_win() ~= first and api.nvim_win_get_buf(0) == other, "jump recreates closed source window")
 local recovered = api.nvim_get_current_win()
 check(vim.wo[recovered].statuscolumn == source_statuscolumn, "recreated source restores its custom statuscolumn")
+check(vim.wo[recovered].statusline == source_statusline, "recreated source restores its custom statusline")
 check(vim.wo[recovered].colorcolumn == "40,80" and vim.wo[recovered].cursorcolumn, "recreated source restores guides")
 api.nvim_set_current_win(first)
 api.nvim_win_close(recovered, true)
 feed("<LocalLeader>q")
 check(vim.bo.filetype ~= "lsp-tools-outline", "closing the last sidebar restores a normal buffer")
 check(vim.wo.statuscolumn == source_statuscolumn, "closing the last sidebar restores the source statuscolumn")
+check(vim.wo.statusline == source_statusline, "closing the last sidebar restores the source statusline")
 check(
   not api.nvim_buf_is_valid(api.nvim_win_get_buf(first)) or api.nvim_win_get_buf(first) == other,
   "last-window close preserves source buffer"
@@ -366,8 +387,7 @@ assert(
 calls[#calls].callback(nil, { { name = "Title", kind = kind.String, range = range(0, 0, 0, 7) } })
 flush()
 check(
-  vim.wo[custom].winbar:find("All")
-    and api.nvim_buf_get_lines(api.nvim_win_get_buf(custom), 0, 1, false)[1]:find("Title"),
+  footer(custom):find("^All") and api.nvim_buf_get_lines(api.nvim_win_get_buf(custom), 0, 1, false)[1]:find("Title"),
   "Markdown keeps headings reported as strings in the default outline"
 )
 local custom_buf = api.nvim_win_get_buf(custom)

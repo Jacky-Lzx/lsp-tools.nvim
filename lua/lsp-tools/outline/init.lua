@@ -1,6 +1,7 @@
 local M = {}
 
 local plugin_context = require("lsp-tools.context")
+local footer = require("base_tools.footer")
 local split = require("base_tools.split")
 local timer = require("base_tools.timer")
 local api = vim.api
@@ -19,11 +20,12 @@ local group, watch
 local window_options = window.options({
   wrap = false,
   cursorline = true,
+  winbar = "%=%<Outline%=",
   winfixwidth = true,
 })
 
 local function source_options(win)
-  local options = { winbar = vim.wo[win].winbar }
+  local options = { statusline = vim.wo[win][0].statusline }
   for key in pairs(window_options) do
     options[key] = vim.wo[win][key]
   end
@@ -137,13 +139,13 @@ render = function(s)
     lines[#lines + 1] = text .. detail
     marks[#marks + 1] = { #prefix, #text, hl }
   end
-  if #lines == 0 then
+  if #lines == 0 and not s.status then
     local message = "No symbols"
     if s.doc and #s.doc.roots > 0 and mode ~= "all" then
       local key = (s.bindings.actions.mode or {})[1]
       message = key and "No matches · " .. require("lsp-tools.ui.keymaps").label(key) .. " for all" or "No matches"
     end
-    lines = { s.status or message }
+    lines = { message }
   end
   panel.write(s, lines)
   api.nvim_buf_clear_namespace(s.out, ns, 0, -1)
@@ -157,11 +159,7 @@ render = function(s)
     end
   end
   local name = s.buf and vim.fn.fnamemodify(api.nvim_buf_get_name(s.buf), ":t") or ""
-  vim.wo[s.win].winbar = (" Outline · %s · %s%s"):format(
-    clean(name):gsub("%%", "%%%%"),
-    mode_labels[mode],
-    s.status and " · " .. clean(s.status):gsub("%%", "%%%%") or ""
-  )
+  s.footer:update({ left = s.status or mode_labels[mode], right = name })
   update_current(s)
 end
 
@@ -173,7 +171,7 @@ refresh = function(s)
   local client = document_symbols.select_client(s.buf, config, s.doc and s.doc.client_id)
   if not client then
     s.doc = nil
-    s.status = "No documentSymbol provider"
+    s.status = "No symbol provider"
     render(s)
     return
   end
@@ -198,7 +196,7 @@ refresh = function(s)
       elseif response.failure == "send" then
         message = "Request failed"
       end
-      s.status = "Symbols: " .. clean(message)
+      s.status = clean(message)
     else
       local old = s.doc or s.docs[buf]
       local ok, roots =
@@ -260,6 +258,9 @@ close = function(s, native_close)
   s.closed = true
   if s.bindings then
     s.bindings:close_help()
+  end
+  if s.footer then
+    s.footer:close()
   end
   sessions[s.tab] = nil
   if not next(sessions) and group then
@@ -409,8 +410,9 @@ function M.open(opts)
   })
   local win, out = s.split.win, s.split.buf
   s.win, s.out = win, out
-  sessions[tab] = s
   width(s)
+  s.footer = footer.attach(win, { context = plugin_context })
+  sessions[tab] = s
   s.bindings = require("lsp-tools.ui.keymaps").new(out, vim.tbl_extend("force", {}, config, opts))
   s.bindings:map("help", "<LocalLeader>?", function()
     s.bindings:show_help(s.win)
