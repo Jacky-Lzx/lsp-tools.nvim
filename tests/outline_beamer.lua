@@ -97,10 +97,10 @@ local function run()
   end
   assert(not text():find("itemize") and not text():find("Our method"), "compact hides list content")
   api.nvim_set_current_win(win)
-  key("<Space>m")
+  key("m")
   wait(function()
     return vim.wo[win].statusline:find("All") and text():find("Our method", 1, true)
-  end, "Space m opens all symbols and restores lists")
+  end, "m opens all symbols and restores lists")
   local leaf = "uses an easy-to-implement function as the bias"
   local row, indent, frame_indent
   for index, line in ipairs(lines()) do
@@ -132,10 +132,10 @@ local function run()
   local marks = api.nvim_buf_get_extmarks(out, ns, 0, -1, {})
   assert(#marks == 1 and marks[1][2] == row - 1, "current item is highlighted")
   api.nvim_set_current_win(win)
-  key("<Space>m")
+  key("m")
   wait(function()
     return vim.wo[win].statusline:find("Compact") and not text():find(leaf, 1, true)
-  end, "Space m restores the compact view")
+  end, "m restores the compact view")
   marks = api.nvim_buf_get_extmarks(out, ns, 0, -1, {})
   assert(
     #marks == 1 and lines()[marks[1][2] + 1]:find("Comparison with the Existing Methods", 1, true),

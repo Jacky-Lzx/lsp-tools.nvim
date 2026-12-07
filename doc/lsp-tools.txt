@@ -1243,7 +1243,7 @@ the server supplies their hierarchy. Set `mode = "compact"` to use this view
 by default with unregistered filetypes.
 
 `sections` and `structure` use filetype filters and fall back to `all` when
-unavailable. Press `<LocalLeader>m` to switch between `all` and the configured
+unavailable. Press `m` in the sidebar to switch between `all` and the configured
 filtered view. If the configured view opens in `all`, the alternate view is
 the filetype's filtered default or `compact`. When a filter hides a parent,
 matching descendants appear under the nearest visible ancestor.
@@ -1302,7 +1302,7 @@ Inside the sidebar:
   `h`, `zc`, `<LocalLeader>h` — Collapse, or move to the visible parent
   `zo`, `<LocalLeader>l` — Expand, or move to the first child
   `zM`, `zR` — Collapse / expand all
-  `<LocalLeader>m` — Toggle the filtered view and all symbols
+  `m` — Toggle the filtered view and all symbols
   `<LocalLeader>r` — Refresh from the language server
   `<LocalLeader>q`, `Esc` — Close and return to the source
 

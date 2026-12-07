@@ -438,7 +438,7 @@ function M.open(opts)
   s.bindings:map("refresh", "<LocalLeader>r", function()
     refresh(s)
   end, "Refresh symbols")
-  s.bindings:map("mode", "<LocalLeader>m", function()
+  s.bindings:map("mode", "m", function()
     if s.doc then
       s.doc.show_all = s.mode ~= "all"
       render(s)
