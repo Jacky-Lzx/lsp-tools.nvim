@@ -89,7 +89,11 @@ check(filters.view(context, "auto") == "all", "clearing a registration restores 
 tools.register_outline_filters(fixture_filetype, {
   default_mode = "outer-symbols",
   breadcrumbs_default_mode = "all",
-  modes = { ["outer-symbols"] = { label = "Outer Symbols", include = namespaces } },
+  modes = {
+    ["outer-symbols"] = { label = "Outer Symbols", include = namespaces },
+    alphabetical = { include = filter_children },
+    compact = { include = namespaces },
+  },
 })
 local label
 mode, include, label = filters.view(context, "auto")
@@ -97,8 +101,13 @@ check(
   mode == "outer-symbols" and label == "Outer Symbols" and include(roots[1]),
   "custom view supplies its label and filter"
 )
-check(filters.view(context, "outer-symbols", true) == "all", "custom view toggles to all")
-check(filters.view(context, "outer-symbols", false) == "outer-symbols", "custom view toggles back from all")
+check(filters.next_mode(fixture_filetype, "compact") == "alphabetical", "compact leads into sorted custom modes")
+check(filters.next_mode(fixture_filetype, "alphabetical") == "outer-symbols", "cycling skips the compact override")
+check(filters.next_mode(fixture_filetype, "outer-symbols") == "all", "all follows the last custom mode")
+check(filters.next_mode(fixture_filetype, "all") == "compact", "the cycle wraps to compact")
+check(filters.next_mode("lua", "compact") == "all", "filetypes without custom modes use the two built-ins")
+check(filters.view(context, "all", "outer-symbols") == "outer-symbols", "selected mode overrides the initial mode")
+check(filters.view(context, "compact", "missing") == "compact", "a removed mode falls back to configuration")
 check(filters.view({ bufnr = 1, filetype = "lua" }, "outer-symbols") == "all", "custom view is filetype-local")
 check(not filters.breadcrumbs(context, "auto"), "Breadcrumbs has a separate automatic default")
 check(filters.breadcrumbs(context, "outer-symbols")(roots[1]), "Breadcrumbs accepts the same registered mode")
@@ -244,8 +253,10 @@ end
 api.nvim_set_current_win(outwin)
 check(vim.fn.maparg("m", "n", false, true).buffer == 1, "mode mapping is local to the outline buffer")
 check(vim.fn.maparg("<LocalLeader>m", "n") == "", "outline leaves the leader prefix available")
+local requests_before_mode = #calls
 feed("m")
-check(api.nvim_buf_line_count(out) == 3, "toggle all symbols")
+check(api.nvim_buf_line_count(out) == 3, "cycle to all symbols")
+check(#calls == requests_before_mode, "cycling uses cached symbols")
 check(api.nvim_buf_get_lines(out, 0, 1, false)[1]:find("section"), "all-symbol rows show details")
 check(name_highlight(1, "macro", "Function"), "function names receive their own semantic color")
 local expanded_root = api.nvim_buf_get_lines(out, 0, 1, false)[1]
@@ -285,6 +296,7 @@ clients = { c }
 calls[#calls].callback(nil, symbols)
 flush()
 check(api.nvim_buf_line_count(out) == 1, "manual folds survive refresh")
+check(footer(outwin):find("^All"), "the selected mode survives refresh")
 feed("zR")
 feed("<LocalLeader>r")
 local stale = calls[#calls]

@@ -132,17 +132,27 @@ local function bind_filter(mode, context)
   end
 end
 
-function M.view(context, configured_mode, show_all)
+function M.view(context, configured_mode, selected_mode)
   local spec = for_filetype(context.filetype)
-  local mode = resolve_mode(spec, configured_mode, spec.default_mode)
-  if show_all == true then
-    mode = "all"
-  elseif show_all == false and mode == "all" then
-    mode = spec.default_mode ~= "all" and spec.default_mode or "compact"
-  end
-
+  local mode = (spec.modes[selected_mode] or builtins[selected_mode]) and selected_mode
+    or resolve_mode(spec, configured_mode, spec.default_mode)
   local definition = spec.modes[mode] or builtins[mode]
   return mode, bind_filter(definition, context), definition.label
+end
+
+function M.next_mode(filetype, mode)
+  if mode == "all" then
+    return "compact"
+  end
+
+  local names = vim.tbl_keys(for_filetype(filetype).modes)
+  table.sort(names)
+  for _, name in ipairs(names) do
+    if name ~= "compact" and (mode == "compact" or name > mode) then
+      return name
+    end
+  end
+  return "all"
 end
 
 function M.breadcrumbs(context, configured_mode)

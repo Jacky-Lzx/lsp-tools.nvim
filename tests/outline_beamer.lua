@@ -97,10 +97,17 @@ local function run()
   end
   assert(not text():find("itemize") and not text():find("Our method"), "compact hides list content")
   api.nvim_set_current_win(win)
-  key("m")
-  wait(function()
-    return vim.wo[win].statusline:find("All") and text():find("Our method", 1, true)
-  end, "m opens all symbols and restores lists")
+  for _, mode in ipairs({ "Sections", "Structure", "All" }) do
+    key("m")
+    wait(function()
+      return vim.wo[win].statusline:find("^" .. mode)
+    end, "m advances to " .. mode)
+    if mode == "Sections" then
+      assert(text():find("Progress", 1, true) and not text():find("Our method", 1, true), "Sections hides list content")
+    else
+      assert(text():find("Our method", 1, true), mode .. " includes list content")
+    end
+  end
   local leaf = "uses an easy-to-implement function as the bias"
   local row, indent, frame_indent
   for index, line in ipairs(lines()) do
@@ -135,7 +142,7 @@ local function run()
   key("m")
   wait(function()
     return vim.wo[win].statusline:find("Compact") and not text():find(leaf, 1, true)
-  end, "m restores the compact view")
+  end, "m wraps from all to compact")
   marks = api.nvim_buf_get_extmarks(out, ns, 0, -1, {})
   assert(
     #marks == 1 and lines()[marks[1][2] + 1]:find("Comparison with the Existing Methods", 1, true),

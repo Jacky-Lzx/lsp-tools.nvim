@@ -50,6 +50,10 @@ local function source(win)
   end
 end
 
+local function source_filetype(s)
+  return s.buf and api.nvim_buf_is_valid(s.buf) and vim.bo[s.buf].filetype or ""
+end
+
 local function alive(s)
   return not s.closed and s.split:valid() and sessions[s.tab] == s
 end
@@ -123,9 +127,8 @@ render = function(s)
     local entry = s.rows[api.nvim_win_get_cursor(s.win)[1]]
     selected = entry and entry.node.key
   end
-  local filetype = s.buf and api.nvim_buf_is_valid(s.buf) and vim.bo[s.buf].filetype or ""
-  local mode, include, label =
-    filters.view({ bufnr = s.buf, filetype = filetype }, config.mode, s.doc and s.doc.show_all)
+  local context = { bufnr = s.buf, filetype = source_filetype(s) }
+  local mode, include, label = filters.view(context, config.mode, s.doc and s.doc.mode)
   s.rows = s.doc and model.rows(s.doc.roots, s.doc.folds, include) or {}
   s.mode, s.include = mode, include
   local lines, marks = {}, {}
@@ -143,7 +146,7 @@ render = function(s)
     local message = "No symbols"
     if s.doc and #s.doc.roots > 0 and mode ~= "all" then
       local key = (s.bindings.actions.mode or {})[1]
-      message = key and "No matches · " .. require("lsp-tools.ui.keymaps").label(key) .. " for all" or "No matches"
+      message = key and "No matches · " .. require("lsp-tools.ui.keymaps").label(key) .. " next" or "No matches"
     end
     lines = { message }
   end
@@ -207,7 +210,7 @@ refresh = function(s)
         uri = snapshot.uri,
         client_id = client.id,
         folds = old and old.folds or {},
-        show_all = old and old.show_all,
+        mode = old and old.mode,
       }
       s.docs[buf] = s.doc
       s.status = nil
@@ -440,10 +443,10 @@ function M.open(opts)
   end, "Refresh symbols")
   s.bindings:map("mode", "m", function()
     if s.doc then
-      s.doc.show_all = s.mode ~= "all"
+      s.doc.mode = filters.next_mode(source_filetype(s), s.mode)
       render(s)
     end
-  end, "Toggle filtered view / all symbols")
+  end, "Cycle outline modes")
   s.bindings:map("close", { "<Esc>", "<LocalLeader>q" }, function()
     close(s)
   end, "Close outline")

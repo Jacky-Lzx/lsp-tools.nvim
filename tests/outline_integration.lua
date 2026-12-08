@@ -160,14 +160,17 @@ local function run()
   end, "real key expands subtree")
   check_gutter(tex and "Compact" or "All")
   if tex then
+    for _, mode in ipairs({ "Sections", "Structure", "All" }) do
+      key("m")
+      wait(function()
+        return vim.wo[win].statusline:find("^" .. mode)
+      end, "m advances to " .. mode)
+    end
+    assert(text():find("mycmd"), "all mode includes macro definition")
     key("m")
     wait(function()
-      return text():find("mycmd") ~= nil
-    end, "all mode includes macro definition")
-    key("m")
-    wait(function()
-      return not text():find("mycmd")
-    end, "switch back to compact headings")
+      return vim.wo[win].statusline:find("^Compact") and not text():find("mycmd")
+    end, "m wraps to compact headings")
   end
   api.nvim_set_current_win(source)
   local changed = vim.deepcopy(lines)
