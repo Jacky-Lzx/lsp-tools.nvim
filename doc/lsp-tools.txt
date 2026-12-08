@@ -1151,7 +1151,7 @@ Set `breadcrumbs.winbar = true` to enable the built-in winbar.
         separator = " › ",
         debounce = 200,      -- milliseconds after document edits
         request_timeout = 3000,
-        mode = "all",       -- "all" (default), "auto", or "sections"
+        mode = "all",       -- "all" (default), "auto", or a registered mode
         -- client_name = "rust_analyzer",
         -- client_filter = function(client, bufnr) return true end,
         icons = {
@@ -1178,8 +1178,11 @@ statusline's `g:statusline_winid` is honored when no window is given.
 
 Breadcrumbs share the outline's built-in icons, semantic highlights, position
 conversion, and hierarchy rules. Each module's icon overrides are independent.
-The default `all` mode includes every enclosing symbol. The `auto` and
-`sections` modes use the filetype's `sections` predicate when available.
+The default `all` mode includes every enclosing symbol. The `auto` mode
+uses the filetype's `breadcrumbs_default_mode` or falls back to `all`.
+An explicit mode name selects a filter registered for the filetype, or
+falls back to `all` when unavailable. The built-in `compact` filter is also
+available.
 See |lsp-tools.register_outline_filters()|.
 Flat `SymbolInformation` results do not gain invented parents from
 `containerName`.
@@ -1224,7 +1227,7 @@ status; there is no Tree-sitter fallback in this version.
         follow_cursor = true,
         debounce = 200,       -- milliseconds after source edits
         request_timeout = 3000,
-        mode = "auto",        -- "auto", "all", "compact", "sections", "structure"
+        mode = "auto",        -- "auto", "all", "compact", or a registered mode
         -- client_name = "my-server", -- optional provider preference/filter
         -- client_filter = function(client, bufnr) return true end,
         icons = {            -- optional overrides of the built-in symbol icons
@@ -1242,7 +1245,7 @@ Symbols nested inside a function, method, or constructor are omitted when
 the server supplies their hierarchy. Set `mode = "compact"` to use this view
 by default with unregistered filetypes.
 
-`sections` and `structure` use filetype filters and fall back to `all` when
+Custom mode names select a filetype filter and fall back to `all` when
 unavailable. Press `m` in the sidebar to switch between `all` and the configured
 filtered view. If the configured view opens in `all`, the alternate view is
 the filetype's filtered default or `compact`. When a filter hides a parent,
@@ -1254,19 +1257,32 @@ Register filters for a Neovim filetype with:
 >lua
     local kind = vim.lsp.protocol.SymbolKind
     require("lsp-tools").register_outline_filters("example", {
-      default_mode = "sections",
-      sections = function(node, ctx)
-        return node.kind == kind.Namespace
-      end,
+      default_mode = "namespaces",
+      breadcrumbs_default_mode = "namespaces",
+      modes = {
+        namespaces = {
+          label = "Namespaces",
+          include = function(node, ctx)
+            return node.kind == kind.Namespace
+          end,
+        },
+      },
     })
 <
-A specification may define `compact`, `sections`, and `structure`. Each is
-a predicate `function(node, ctx): boolean`. It receives a read-only symbol
+`modes` maps nonempty names to definitions. The names `auto` and `all`
+are reserved. A filetype can supply its own `compact` definition.
+`label` is optional and defaults to the mode name with an initial capital.
+`include` is a predicate `function(node, ctx): boolean`. It receives a read-only symbol
 node with `name`, `kind`, `detail`, `parent`, `children`, `range`,
 `position`, and `key`. Locations use one-based lines and zero-based byte
 columns. The context contains the source `bufnr` and `filetype`. The same
 predicate is used for row visibility and current-symbol highlighting.
-`default_mode` can be `all`, `compact`, or a mode defined in the spec.
+The two optional defaults select a mode for `outline.mode = "auto"` and
+`breadcrumbs.mode = "auto"` respectively. Each may name `all`, `compact`,
+or a mode defined in the spec. The defaults are `all`.
+Legacy top-level predicates such as `sections = fn` are still accepted.
+A legacy `sections` predicate also remains the Breadcrumbs automatic
+default unless `breadcrumbs_default_mode` is set.
 
 A filetype plugin can also return the same specification from
 `lua/lsp-tools/outline/filters/<filetype>.lua` on the runtime path. This works

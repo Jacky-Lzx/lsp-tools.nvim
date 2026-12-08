@@ -223,13 +223,24 @@ reply({
     },
   },
 })
-check(text() == "Alpha › macro", "auto includes all scopes without a registered sections filter")
+check(text() == "Alpha › macro", "auto includes all scopes without a registered default")
 tools.register_outline_filters(filetype, {
   sections = function(node)
     return node.kind == vim.lsp.protocol.SymbolKind.Namespace
   end,
 })
-check(text() == "Alpha", "auto uses the filetype's registered sections filter")
+check(text() == "Alpha", "auto supports a legacy sections filter")
+tools.register_outline_filters(filetype, {
+  breadcrumbs_default_mode = "scopes",
+  modes = {
+    scopes = {
+      include = function(node)
+        return node.kind == vim.lsp.protocol.SymbolKind.Namespace
+      end,
+    },
+  },
+})
+check(text() == "Alpha", "auto uses a filetype plugin's named default")
 check(tools.breadcrumbs({ winid = win }):find("§ Alpha", 1, true), "icons accept partial string overrides")
 tools.register_outline_filters(filetype, nil)
 local float = api.nvim_open_win(buf, false, { relative = "editor", row = 2, col = 2, width = 20, height = 3 })
@@ -279,6 +290,6 @@ second.request = request
 check(calls[#calls].cancelled and text() == "", "disabling during request submission cancels the returned request")
 
 check(not pcall(setup, { request_timeout = 0 }), "invalid timeout rejected")
-check(not pcall(setup, { mode = "bad" }), "invalid mode rejected")
+check(not pcall(setup, { mode = "" }), "empty mode name rejected")
 print(("lsp-tools breadcrumbs: %d assertions passed"):format(count))
 vim.cmd("qa!")

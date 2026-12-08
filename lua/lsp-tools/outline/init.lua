@@ -14,7 +14,6 @@ local ns = api.nvim_create_namespace("lsp-tools.outline")
 local current_ns = api.nvim_create_namespace("lsp-tools.outline.current")
 local current_line_priority = 90
 local config
-local mode_labels = { compact = "Compact", sections = "Sections", structure = "Structure", all = "All" }
 local sessions = {}
 local group, watch
 local window_options = window.options({
@@ -125,7 +124,8 @@ render = function(s)
     selected = entry and entry.node.key
   end
   local filetype = s.buf and api.nvim_buf_is_valid(s.buf) and vim.bo[s.buf].filetype or ""
-  local mode, include = filters.view({ bufnr = s.buf, filetype = filetype }, config.mode, s.doc and s.doc.show_all)
+  local mode, include, label =
+    filters.view({ bufnr = s.buf, filetype = filetype }, config.mode, s.doc and s.doc.show_all)
   s.rows = s.doc and model.rows(s.doc.roots, s.doc.folds, include) or {}
   s.mode, s.include = mode, include
   local lines, marks = {}, {}
@@ -159,7 +159,7 @@ render = function(s)
     end
   end
   local name = s.buf and vim.fn.fnamemodify(api.nvim_buf_get_name(s.buf), ":t") or ""
-  s.footer:update({ left = s.status or mode_labels[mode], right = name })
+  s.footer:update({ left = s.status or label, right = name })
   update_current(s)
 end
 

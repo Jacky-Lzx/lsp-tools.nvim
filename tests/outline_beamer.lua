@@ -146,6 +146,19 @@ local function run()
     return not api.nvim_win_is_valid(win)
   end, "q closes the outline")
   assert(vim.deep_equal(original, api.nvim_buf_get_lines(buf, 0, -1, false)), "presentation source stays unchanged")
+  tools.update({ outline = { mode = "structure" }, breadcrumbs = { mode = "auto" } })
+  win = assert(tools.open_outline())
+  out = api.nvim_win_get_buf(win)
+  wait(function()
+    return vim.wo[win].statusline:find("^Structure") and text():find(leaf, 1, true)
+  end, "tex-tools supplies the configured structure mode and its label")
+  wait(function()
+    return tools.breadcrumbs({ color = false, icons = false }):find("Progress", 1, true)
+  end, "tex-tools supplies the Breadcrumbs automatic mode")
+  assert(
+    not tools.breadcrumbs({ color = false, icons = false }):find(leaf, 1, true),
+    "automatic Breadcrumbs omits items"
+  )
   tools.setup({
     code_actions = false,
     references = false,

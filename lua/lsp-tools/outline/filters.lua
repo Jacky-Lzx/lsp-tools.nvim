@@ -3,8 +3,7 @@ local M = {}
 local registered = {}
 local discovered = {}
 local missing = {}
-local empty = {}
-local filter_modes = { compact = true, sections = true, structure = true }
+local empty = { modes = {}, default_mode = "all", breadcrumbs_default_mode = "all" }
 
 local kind = vim.lsp.protocol.SymbolKind
 local callables = {
@@ -39,22 +38,55 @@ local function compact(node)
   return true
 end
 
-local function supports(mode, filters)
-  return mode == "all" or mode == "compact" or filter_modes[mode] and filters[mode] ~= nil
+local builtins = {
+  all = { label = "All" },
+  compact = { label = "Compact", include = compact },
+}
+
+local function add_mode(modes, name, mode)
+  assert(type(name) == "string" and name ~= "" and name ~= "auto" and name ~= "all", "invalid outline mode name")
+  assert(not modes[name], "duplicate outline mode: " .. name)
+  assert(type(mode) == "table" and type(mode.include) == "function", "outline mode needs an include filter: " .. name)
+  local label = mode.label
+  assert(label == nil or type(label) == "string" and label ~= "", "invalid outline mode label: " .. name)
+  modes[name] = { label = label or name:gsub("^%l", string.upper), include = mode.include }
+end
+
+local function default_mode(modes, name, fallback, field)
+  if name == nil then
+    return fallback
+  end
+  assert(type(name) == "string" and (modes[name] or builtins[name]), "invalid outline filter " .. field)
+  return name
 end
 
 local function validate(spec)
   assert(type(spec) == "table", "outline filters must be a table")
+  assert(spec.modes == nil or type(spec.modes) == "table", "outline modes must be a table")
 
+  local modes = {}
+  for name, mode in pairs(spec.modes or {}) do
+    add_mode(modes, name, mode)
+  end
+  -- Accept the flat predicate form used by existing filetype adapters.
   for name, value in pairs(spec) do
-    if name == "default_mode" then
-      assert(type(value) == "string" and supports(value, spec), "invalid outline filter default_mode")
-    else
-      assert(filter_modes[name] and type(value) == "function", "invalid outline filter: " .. tostring(name))
+    if name ~= "default_mode" and name ~= "breadcrumbs_default_mode" and name ~= "modes" then
+      add_mode(modes, name, { include = value })
     end
   end
 
-  return vim.tbl_extend("force", {}, spec)
+  -- Breadcrumbs auto used the sections predicate in legacy specs.
+  local legacy_breadcrumbs = type(spec.sections) == "function" and "sections" or "all"
+  return {
+    modes = modes,
+    default_mode = default_mode(modes, spec.default_mode, "all", "default_mode"),
+    breadcrumbs_default_mode = default_mode(
+      modes,
+      spec.breadcrumbs_default_mode,
+      legacy_breadcrumbs,
+      "breadcrumbs_default_mode"
+    ),
+  }
 end
 
 function M.register(filetype, spec)
@@ -86,28 +118,41 @@ local function for_filetype(filetype)
   return empty
 end
 
-function M.view(context, configured_mode, show_all)
-  local filters = for_filetype(context.filetype)
-  local default_mode = filters.default_mode or "all"
-  local mode = configured_mode == "auto" and default_mode or configured_mode
-  if not supports(mode, filters) then
-    mode = "all"
-  end
+local function resolve_mode(spec, configured, fallback)
+  local name = configured == "auto" and fallback or configured
+  return (spec.modes[name] or builtins[name]) and name or "all"
+end
 
+local function bind_filter(mode, context)
+  local include = mode.include
+  if include then
+    return function(node)
+      return include(node, context)
+    end
+  end
+end
+
+function M.view(context, configured_mode, show_all)
+  local spec = for_filetype(context.filetype)
+  local mode = resolve_mode(spec, configured_mode, spec.default_mode)
   if show_all == true then
     mode = "all"
   elseif show_all == false and mode == "all" then
-    mode = default_mode ~= "all" and default_mode or "compact"
+    mode = spec.default_mode ~= "all" and spec.default_mode or "compact"
   end
 
-  local filter = filters[mode] or mode == "compact" and compact
-  if filter then
-    return mode, function(node)
-      return filter(node, context)
-    end
+  local definition = spec.modes[mode] or builtins[mode]
+  return mode, bind_filter(definition, context), definition.label
+end
+
+function M.breadcrumbs(context, configured_mode)
+  if configured_mode == "all" then
+    return
   end
 
-  return mode
+  local spec = for_filetype(context.filetype)
+  local mode = resolve_mode(spec, configured_mode, spec.breadcrumbs_default_mode)
+  return bind_filter(spec.modes[mode] or builtins[mode], context)
 end
 
 return M

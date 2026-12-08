@@ -86,6 +86,23 @@ mode, include = filters.view(context, "auto")
 check(mode == "sections" and #model.rows(roots, {}, include) == 2, "registered default supplies a filter")
 tools.register_outline_filters(fixture_filetype, nil)
 check(filters.view(context, "auto") == "all", "clearing a registration restores the default")
+tools.register_outline_filters(fixture_filetype, {
+  default_mode = "outer-symbols",
+  breadcrumbs_default_mode = "all",
+  modes = { ["outer-symbols"] = { label = "Outer Symbols", include = namespaces } },
+})
+local label
+mode, include, label = filters.view(context, "auto")
+check(
+  mode == "outer-symbols" and label == "Outer Symbols" and include(roots[1]),
+  "custom view supplies its label and filter"
+)
+check(filters.view(context, "outer-symbols", true) == "all", "custom view toggles to all")
+check(filters.view(context, "outer-symbols", false) == "outer-symbols", "custom view toggles back from all")
+check(filters.view({ bufnr = 1, filetype = "lua" }, "outer-symbols") == "all", "custom view is filetype-local")
+check(not filters.breadcrumbs(context, "auto"), "Breadcrumbs has a separate automatic default")
+check(filters.breadcrumbs(context, "outer-symbols")(roots[1]), "Breadcrumbs accepts the same registered mode")
+tools.register_outline_filters(fixture_filetype, nil)
 local code = model.normalize({
   {
     name = "Reader",

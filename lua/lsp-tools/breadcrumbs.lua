@@ -229,11 +229,7 @@ function M.get(win)
     ranges(buf, doc.roots)
     doc.range_tick = tick
   end
-  local include
-  if config.mode ~= "all" then
-    local _, sections = filters.view({ bufnr = buf, filetype = vim.bo[buf].filetype }, "sections")
-    include = sections
-  end
+  local include = filters.breadcrumbs({ bufnr = buf, filetype = vim.bo[buf].filetype }, config.mode)
   local node = model.current(doc.roots, api.nvim_win_get_cursor(win), include)
   local path = {}
   while node do

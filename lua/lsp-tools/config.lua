@@ -21,6 +21,7 @@ M.tools = {
 
 local boolean_value = validators.type("boolean")
 local string_value = validators.type("string")
+local mode_name = validators.nonempty_string()
 local table_value = validators.type("table")
 local function_value = validators.type("function")
 local false_value = validators.one_of({ false })
@@ -100,7 +101,7 @@ local tool_fields = {
     separator = { default = " › ", validate = string_value },
     debounce = { default = 200, validate = positive_number },
     request_timeout = { default = 3000, validate = positive_number },
-    mode = { default = "all", validate = validators.one_of({ "all", "auto", "sections" }) },
+    mode = { default = "all", validate = mode_name },
     icons = { default = symbol_icons, validate = validators.any_of(table_value, false_value) },
     client_name = { validate = validators.optional(validators.any_of(string_value, false_value)) },
     client_filter = { validate = validators.optional(validators.any_of(function_value, false_value)) },
@@ -215,7 +216,7 @@ local tool_fields = {
     follow_cursor = { default = true, validate = boolean_value },
     debounce = { default = 200, validate = positive_number },
     request_timeout = { default = 3000, validate = positive_number },
-    mode = { default = "auto", validate = validators.one_of({ "auto", "all", "compact", "sections", "structure" }) },
+    mode = { default = "auto", validate = mode_name },
     icons = { default = symbol_icons, validate = validators.any_of(table_value, false_value) },
   },
   lightbulb = {
