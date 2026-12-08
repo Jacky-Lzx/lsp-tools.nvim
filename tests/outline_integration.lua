@@ -72,7 +72,7 @@ local function run()
     code_actions = false,
     references = false,
     rename = false,
-    outline = { debounce = 30, request_timeout = 10000, mode = tex and "auto" or "compact" },
+    outline = { request_timeout = 10000, mode = tex and "auto" or "compact" },
   })
   local win = tools.open_outline()
   local out = api.nvim_win_get_buf(win)
@@ -176,11 +176,16 @@ local function run()
   local changed = vim.deepcopy(lines)
   local edit_row = tex and 9 or 2
   changed[edit_row] = tex and "\\section{Updated}" or "  local function updated()"
+  table.insert(changed, 1, "")
   api.nvim_buf_set_lines(buf, 0, -1, false, changed)
   api.nvim_exec_autocmds("TextChanged", { buffer = buf })
+  api.nvim_set_current_win(win)
+  api.nvim_win_set_cursor(win, { 1, 0 })
+  key("<CR>")
   wait(function()
-    return text():find(tex and "Updated" or "updated") ~= nil
-  end, "editing refreshes actual LSP symbols")
+    return text():find(tex and "Updated" or "updated") ~= nil and api.nvim_get_current_win() == source
+  end, "one Enter after editing refreshes actual LSP symbols and returns to source")
+  assert(api.nvim_win_get_cursor(source)[1] == (tex and 5 or 2), "deferred jump uses the updated symbol line")
   check_gutter(tex and "Compact" or "All")
   local cursor = api.nvim_win_get_cursor(source)
   api.nvim_set_current_win(win)

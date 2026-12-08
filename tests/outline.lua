@@ -306,14 +306,57 @@ api.nvim_buf_set_lines(buf, 3, 4, false, { "edited" })
 stale.callback(nil, { { name = "STALE", kind = 12, range = range(0, 0, 0, 2) } })
 flush()
 check(not table.concat(api.nvim_buf_get_lines(out, 0, -1, false)):find("STALE"), "changedtick rejects old response")
+api.nvim_win_set_cursor(win, { 1, 0 })
+api.nvim_win_set_cursor(outwin, { 3, 0 })
 local old_cursor = api.nvim_win_get_cursor(win)
+local requests_before_jump = #calls
 feed("<CR>")
 check(
   api.nvim_get_current_win() == outwin and vim.deep_equal(old_cursor, api.nvim_win_get_cursor(win)),
   "stale tree cannot jump"
 )
-calls[#calls].callback(nil, symbols)
+check(#calls == requests_before_jump + 1, "Enter refreshes stale symbols immediately")
+api.nvim_exec_autocmds("TextChanged", { buffer = buf })
+local shifted = vim.deepcopy(symbols)
+shifted[1].children[2].range = range(3, 0, 4, 0)
+calls[#calls].callback(nil, shifted)
 flush()
+check(api.nvim_get_current_win() == win and api.nvim_win_get_cursor(win)[1] == 4, "one Enter jumps to the updated line")
+
+api.nvim_set_current_win(outwin)
+api.nvim_buf_set_lines(buf, 3, 4, false, { "edited again" })
+api.nvim_win_set_cursor(outwin, { 3, 0 })
+feed("<LocalLeader>r")
+local in_flight = #calls
+feed("<CR>")
+check(#calls == in_flight and not calls[in_flight].cancelled, "Enter reuses an in-flight request for the same revision")
+api.nvim_set_current_win(win)
+api.nvim_set_current_win(outwin)
+calls[in_flight].callback(nil, shifted)
+flush()
+check(
+  api.nvim_get_current_win() == outwin,
+  "leaving the sidebar cancels the jump even if focus returns before the reply"
+)
+
+api.nvim_buf_set_lines(buf, 3, 4, false, { "different symbol" })
+api.nvim_win_set_cursor(outwin, { 3, 0 })
+feed("<CR>")
+local replacement = vim.deepcopy(shifted)
+replacement[1].children[2].name = "Replacement"
+calls[#calls].callback(nil, replacement)
+flush()
+check(api.nvim_get_current_win() == outwin, "a replacement at the same outline row does not inherit the jump")
+
+api.nvim_buf_set_lines(buf, 3, 4, false, { "duplicate symbol" })
+api.nvim_win_set_cursor(outwin, { 3, 0 })
+feed("<CR>")
+local duplicate = vim.deepcopy(replacement)
+duplicate[1].children[3] = vim.deepcopy(duplicate[1].children[2])
+calls[#calls].callback(nil, duplicate)
+flush()
+check(api.nvim_get_current_win() == outwin, "a duplicate symbol key cannot resolve a deferred jump")
+
 -- Switch sources with an old request in flight.
 feed("<LocalLeader>r")
 local obsolete = calls[#calls]

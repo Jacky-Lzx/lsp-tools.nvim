@@ -33,7 +33,7 @@ local function source_options(win)
 end
 
 local set_options = window.set
-local render, refresh, update_current, close
+local render, refresh, update_current, close, jump
 
 local function valid(win)
   return win and api.nvim_win_is_valid(win)
@@ -72,6 +72,34 @@ local function fresh(s)
     return false
   end
   return s.doc.tick == api.nvim_buf_get_changedtick(s.buf) and s.doc.uri == vim.uri_from_bufnr(s.buf)
+end
+
+local function current_request(s)
+  local pending = s.pending
+  if pending and document_symbols.is_current(pending.snapshot, pending.client) then
+    return pending
+  end
+end
+
+local function selected_entry(s)
+  return s.rows[api.nvim_win_get_cursor(s.win)[1]]
+end
+
+local function unambiguous_key(s, entry)
+  if not entry then
+    return
+  end
+  -- Duplicate names use ordinal keys, which can identify another symbol after an edit.
+  local node = entry.node
+  while node do
+    for _, sibling in ipairs(node.parent and node.parent.children or s.doc.roots) do
+      if sibling ~= node and sibling.name == node.name and sibling.kind == node.kind then
+        return
+      end
+    end
+    node = node.parent
+  end
+  return entry.node.key
 end
 
 local function clean(value)
@@ -122,11 +150,8 @@ render = function(s)
   if not alive(s) then
     return
   end
-  local selected
-  if s.rows then
-    local entry = s.rows[api.nvim_win_get_cursor(s.win)[1]]
-    selected = entry and entry.node.key
-  end
+  local entry = selected_entry(s)
+  local selected = entry and entry.node.key
   local context = { bufnr = s.buf, filetype = source_filetype(s) }
   local initial_mode = config.mode_by_filetype[context.filetype] or config.mode
   local mode, include, label = filters.view(context, initial_mode, s.doc and s.doc.mode)
@@ -153,21 +178,24 @@ render = function(s)
   end
   panel.write(s, lines)
   api.nvim_buf_clear_namespace(s.out, ns, 0, -1)
+  local restored
   for row, mark in ipairs(marks) do
     api.nvim_buf_set_extmark(s.out, ns, row - 1, mark[1], { end_col = mark[2], hl_group = mark[3] })
     if #lines[row] > mark[2] then
       api.nvim_buf_set_extmark(s.out, ns, row - 1, mark[2], { end_col = #lines[row], hl_group = "Comment" })
     end
     if s.rows[row].node.key == selected then
+      restored = s.rows[row]
       api.nvim_win_set_cursor(s.win, { row, 0 })
     end
   end
   local name = s.buf and vim.fn.fnamemodify(api.nvim_buf_get_name(s.buf), ":t") or ""
   s.footer:update({ left = s.status or label, right = name })
   update_current(s)
+  return restored
 end
 
-refresh = function(s)
+refresh = function(s, jump_key)
   if not alive(s) or not s.buf or not api.nvim_buf_is_loaded(s.buf) then
     return
   end
@@ -181,9 +209,10 @@ refresh = function(s)
   end
   local buf = s.buf
   local snapshot = document_symbols.snapshot(buf)
+  local pending = { snapshot = snapshot, client = client, jump_key = jump_key }
   s.status = "Loading"
   render(s)
-  local function finish(pending, response)
+  local function finish(_, response)
     if s.pending ~= pending then
       return
     end
@@ -219,11 +248,21 @@ refresh = function(s)
         s.status = "Invalid symbol response"
       end
     end
-    render(s)
+    local entry = render(s)
+    if
+      entry
+      and pending.jump_key
+      and api.nvim_get_current_win() == s.win
+      and fresh(s)
+      and unambiguous_key(s, entry) == pending.jump_key
+    then
+      jump(s, entry.node.position)
+    end
   end
   document_symbols.start(snapshot, client, {
     timeout = config.request_timeout,
-    on_start = function(pending)
+    on_start = function(token)
+      pending.cancel = token.cancel
       s.pending = pending
     end,
   }, finish)
@@ -282,15 +321,7 @@ close = function(s, native_close)
   end
 end
 
-local function navigate(s)
-  if not fresh(s) then
-    refresh(s)
-    return
-  end
-  local entry = s.rows[api.nvim_win_get_cursor(s.win)[1]]
-  if not entry then
-    return
-  end
+jump = function(s, position)
   if not valid(s.source) or api.nvim_win_get_buf(s.source) ~= s.buf then
     s.source = nil
     for _, win in ipairs(api.nvim_tabpage_list_wins(s.tab)) do
@@ -306,9 +337,26 @@ local function navigate(s)
   end
   api.nvim_set_current_win(s.source)
   vim.cmd("normal! m'")
-  api.nvim_win_set_cursor(s.source, entry.node.position)
+  api.nvim_win_set_cursor(s.source, position)
   vim.cmd("normal! zv")
   update_current(s)
+end
+
+local function navigate(s)
+  local entry = selected_entry(s)
+  if fresh(s) then
+    if entry then
+      jump(s, entry.node.position)
+    end
+    return
+  end
+  local key = unambiguous_key(s, entry)
+  local pending = current_request(s)
+  if pending then
+    pending.jump_key = key
+  else
+    refresh(s, key)
+  end
 end
 
 local function fold(s, action)
@@ -508,6 +556,15 @@ watch = function()
       end
     end,
   })
+  api.nvim_create_autocmd("WinLeave", {
+    group = group,
+    callback = function()
+      local s = sessions[api.nvim_get_current_tabpage()]
+      if s and s.pending and api.nvim_get_current_win() == s.win then
+        s.pending.jump_key = nil
+      end
+    end,
+  })
   api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
     group = group,
     callback = function()
@@ -520,8 +577,9 @@ watch = function()
   api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP", "BufFilePost", "LspAttach", "LspDetach" }, {
     group = group,
     callback = function(event)
+      local provider_changed = event.event == "LspAttach" or event.event == "LspDetach"
       for _, s in pairs(sessions) do
-        if s.buf == event.buf then
+        if s.buf == event.buf and (provider_changed or not current_request(s)) then
           queue(s)
         end
       end
