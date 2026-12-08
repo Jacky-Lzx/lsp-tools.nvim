@@ -128,7 +128,8 @@ render = function(s)
     selected = entry and entry.node.key
   end
   local context = { bufnr = s.buf, filetype = source_filetype(s) }
-  local mode, include, label = filters.view(context, config.mode, s.doc and s.doc.mode)
+  local initial_mode = config.mode_by_filetype[context.filetype] or config.mode
+  local mode, include, label = filters.view(context, initial_mode, s.doc and s.doc.mode)
   s.rows = s.doc and model.rows(s.doc.roots, s.doc.folds, include) or {}
   s.mode, s.include = mode, include
   local lines, marks = {}, {}

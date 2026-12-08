@@ -57,6 +57,12 @@ for _, invalid in ipairs({
   assert(vim.deep_equal(before, plugin.configuration()), "An invalid numeric option changed the configuration")
 end
 
+for _, invalid in ipairs({ "compact", { "compact" }, { tex = false }, { tex = "" } }) do
+  local accepted, reason = pcall(plugin.update, { outline = { mode_by_filetype = invalid } })
+  assert(not accepted and tostring(reason):find("outline.mode_by_filetype", 1, true))
+  assert(vim.deep_equal(before, plugin.configuration()), "Invalid Outline modes changed the configuration")
+end
+
 local results = require("lsp-tools.config").tool("results", { group_by = {}, history = 0, focus = false })
 assert(next(results.group_by) == nil and results.history == 0 and results.focus == false)
 

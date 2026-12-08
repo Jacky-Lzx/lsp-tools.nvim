@@ -179,6 +179,8 @@ tools.setup({
   references = false,
   rename = false,
   outline = {
+    mode = "all",
+    mode_by_filetype = { [fixture_filetype] = "compact" },
     debounce = 20,
     request_timeout = 70,
     icons = { Key = { icon = "󰌆", hl = "Type" } },
@@ -216,7 +218,7 @@ calls[1].callback(nil, symbols)
 flush()
 check(
   api.nvim_buf_line_count(out) == 2 and footer(outwin):find("^Compact"),
-  "the filetype filter defaults to compact mode"
+  "the filetype's initial compact mode overrides the global mode"
 )
 check(seen_context.bufnr == buf and seen_context.filetype == fixture_filetype, "filter gets source context")
 check(footer(outwin):find("100%.tex", 1, true), "footer shows the source filename with a literal percent sign")

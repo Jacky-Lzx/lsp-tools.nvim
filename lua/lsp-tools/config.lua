@@ -217,6 +217,7 @@ local tool_fields = {
     debounce = { default = 200, validate = positive_number },
     request_timeout = { default = 3000, validate = positive_number },
     mode = { default = "auto", validate = mode_name },
+    mode_by_filetype = { default = {}, validate = validators.map_of(mode_name, mode_name) },
     icons = { default = symbol_icons, validate = validators.any_of(table_value, false_value) },
   },
   lightbulb = {

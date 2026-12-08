@@ -1228,6 +1228,7 @@ status; there is no Tree-sitter fallback in this version.
         debounce = 200,       -- milliseconds after source edits
         request_timeout = 3000,
         mode = "auto",        -- "auto", "all", "compact", or a registered mode
+        mode_by_filetype = { tex = "structure" }, -- optional initial view overrides
         -- client_name = "my-server", -- optional provider preference/filter
         -- client_filter = function(client, bufnr) return true end,
         icons = {            -- optional overrides of the built-in symbol icons
@@ -1245,11 +1246,12 @@ Symbols nested inside a function, method, or constructor are omitted when
 the server supplies their hierarchy. Set `mode = "compact"` to use this view
 by default with unregistered filetypes.
 
-Custom mode names select a filetype filter and fall back to `all` when
-unavailable. The configured mode selects the initial view. Press `m` in the
-sidebar to cycle from `compact` through the filetype's additional modes in
-name order, then `all` and back to `compact`. When a filter hides a parent,
-matching descendants appear under the nearest visible ancestor.
+The initial view uses `mode_by_filetype[filetype]` when set, or `mode`
+otherwise. Both accept the same values, including `auto`. Custom mode names
+select a filetype filter and fall back to `all` when unavailable. Press `m`
+in the sidebar to cycle from `compact` through the filetype's additional
+modes in name order, then `all` and back to `compact`. When a filter hides a
+parent, matching descendants appear under the nearest visible ancestor.
 
 Filetype filters                       *lsp-tools.register_outline_filters()*
 
