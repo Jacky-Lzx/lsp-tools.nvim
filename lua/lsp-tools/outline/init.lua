@@ -8,6 +8,7 @@ local api = vim.api
 local document_symbols = require("lsp-tools.lsp.document_symbols")
 local filters = require("lsp-tools.outline.filters")
 local model = require("lsp-tools.outline.model")
+local preview = require("lsp-tools.outline.preview")
 local panel = require("lsp-tools.ui.panel")
 local window = require("lsp-tools.ui.window")
 local ns = api.nvim_create_namespace("lsp-tools.outline")
@@ -83,6 +84,19 @@ end
 
 local function selected_entry(s)
   return s.rows[api.nvim_win_get_cursor(s.win)[1]]
+end
+
+local function preview_node(s)
+  local entry = selected_entry(s)
+  if entry and fresh(s) and api.nvim_buf_is_loaded(s.buf) then
+    return entry.node
+  end
+end
+
+local function update_preview(s, resize)
+  if s.preview or s.preview_follow then
+    preview.update(s, preview_node(s), resize)
+  end
 end
 
 local function unambiguous_key(s, entry)
@@ -192,6 +206,7 @@ render = function(s)
   local name = s.buf and vim.fn.fnamemodify(api.nvim_buf_get_name(s.buf), ":t") or ""
   s.footer:update({ left = s.status or label, right = name })
   update_current(s)
+  update_preview(s)
   return restored
 end
 
@@ -270,6 +285,7 @@ end
 
 local function queue(s)
   cancel(s)
+  update_preview(s)
   s.debounce_timer:start(config.debounce, function()
     refresh(s)
   end)
@@ -299,6 +315,7 @@ close = function(s, native_close)
     return
   end
   s.closed = true
+  preview.close(s)
   if s.bindings then
     s.bindings:close_help()
   end
@@ -472,7 +489,16 @@ function M.open(opts)
   s.bindings:map("jump", "<CR>", function()
     navigate(s)
   end, "Jump to symbol")
-  s.bindings:map("toggle_fold", { "l", "<Tab>", "za" }, function()
+  s.bindings:map("preview", "<Tab>", function()
+    return preview.open(s, preview_node(s))
+  end, "Preview selected symbol once")
+  s.bindings:map("toggle_preview", "P", function()
+    if s.preview_follow then
+      return preview.close(s)
+    end
+    return preview.open(s, preview_node(s), true)
+  end, "Toggle persistent symbol preview")
+  s.bindings:map("toggle_fold", { "l", "za" }, function()
     fold(s, "toggle")
   end, "Toggle symbol fold")
   s.bindings:map("collapse", { "h", "zc", "<LocalLeader>h" }, function()
@@ -496,7 +522,12 @@ function M.open(opts)
       render(s)
     end
   end, "Cycle outline modes")
-  s.bindings:map("close", { "<Esc>", "<LocalLeader>q" }, function()
+  s.bindings:map("close_preview", "<Esc>", function()
+    if not preview.close(s) then
+      close(s)
+    end
+  end, "Close preview or outline")
+  s.bindings:map("close", "<LocalLeader>q", function()
     close(s)
   end, "Close outline")
   s.bindings:apply()
@@ -560,8 +591,11 @@ watch = function()
     group = group,
     callback = function()
       local s = sessions[api.nvim_get_current_tabpage()]
-      if s and s.pending and api.nvim_get_current_win() == s.win then
-        s.pending.jump_key = nil
+      if s and api.nvim_get_current_win() == s.win then
+        preview.close(s)
+        if s.pending then
+          s.pending.jump_key = nil
+        end
       end
     end,
   })
@@ -569,8 +603,14 @@ watch = function()
     group = group,
     callback = function()
       local s = sessions[api.nvim_get_current_tabpage()]
-      if s and api.nvim_get_current_win() == s.source then
+      if not s or not alive(s) then
+        return
+      end
+      local win = api.nvim_get_current_win()
+      if win == s.source then
         update_current(s)
+      elseif win == s.win then
+        update_preview(s)
       end
     end,
   })
@@ -592,6 +632,8 @@ watch = function()
         for _, s in pairs(sessions) do
           if not alive(s) or not api.nvim_tabpage_is_valid(s.tab) or not api.nvim_buf_is_valid(s.out) then
             close(s)
+          elseif s.preview and not s.preview.view:valid() then
+            preview.close(s)
           elseif s.buf and not api.nvim_buf_is_valid(s.buf) then
             cancel(s)
             s.buf, s.doc, s.status = nil, nil, "Source closed"
@@ -607,6 +649,7 @@ watch = function()
       for _, s in pairs(sessions) do
         if alive(s) then
           width(s)
+          update_preview(s, true)
         end
       end
     end,

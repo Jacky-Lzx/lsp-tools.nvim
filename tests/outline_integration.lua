@@ -138,11 +138,75 @@ local function run()
   end
   assert(child_row, "real LSP returns nested symbols")
   api.nvim_set_current_win(win)
+  local function preview_win()
+    for _, candidate in ipairs(api.nvim_tabpage_list_wins(0)) do
+      local config = api.nvim_win_get_config(candidate)
+      if config.relative == "editor" and not config.focusable then
+        return candidate
+      end
+    end
+  end
+  local function preview_line(preview)
+    local row = api.nvim_win_get_cursor(preview)[1]
+    return api.nvim_buf_get_lines(api.nvim_win_get_buf(preview), row - 1, row, false)[1]
+  end
+  local source_cursor = api.nvim_win_get_cursor(source)
   api.nvim_win_set_cursor(win, { child_row, 0 })
+  key("<Tab>")
+  wait(preview_win, "Tab opens the preview")
+  local once = preview_win()
+  local scratch = api.nvim_win_get_buf(once)
+  assert(preview_line(once):find(child), "preview targets the selected symbol in unsaved source")
+  assert(not vim.bo[scratch].modifiable, "preview is read-only")
+  assert(api.nvim_get_current_win() == win, "preview keeps Outline focus")
+  assert(vim.deep_equal(api.nvim_win_get_cursor(source), source_cursor), "preview keeps the source cursor")
+  if tui then
+    vim.cmd("redraw!")
+    local left = api.nvim_win_get_position(win)[2] + 1
+    local cell = vim.fn.screenpos(once, api.nvim_win_get_cursor(once)[1], 1)
+    assert(
+      cell.row > 0 and cell.col > 0 and cell.col + api.nvim_win_get_width(once) < left,
+      "preview fits beside Outline"
+    )
+    assert(vim.fn.screenstring(cell.row, cell.col) == preview_line(once):sub(1, 1), "preview source is visible")
+  end
+  key("k")
+  if not tui then
+    api.nvim_exec_autocmds("CursorMoved", { buffer = out })
+  end
+  wait(function()
+    return not preview_win()
+  end, "moving off a one-shot preview closes it")
+  assert(not api.nvim_buf_is_valid(scratch), "closing the float wipes its scratch buffer")
+  api.nvim_win_set_cursor(win, { 1, 0 })
+  key("P")
+  wait(preview_win, "P opens a persistent preview")
+  local persistent = preview_win()
+  assert(preview_line(persistent):find(title), "persistent preview starts on the selected symbol")
+  api.nvim_win_set_cursor(win, { child_row, 0 })
+  api.nvim_exec_autocmds("CursorMoved", { buffer = out })
+  assert(
+    preview_win() == persistent and preview_line(persistent):find(child),
+    "persistent preview follows in the same float"
+  )
+  key("P")
+  wait(function()
+    return not preview_win()
+  end, "P toggles the persistent preview off")
+  key("<Tab>")
+  wait(preview_win, "Tab reopens the preview")
+  key("<Esc>")
+  wait(function()
+    return not preview_win()
+  end, "Escape dismisses the preview")
+  assert(api.nvim_get_current_win() == win, "dismissing preview keeps Outline focus")
+  key("P")
+  wait(preview_win, "open preview before jumping")
   key("<CR>")
   wait(function()
     return api.nvim_get_current_win() == source
   end, "Enter returns to source")
+  assert(not preview_win(), "jumping out of Outline closes the preview")
   assert(api.nvim_win_get_cursor(source)[1] == (tex and 6 or 2), "jump uses symbol selection range")
   local namespace = api.nvim_create_namespace("lsp-tools.outline.current")
   api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
@@ -195,17 +259,20 @@ local function run()
       return vim.wo[win].statusline:find("Compact") and not text():find("updated")
     end, "switch back to compact code symbols")
   end
+  key("P")
+  wait(preview_win, "open preview before closing Outline")
   key("<LocalLeader>q")
   wait(function()
     return not api.nvim_win_is_valid(win)
   end, "q closes sidebar")
+  assert(not preview_win(), "closing Outline closes its preview")
   assert(
     api.nvim_get_current_win() == source and vim.deep_equal(cursor, api.nvim_win_get_cursor(source)),
     "close preserves latest source cursor"
   )
   tools.setup({ code_actions = false, references = false, rename = false, outline = false })
   client:stop(true)
-  local result = ("outline %s: real %s hierarchy, gutter, keys, focus, filtering and live updates passed"):format(
+  local result = ("outline %s: real %s hierarchy, gutter, preview, keys, focus, filtering and live updates passed"):format(
     tui and "TUI" or "headless",
     tex and "TeXquill" or "LuaLS"
   )

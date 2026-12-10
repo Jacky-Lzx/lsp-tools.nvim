@@ -443,7 +443,8 @@ also provide `jump_keep`, `auto_preview`, `filter`, `errors`, `sort`, `group`,
 `pin`, `export`, `next`, `previous`, `details`, `fix`, `fix_next`, and
 `scope`. Hover adds `follow`/`open_link`; hierarchies add
 `expand`/`collapse`/`direction`/`callsite`; inspection adds `log`; outline
-adds `toggle_fold`, `collapse_all`, `expand_all`, and `mode`. Native Vim
+adds `toggle_preview`, `close_preview`, `toggle_fold`, `collapse_all`,
+`expand_all`, and `mode`. Native Vim
 motions remain available. Panel help lists only its effective owned bindings.
 Literal result `actions` and `keys` callbacks remain
 supported; named definitions accept `{ keys, action, desc }`.
@@ -1316,13 +1317,20 @@ Inside the sidebar:
 
   Key — Action
   `Enter` — Jump to the symbol's selection range in the source window
-  `l`, `Tab`, `za` — Toggle the selected subtree
+  `Tab` — Preview the selected symbol until the selection moves
+  `P` — Toggle the preview that follows the selection
+  `l`, `za` — Toggle the selected subtree
   `h`, `zc`, `<LocalLeader>h` — Collapse, or move to the visible parent
   `zo`, `<LocalLeader>l` — Expand, or move to the first child
   `zM`, `zR` — Collapse / expand all
   `m` — Cycle through the available modes
   `<LocalLeader>r` — Refresh from the language server
-  `<LocalLeader>q`, `Esc` — Close and return to the source
+  `Esc` — Dismiss the preview, or close the sidebar if there is no preview
+  `<LocalLeader>q` — Close the sidebar and return to the source
+
+The preview shows source around the selected symbol in a floating window
+beside the sidebar, including unsaved edits after symbols refresh. It keeps
+focus in the sidebar and closes when you leave it.
 
 Each tab owns a sidebar that follows its last active source window. Source
 edits refresh symbols after a debounce; cursor movement only updates the
