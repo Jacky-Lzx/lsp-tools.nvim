@@ -325,10 +325,10 @@ function M.cancel_rename()
 end
 
 ---Jump between references to the symbol under the cursor in the current document.
----@param count? integer Positive goes forward; negative goes backward.
+---@param destination? integer|"first"|"last" A signed count or an absolute endpoint.
 ---@param opts? {wrap?: boolean}
-function M.jump_reference(count, opts)
-  return call("references", "jump", count, opts)
+function M.jump_reference(destination, opts)
+  return call("references", "jump", destination, opts)
 end
 
 ---Request code actions using Neovim's native range, context, and filter handling.

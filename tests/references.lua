@@ -116,6 +116,27 @@ tools.jump_reference(1)
 check(requests[#requests] == pending, "rapid repeated keys share one request")
 pending.callback(nil, utf16)
 check(at(2, 0), "rapid counts accumulate while resolving")
+
+setup()
+cursor(1, 8)
+check(tools.jump_reference("last"), "cold endpoint jump queues a request")
+pending = requests[#requests]
+check(at(1, 8), "endpoint jump waits for the response")
+pending.callback(nil, utf16)
+check(at(2, 0), "last endpoint uses document order when results arrive")
+n = #requests
+check(tools.jump_reference("first") and at(1, 4) and #requests == n, "first endpoint reuses cached results")
+check(tools.jump_reference("first") and at(1, 4), "jumping to the same endpoint succeeds in place")
+
+setup()
+tools.jump_reference(1)
+pending = requests[#requests]
+tools.jump_reference("last")
+tools.jump_reference(-1)
+check(requests[#requests] == pending, "mixed jumps share one request")
+pending.callback(nil, utf16)
+check(at(1, 8), "endpoint replaces prior movement and anchors subsequent counts")
+
 setup()
 tools.jump_reference(1)
 pending = requests[#requests]

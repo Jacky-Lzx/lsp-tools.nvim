@@ -99,7 +99,7 @@ code_action() preserves native LSP options while collecting replies incrementall
   close_outline()           Close an existing sidebar without starting it.
   rename(new_name?, opts?)   Request/preview edits; nil name opens a prompt.
   cancel_rename()           Cancel the active rename or preview.
-  jump_reference(count?, opts?)  Navigate references; negative count goes back.
+  jump_reference(destination?, opts?)  Navigate by signed count or "first"/"last".
   code_action(opts?)        Collect actions incrementally; preserve native options.
   hover(opts?)              Pin hover documentation.
   open_link(opts?)          Open the current semantic link.
@@ -955,8 +955,9 @@ depending on Snacks.
 ==============================================================================
 REFERENCE NAVIGATION                *lsp-tools-reference-reference-navigation*
 
-`require("lsp-tools").jump_reference(count, opts)` moves forward for a
-positive count and backward for a negative count, within the current file. It
+`require("lsp-tools").jump_reference(destination, opts)` moves forward for a
+positive count and backward for a negative count, within the current file.
+Pass `"first"` or `"last"` to jump directly to that endpoint. The feature
 uses `textDocument/documentHighlight`, so it follows the language server's
 understanding of the symbol. It does not perform text search or query
 workspace references. Read/write classification is displayed when the server
@@ -978,15 +979,19 @@ supplies highlight kinds.
 <
 
 Recommended mappings are Normal-mode `]r` / `[r` (reference), with counts such
-as `3]r`. They leave native `]]` / `[[` section navigation available,
+as `3]r`. Map `[R` to `jump_reference("first")` and `]R` to
+`jump_reference("last")` for direct endpoint jumps. These leave native
+`]]` / `[[` section navigation available,
 including shell prompt navigation in terminal buffers. No mappings are
 installed automatically. Terminal input mode has no reference mapping. The
 feature only operates in normal file buffers, with automatic highlights in
 Normal, Insert, and command-line modes.
 
 An explicit jump requests highlights immediately, including before the
-automatic debounce expires. Repeated keys during a request accumulate their
-counts. Results are sorted and deduplicated across clients using each client's
+automatic debounce expires. Repeated relative jumps accumulate their counts
+during a request. An endpoint replaces earlier pending movement, and subsequent
+relative jumps count from that endpoint. Results are sorted and deduplicated
+across clients using each client's
 position encoding. The source window, cursor, and buffer version must still
 match before a pending jump is applied. Moving outside the current symbol,
 editing, switching windows, detaching a client, or disabling the tool cancels

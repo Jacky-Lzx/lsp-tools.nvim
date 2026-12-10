@@ -65,14 +65,20 @@ local function notify(message)
   end
 end
 
-local function jump(token, count, wrap)
+local function jump(token, count, wrap, endpoint)
   local index = current_index(token, vim.api.nvim_win_get_cursor(token.win))
   if not index then
     notify("No reference at the cursor")
     return false
   end
 
-  local target = index + count
+  local start = index
+  if endpoint == "first" then
+    start = 1
+  elseif endpoint == "last" then
+    start = #token.items
+  end
+  local target = start + count
   if wrap then
     target = (target - 1) % #token.items + 1
   end
@@ -158,8 +164,8 @@ local function finish(token)
       priority = vim.hl.priorities.user,
     })
   end
-  if token.count and token.count ~= 0 then
-    jump(token, token.count, token.wrap)
+  if token.endpoint or (token.count and token.count ~= 0) then
+    jump(token, token.count, token.wrap, token.endpoint)
   end
 end
 
@@ -248,14 +254,19 @@ local function refresh()
 end
 
 ---Jump between the current symbol's document highlights. Requests are asynchronous.
----@param count? integer Positive goes forward; negative goes backward.
+---@param destination? integer|"first"|"last" A signed count or an absolute endpoint.
 ---@param opts? {wrap?: boolean}
 ---@return boolean accepted Whether the jump was made or queued.
-function M.jump(count, opts)
-  count = count or 1
-  assert(type(count) == "number" and count % 1 == 0, "reference count must be an integer")
+function M.jump(destination, opts)
+  destination = destination or 1
+  local endpoint = (destination == "first" or destination == "last") and destination or nil
+  assert(
+    endpoint or (type(destination) == "number" and destination % 1 == 0),
+    "reference destination must be an integer, 'first', or 'last'"
+  )
+  local count = endpoint and 0 or destination
 
-  if count == 0 or not allowed() then
+  if (not endpoint and count == 0) or not allowed() then
     return false
   end
 
@@ -266,9 +277,13 @@ function M.jump(count, opts)
 
   if state and valid(state, false) then
     if state.ready and current_index(state, vim.api.nvim_win_get_cursor(0)) then
-      return jump(state, count, wrap)
+      return jump(state, count, wrap, endpoint)
     elseif not state.ready and vim.deep_equal(state.pos, vim.api.nvim_win_get_cursor(0)) then
-      state.count = (state.count or 0) + count
+      if endpoint then
+        state.endpoint, state.count = endpoint, 0
+      else
+        state.count = (state.count or 0) + count
+      end
       state.wrap = wrap
       if not state.started then
         start_request(state)
@@ -281,7 +296,7 @@ function M.jump(count, opts)
   clear()
 
   state = context()
-  state.count, state.wrap = count, wrap
+  state.count, state.wrap, state.endpoint = count, wrap, endpoint
   start_request(state)
 
   return true
