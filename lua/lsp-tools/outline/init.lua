@@ -128,10 +128,8 @@ local function width(s)
   local total = vim.o.columns
   local requested = config.width < 1 and math.floor(total * config.width) or config.width
   requested = math.floor(requested)
-  api.nvim_win_set_width(
-    s.win,
-    math.max(1, math.min(math.max(config.min_width, requested), config.max_width, total - 12))
-  )
+  local width = math.max(1, math.min(math.max(config.min_width, requested), config.max_width, total - 12))
+  api.nvim_win_resize(s.win, width, -1, { anchor = "right" })
 end
 
 update_current = function(s)

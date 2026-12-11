@@ -1,3 +1,5 @@
+-- Initialize native diagnostics before replacing the LSP client registry.
+require("vim.lsp.diagnostic")
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT or vim.fn.getcwd())
 vim.opt.rtp:prepend(vim.env.SELECTION_TOOLS_DIR)
 vim.opt.rtp:prepend(vim.env.GIT_TOOLS_DIR)

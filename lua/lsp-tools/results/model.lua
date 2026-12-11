@@ -15,14 +15,14 @@ function M.normalize(items, limit)
       local buf = item.bufnr or item.buf
       if buf and buf ~= 0 and vim.api.nvim_buf_is_valid(buf) then
         item.bufnr = buf
-        item.uri = item.uri or vim.uri_from_bufnr(buf)
+        item.uri = item.uri or vim.uri.from_buf(buf)
       end
       item.filename = item.filename or item.file
       if not item.uri and item.filename then
-        item.uri = vim.uri_from_fname(vim.fn.fnamemodify(item.filename, ":p"))
+        item.uri = vim.uri.from_fname(vim.fn.fnamemodify(item.filename, ":p"))
       end
       if item.uri and vim.startswith(item.uri, "file://") then
-        local ok, filename = pcall(vim.uri_to_fname, item.uri)
+        local ok, filename = pcall(vim.uri.to_fname, item.uri)
         if ok then
           item.filename = filename
         end

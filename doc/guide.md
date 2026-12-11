@@ -27,7 +27,7 @@ The examples here illustrate particular workflows.
 
 ## Installation details
 
-Requires **Neovim 0.12** (tested with 0.12.6), base-tools.nvim 0.1.x (at least 0.1.13) and an installed language server.
+Requires **Neovim 0.13.0+**, base-tools.nvim 0.1.x (at least 0.1.13) and an installed language server.
 The configuration below uses nvim-lspconfig's maintained server configs;
 lsp-tools applies your overrides and enables the selected servers through native
 Neovim LSP. Code actions, rename, outline, and other LSP features depend on the
@@ -216,7 +216,7 @@ native hover and signature help, pinned hover documentation, call/type
 hierarchies, linked editing, semantic links, a code-action indicator, and LSP
 inspection.
 
-Search pickers, code actions and rename require selection-tools.nvim 0.1.x.
+Search pickers, code actions and rename require selection-tools.nvim 0.1.x or 0.2.x.
 Code-action and rename diff previews also require git-tools.nvim 0.1.x.
 For the other tools, disable those integrations with
 `code_actions = false, rename = false, pickers = false` and omit those dependencies. Snacks is optional, for importing existing picker

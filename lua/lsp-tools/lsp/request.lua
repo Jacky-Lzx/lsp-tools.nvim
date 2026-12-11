@@ -14,7 +14,7 @@ function M.context(win)
     buf = buf,
     pos = vim.api.nvim_win_get_cursor(win),
     tick = vim.api.nvim_buf_get_changedtick(buf),
-    uri = vim.uri_from_bufnr(buf),
+    uri = vim.uri.from_buf(buf),
   }
 end
 
@@ -23,7 +23,7 @@ function M.valid(ctx, cursor, background)
     and (background or vim.api.nvim_get_current_win() == ctx.win)
     and vim.api.nvim_win_get_buf(ctx.win) == ctx.buf
     and vim.api.nvim_buf_get_changedtick(ctx.buf) == ctx.tick
-    and vim.uri_from_bufnr(ctx.buf) == ctx.uri
+    and vim.uri.from_buf(ctx.buf) == ctx.uri
     and (not cursor or vim.deep_equal(vim.api.nvim_win_get_cursor(ctx.win), ctx.pos))
 end
 

@@ -96,6 +96,15 @@ local function watch_automatic()
   vim.api.nvim_create_autocmd({ "LspAttach", "BufEnter", "CursorMoved", "CursorMovedI" }, {
     group = automatic_group,
     callback = function(ev)
+      if ev.event == "LspAttach" then
+        local group, buf = automatic_group, ev.buf
+        vim.schedule(function()
+          if automatic_group == group then
+            activate(buf)
+          end
+        end)
+        return
+      end
       activate(ev.buf)
     end,
   })
@@ -222,6 +231,7 @@ local function configure(opts, incremental)
 end
 ---Configure all features from fresh defaults. Native server definitions remain native overlays.
 function M.setup(opts)
+  assert(vim.fn.has("nvim-0.13.0") == 1, "lsp-tools.nvim requires Neovim 0.13.0+")
   local result = configure(opts, false)
   require("lsp-tools.integrations.workspace").setup()
   return result

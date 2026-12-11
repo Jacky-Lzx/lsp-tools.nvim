@@ -99,7 +99,7 @@ local function valid(entry, item, v)
       and (
         not api.nvim_buf_is_valid(target.buf)
         or api.nvim_buf_get_changedtick(target.buf) ~= target.tick
-        or vim.uri_from_bufnr(target.buf) ~= uri
+        or vim.uri.from_buf(target.buf) ~= uri
       )
     then
       return false
@@ -116,7 +116,7 @@ local function valid(entry, item, v)
   if
     not api.nvim_buf_is_valid(origin.buf)
     or api.nvim_buf_get_changedtick(origin.buf) ~= origin.tick
-    or vim.uri_from_bufnr(origin.buf) ~= origin.uri
+    or vim.uri.from_buf(origin.buf) ~= origin.uri
   then
     return false
   end
@@ -163,7 +163,7 @@ function M.restore(results, id, opts)
     end
     if entry.state.query then
       local origin = entry.origin
-      if not api.nvim_buf_is_valid(origin.buf) or vim.uri_from_bufnr(origin.buf) ~= origin.uri then
+      if not api.nvim_buf_is_valid(origin.buf) or vim.uri.from_buf(origin.buf) ~= origin.uri then
         v.status = "Query source no longer exists; repeat the query from a source buffer"
         results.render(v)
         return

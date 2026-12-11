@@ -16,7 +16,7 @@ local function expand_leaders(lhs)
 end
 
 function M.label(lhs)
-  return vim.fn.keytrans(vim.keycode(expand_leaders(lhs)))
+  return (vim.fn.keytrans(vim.keycode(expand_leaders(lhs))):gsub("<Bslash>", "\\"))
 end
 
 local function key_id(lhs)
@@ -124,7 +124,7 @@ function M.new(buf, opts)
     for _, mapping in ipairs(api.nvim_buf_get_keymap(buf, "n")) do
       local binding = installed[mapping.callback]
       if binding then
-        binding.label = vim.fn.keytrans(mapping.lhsraw)
+        binding.label = vim.fn.keytrans(mapping.lhsraw):gsub("<Bslash>", "\\")
       end
     end
     for _, binding in ipairs(bindings) do

@@ -214,7 +214,7 @@ local function render_signature(buf, win, opts)
   end
   if not opts.height and next(hidden) then
     local height = api.nvim_win_text_height(win, {}).all
-    api.nvim_win_set_height(win, math.max(1, math.min(height, opts.max_height)))
+    api.nvim_win_resize(win, -1, math.max(1, math.min(height, opts.max_height)), {})
   end
 end
 
@@ -294,7 +294,7 @@ local function render(buf, win, markdown, opts, styles, has_examples)
       preview:fit_height({ max_height = opts.max_height })
     else
       local height = api.nvim_win_text_height(win, {}).all
-      api.nvim_win_set_height(win, math.max(1, math.min(height, opts.max_height)))
+      api.nvim_win_resize(win, -1, math.max(1, math.min(height, opts.max_height)), {})
     end
   end
 end

@@ -11,7 +11,7 @@ function M.root(buf, client)
   local root
   for _, folder in ipairs(client and client.workspace_folders or {}) do
     if folder.uri:match("^file:") then
-      local folder_path = vim.uri_to_fname(folder.uri)
+      local folder_path = vim.uri.to_fname(folder.uri)
       local candidate = vim.uv.fs_realpath(folder_path) or vim.fs.normalize(folder_path)
       if vim.fs.relpath(candidate, path) and (not root or #candidate > #root) then
         root = candidate
@@ -32,18 +32,18 @@ local function label(uri, root)
   if not uri:match("^file:") then
     return uri
   end
-  local path = vim.uri_to_fname(uri)
+  local path = vim.uri.to_fname(uri)
   return vim.fs.relpath(root, path) or path
 end
 
 local function read(uri)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) and vim.uri_from_bufnr(buf) == uri then
+    if vim.api.nvim_buf_is_loaded(buf) and vim.uri.from_buf(buf) == uri then
       return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     end
   end
   assert(uri:match("^file:"), "Cannot read this URI: " .. uri)
-  local path = vim.uri_to_fname(uri)
+  local path = vim.uri.to_fname(uri)
   assert(vim.uv.fs_stat(path), "File does not exist: " .. path)
   local lines = vim.fn.readfile(path)
   return #lines == 0 and { "" } or lines
@@ -104,7 +104,7 @@ function M.lines(action, encoding, root, read_contents)
     local name = label(uri, root)
     local ft
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-      if vim.api.nvim_buf_is_loaded(buf) and vim.uri_from_bufnr(buf) == uri then
+      if vim.api.nvim_buf_is_loaded(buf) and vim.uri.from_buf(buf) == uri then
         ft = vim.bo[buf].filetype
         break
       end

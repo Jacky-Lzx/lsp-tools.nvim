@@ -75,7 +75,7 @@ local function readable(buf, doc)
   return doc
     and doc.roots
     and api.nvim_buf_is_loaded(buf)
-    and doc.uri == vim.uri_from_bufnr(buf)
+    and doc.uri == vim.uri.from_buf(buf)
     and document_symbols.is_attached(buf, doc.client)
 end
 

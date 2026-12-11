@@ -3,8 +3,8 @@ local preview = require("lsp-tools.code_actions.preview")
 
 local function canonical(uri)
   if uri:match("^file:") then
-    local path = vim.uri_to_fname(uri)
-    return vim.uri_from_fname(vim.uv.fs_realpath(path) or vim.fs.normalize(path))
+    local path = vim.uri.to_fname(uri)
+    return vim.uri.from_fname(vim.uv.fs_realpath(path) or vim.fs.normalize(path))
   end
   return uri
 end
@@ -12,7 +12,7 @@ end
 local function loaded(uri)
   uri = canonical(uri)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) and canonical(vim.uri_from_bufnr(buf)) == uri then
+    if vim.api.nvim_buf_is_loaded(buf) and canonical(vim.uri.from_buf(buf)) == uri then
       return buf
     end
   end
@@ -23,7 +23,7 @@ function M.baseline()
   local buffers = {}
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_loaded(buf) then
-      buffers[canonical(vim.uri_from_bufnr(buf))] = { buf = buf, tick = vim.api.nvim_buf_get_changedtick(buf) }
+      buffers[canonical(vim.uri.from_buf(buf))] = { buf = buf, tick = vim.api.nvim_buf_get_changedtick(buf) }
     end
   end
   return buffers
@@ -33,7 +33,7 @@ local function disk(uri)
   if not uri:match("^file:") then
     return {}
   end
-  local path = vim.uri_to_fname(uri)
+  local path = vim.uri.to_fname(uri)
   local stat = vim.uv.fs_stat(path)
   if not stat then
     return {}

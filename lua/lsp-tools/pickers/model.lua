@@ -99,7 +99,7 @@ function M.symbols(symbols, client, uri, cache, add, workspace, depth)
       if workspace and value.uri and not value.range then
         item = {
           uri = value.uri,
-          file = vim.startswith(value.uri, "file://") and vim.uri_to_fname(value.uri) or nil,
+          file = vim.startswith(value.uri, "file://") and vim.uri.to_fname(value.uri) or nil,
           pos = { 1, 0 },
           end_pos = { 1, 0 },
           data = {
@@ -124,7 +124,7 @@ end
 function M.target_valid(item)
   local buf = item.bufnr or item.file and vim.fn.bufnr(item.file)
   if buf and buf > 0 and api.nvim_buf_is_loaded(buf) then
-    if vim.uri_from_bufnr(buf) ~= item.uri then
+    if vim.uri.from_buf(buf) ~= item.uri then
       return false
     end
     if item.data.tick then
@@ -156,7 +156,7 @@ function M.diagnostics(opts, origin)
       local file = api.nvim_buf_get_name(buf)
       if scope ~= "project" or file ~= "" and vim.fs.relpath(root, file) then
         local item = {
-          uri = vim.uri_from_bufnr(buf),
+          uri = vim.uri.from_buf(buf),
           file = file ~= "" and file or nil,
           filename = file ~= "" and file or nil,
           bufnr = buf,

@@ -373,6 +373,12 @@ check(
 vim.api.nvim_set_current_buf(buf)
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "inspection source" })
 vim.cmd("checkhealth lsp-tools")
+assert(
+  vim.wait(1000, function()
+    return vim.bo.filetype == "checkhealth"
+  end),
+  "checkhealth did not finish"
+)
 vim.cmd("LspTools inspect servers")
 local from_health = assert(panel.get("inspect"), "Inspect opens from the health buffer")
 check(from_health.ctx.buf == buf, "Inspect keeps the original source context across health tabs")

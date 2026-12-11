@@ -1,3 +1,5 @@
+-- Initialize native diagnostics before replacing the LSP client registry.
+require("vim.lsp.diagnostic")
 vim.opt.rtp:prepend(vim.env.LSP_TOOLS_ROOT)
 local bulb = require("lsp-tools.lightbulb")
 local ns = vim.api.nvim_create_namespace("lsp-tools.lightbulb")
@@ -14,7 +16,11 @@ end
 function client:cancel_request(id)
   calls[id].cancelled = true
 end
+local get_clients = vim.lsp.get_clients
 vim.lsp.get_clients = function(opts)
+  if not opts then
+    return get_clients()
+  end
   assert(opts.method == "textDocument/codeAction")
   return { client }
 end

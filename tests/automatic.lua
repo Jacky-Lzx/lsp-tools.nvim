@@ -51,6 +51,9 @@ check(timers == 0 and #requests == 0, "unsupported buffers allocate no feature t
 local hidden = vim.api.nvim_create_buf(true, false)
 capabilities[hidden] = { ["textDocument/codeAction"] = true }
 vim.api.nvim_exec_autocmds("LspAttach", { buffer = hidden, data = { client_id = 1 } })
+vim.wait(50, function()
+  return package.loaded["lsp-tools.lightbulb"] ~= nil
+end)
 check(vim.v.errmsg == "", "hidden attachment respects native client lifecycle")
 check(not package.loaded["lsp-tools.lightbulb"], "hidden buffers do not initialize automatic engines")
 capabilities[buf] = { ["textDocument/documentHighlight"] = true }

@@ -52,7 +52,7 @@ local function origin_valid(s, check_cursor)
     return api.nvim_win_is_valid(origin.win)
       and api.nvim_buf_is_valid(origin.buf)
       and api.nvim_win_get_buf(origin.win) == origin.buf
-      and vim.uri_from_bufnr(origin.buf) == origin.uri
+      and vim.uri.from_buf(origin.buf) == origin.uri
   end
   return not s.stale and request.valid(origin, s.locations and check_cursor ~= false, true)
 end

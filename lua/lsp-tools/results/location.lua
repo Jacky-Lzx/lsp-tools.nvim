@@ -12,8 +12,8 @@ function M.lsp(location, client, cache)
   local uri = assert(location.targetUri or location.uri)
   local range = assert(location.targetSelectionRange or location.range or location.targetRange)
   assert(type(uri) == "string" and range.start.line >= 0 and range.start.character >= 0)
-  local path = vim.startswith(uri, "file://") and vim.uri_to_fname(uri) or nil
-  local buf = path and vim.fn.bufnr(path) or vim.uri_to_bufnr(uri)
+  local path = vim.startswith(uri, "file://") and vim.uri.to_fname(uri) or nil
+  local buf = path and vim.fn.bufnr(path) or vim.uri.to_buf(uri)
   local loaded = buf and buf > 0 and api.nvim_buf_is_loaded(buf)
   local lines
   if loaded then

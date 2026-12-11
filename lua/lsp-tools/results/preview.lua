@@ -14,7 +14,7 @@ local range_highlight_priority = 150
 local function source(item, opts)
   local first = math.max(1, item.pos[1] - (opts.before or default_lines_before))
   local last = item.pos[1] + (opts.after or default_lines_after)
-  local buf = item.bufnr or (item.uri and vim.uri_to_bufnr(item.uri))
+  local buf = item.bufnr or (item.uri and vim.uri.to_buf(item.uri))
   if buf and api.nvim_buf_is_loaded(buf) then
     return api.nvim_buf_get_lines(buf, first - 1, math.min(api.nvim_buf_line_count(buf), last), false),
       first,

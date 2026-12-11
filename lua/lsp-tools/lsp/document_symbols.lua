@@ -43,7 +43,7 @@ function M.snapshot(buf)
   return {
     buf = buf,
     tick = api.nvim_buf_get_changedtick(buf),
-    uri = vim.uri_from_bufnr(buf),
+    uri = vim.uri.from_buf(buf),
     lines = api.nvim_buf_get_lines(buf, 0, -1, false),
   }
 end
@@ -60,7 +60,7 @@ function M.is_current(snapshot, client)
   local buf = snapshot.buf
   return api.nvim_buf_is_loaded(buf)
     and api.nvim_buf_get_changedtick(buf) == snapshot.tick
-    and vim.uri_from_bufnr(buf) == snapshot.uri
+    and vim.uri.from_buf(buf) == snapshot.uri
     and M.is_attached(buf, client)
 end
 

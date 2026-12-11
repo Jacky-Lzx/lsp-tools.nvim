@@ -38,7 +38,7 @@ local function origin_valid(v)
   return v.query
     and api.nvim_buf_is_valid(v.query.buf)
     and api.nvim_buf_get_changedtick(v.query.buf) == v.query.tick
-    and vim.uri_from_bufnr(v.query.buf) == v.query.uri
+    and vim.uri.from_buf(v.query.buf) == v.query.uri
 end
 function M.open(results, opts)
   local selected = {}

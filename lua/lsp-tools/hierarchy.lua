@@ -27,7 +27,7 @@ local function disk(uri)
   if not vim.startswith(uri, "file://") then
     return nil
   end
-  local ok, path = pcall(vim.uri_to_fname, uri)
+  local ok, path = pcall(vim.uri.to_fname, uri)
   local stat = ok and vim.uv.fs_stat(path)
   return stat and { size = stat.size, mtime = stat.mtime } or false
 end
@@ -48,7 +48,7 @@ local function node(s, item, parent, sites)
     disk = disk(item.uri),
   }
   for buf, tick in pairs(s.baseline) do
-    if vim.api.nvim_buf_is_valid(buf) and vim.uri_from_bufnr(buf) == item.uri then
+    if vim.api.nvim_buf_is_valid(buf) and vim.uri.from_buf(buf) == item.uri then
       n.buf, n.tick = buf, tick
       break
     end
@@ -242,7 +242,7 @@ local function preview(s, n)
     return
   end
   local location = n.sites[1] or { uri = n.item.uri, range = n.item.selectionRange or n.item.range }
-  local ok, buf = pcall(vim.uri_to_bufnr, location.uri)
+  local ok, buf = pcall(vim.uri.to_buf, location.uri)
   if not ok or not pcall(vim.fn.bufload, buf) then
     return
   end
