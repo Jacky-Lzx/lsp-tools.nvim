@@ -760,7 +760,9 @@ Options include `id`, `title`, `position = "bottom" | "right"`, `height`,
 `severity`, `source`, `code`, `root`, or an item `predicate`. Open lists
 outlive their source buffers. Closing releases preview windows, timers and
 source listeners; reopening restores filters, folds, selection and snapshots.
-The module remains unloaded until first use.
+The module remains unloaded until first use. When workspace-tools.nvim is
+loaded, result panels are closed before workspace capture and restore so stale
+result items do not enter saved layouts.
 
 Grouped results use Neovim's native expression folds for directory, file and
 LSP sections. `za`, `zc`/`zo`, `zC`/`zO`, `zM`/`zR`, `zm`/`zr`, `zj`/`zk`, and

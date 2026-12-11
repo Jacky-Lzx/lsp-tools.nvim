@@ -121,6 +121,10 @@ local function remember(v)
     cache[table.remove(cache_order, 1)] = nil
   end
 end
+function M.close_all()
+  panel.close_all("results-")
+end
+
 function M.close(id)
   panel.close(M.current(id))
 end

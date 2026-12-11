@@ -58,6 +58,19 @@ function M.close(s, native_close)
   end
 end
 
+function M.close_all(prefix)
+  prefix = prefix or ""
+  local list = {}
+  for key, s in pairs(sessions) do
+    if key:sub(1, #prefix) == prefix then
+      list[#list + 1] = s
+    end
+  end
+  for _, s in ipairs(list) do
+    M.close(s)
+  end
+end
+
 function M.write(s, lines)
   if not M.alive(s) then
     return

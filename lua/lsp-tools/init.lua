@@ -222,7 +222,9 @@ local function configure(opts, incremental)
 end
 ---Configure all features from fresh defaults. Native server definitions remain native overlays.
 function M.setup(opts)
-  return configure(opts, false)
+  local result = configure(opts, false)
+  require("lsp-tools.integrations.workspace").setup()
+  return result
 end
 
 ---Apply a partial feature/service update without resetting unrelated features.
@@ -231,6 +233,10 @@ function M.update(opts)
 end
 
 function M.dispose()
+  local workspace = package.loaded["lsp-tools.integrations.workspace"]
+  if workspace then
+    workspace.dispose()
+  end
   if automatic_group then
     vim.api.nvim_del_augroup_by_id(automatic_group)
     automatic_group = nil
